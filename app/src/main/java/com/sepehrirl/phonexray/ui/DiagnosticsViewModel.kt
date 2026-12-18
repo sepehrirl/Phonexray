@@ -3,6 +3,8 @@ package com.sepehrirl.phonexray.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sepehrirl.phonexray.data.BatteryDiagnosticsRepository
+import com.sepehrirl.phonexray.data.BatterySnapshot
 import com.sepehrirl.phonexray.data.DeviceDiagnosticsRepository
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplayDiagnosticsRepository
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 class DiagnosticsViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext = application.applicationContext
     private val repository = DeviceDiagnosticsRepository(appContext)
+    private val batteryRepository = BatteryDiagnosticsRepository(appContext)
     private val sensorRepository = SensorDiagnosticsRepository(appContext)
     private val displayRepository = DisplayDiagnosticsRepository(appContext)
 
@@ -30,6 +33,9 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
     private val _display = MutableStateFlow<DisplaySnapshot?>(null)
     val display: StateFlow<DisplaySnapshot?> = _display.asStateFlow()
 
+    private val _battery = MutableStateFlow<BatterySnapshot?>(null)
+    val battery: StateFlow<BatterySnapshot?> = _battery.asStateFlow()
+
     init {
         refresh()
     }
@@ -39,6 +45,7 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
             _snapshot.value = runCatching { repository.collect() }.getOrNull()
             _sensors.value = runCatching { sensorRepository.getSensors() }.getOrDefault(emptyList())
             _display.value = runCatching { displayRepository.collect() }.getOrNull()
+            _battery.value = runCatching { batteryRepository.collect() }.getOrNull()
         }
     }
 }
