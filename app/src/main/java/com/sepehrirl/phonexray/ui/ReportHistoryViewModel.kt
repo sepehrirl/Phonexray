@@ -18,9 +18,15 @@ class ReportHistoryViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
     )
 
-    fun save(report: DiagnosticReport, onSaved: (Long) -> Unit = {}) {
+    fun save(
+        report: DiagnosticReport,
+        onSaved: (Long) -> Unit = {},
+        onError: (Throwable) -> Unit = {}
+    ) {
         viewModelScope.launch {
-            runCatching { repository.save(report) }.onSuccess(onSaved)
+            runCatching { repository.save(report) }
+                .onSuccess(onSaved)
+                .onFailure(onError)
         }
     }
 
