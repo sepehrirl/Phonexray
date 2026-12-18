@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplaySnapshot
-import com.sepehrirl.phonexray.data.DisplaySnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.SensorValueFormatter
@@ -64,7 +62,6 @@ import java.util.Locale
 fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
     val snapshot by viewModel.snapshot.collectAsState()
     val sensors by viewModel.sensors.collectAsState()
-    val display by viewModel.display.collectAsState()
     val display by viewModel.display.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
 
@@ -97,12 +94,6 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.Memory, contentDescription = null) },
                     label = { Text("Sensor Lab") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.Tv, contentDescription = null) },
-                    label = { Text("Display") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
@@ -207,46 +198,6 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
     }
 }
 
-
-@Composable
-private fun DisplayDiagnosticsScreen(display: DisplaySnapshot, modifier: Modifier = Modifier) {
-    val cards = listOf(
-        "Physical resolution" to display.resolution,
-        "Current refresh rate" to display.refreshRate,
-        "Supported refresh rates" to display.supportedRefreshRates,
-        "Pixel density" to display.density,
-        "Density scale" to display.densityScale,
-        "Font scale" to display.fontScale
-    )
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
-                    .padding(20.dp)
-            ) {
-                Text("DISPLAY DIAGNOSTICS", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("Screen profile", color = Color(0xFFEAF2EB), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Metrics reported by Android's public display APIs.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
-            }
-        }
-        items(cards) { (title, reading) ->
-            ReadingCard(title, reading)
-        }
-        item {
-            Text(
-                "Physical panel modes and app density are different measurements. Values are shown with their Android source.",
-                color = Color(0xFF738177), fontSize = 11.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
-    }
-}
 
 @Composable
 private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
