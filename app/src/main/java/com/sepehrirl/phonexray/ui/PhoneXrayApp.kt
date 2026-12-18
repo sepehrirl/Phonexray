@@ -58,6 +58,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -781,38 +782,159 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(24.dp))
-                    .padding(20.dp)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF1B3520), Color(0xFF111A14), Color(0xFF101512))
+                        ),
+                        RoundedCornerShape(26.dp)
+                    )
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(tr("DEVICE OVERVIEW", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        tr("DEVICE OVERVIEW", fa),
+                        color = Color(0xFF9BE879),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        tr("LOCAL DIAGNOSTICS", fa),
+                        color = Color(0xFFB6C8B7),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
                 Text(
-                    listOfNotNull(snapshot.manufacturer.value, snapshot.model.value).joinToString(" ").ifBlank { tr("Unknown device", fa) },
-                    color = Color(0xFFEAF2EB), fontSize = 24.sp, fontWeight = FontWeight.Bold
+                    listOfNotNull(snapshot.manufacturer.value, snapshot.model.value)
+                        .joinToString(" ")
+                        .ifBlank { tr("Unknown device", fa) },
+                    color = Color(0xFFF1F7F0),
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    (if (fa) "اندروید " else "Android ") + (snapshot.androidVersion.value ?: tr("Unavailable", fa)) + "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
-                    color = Color(0xFFA8B5AA), fontSize = 13.sp
+                    (if (fa) "اندروید " else "Android ") +
+                        (snapshot.androidVersion.value ?: tr("Unavailable", fa)) +
+                        "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
+                    color = Color(0xFFB7C5B8),
+                    fontSize = 13.sp
+                )
+                Text(
+                    tr("Private, on-device readings. No root access required.", fa),
+                    color = Color(0xFF8FA493),
+                    fontSize = 11.sp
                 )
             }
         }
         item {
-            Text(tr("Live diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    tr("Live diagnostics", fa),
+                    color = Color(0xFFEAF2EB),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (fa) "${cards.size} شاخص" else "${cards.size} metrics",
+                    color = Color(0xFF8FA493),
+                    fontSize = 11.sp
+                )
+            }
         }
-        items(cards) { (title, reading) ->
-            ReadingCard(tr(title, fa), reading, fa)
+        items(cards.chunked(2)) { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pair.forEach { (title, reading) ->
+                    DashboardMetricCard(
+                        title = tr(title, fa),
+                        reading = reading,
+                        isPersian = fa,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
         item {
             Text(
                 tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa),
-                color = Color(0xFFA8B5AA), fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
+                color = Color(0xFF8D9B90),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DashboardMetricCard(
+    title: String,
+    reading: DiagnosticReading<*>,
+    isPersian: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val available = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE
+    val displayValue = when (val value = reading.value) {
+        is Long -> formatBytes(value)
+        is Float -> String.format(Locale.US, "%.1f °C", value)
+        is Int -> if (title == "Battery" || title == "باتری") "$value%" else value.toString()
+        null -> localizedStatus(reading.status.name, isPersian)
+        else -> value.toString()
+    }
+    Card(
+        modifier = modifier.heightIn(min = 126.dp),
+        shape = RoundedCornerShape(21.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF141C16))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    title,
+                    color = Color(0xFFAFBDB1),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (available) "●" else "○",
+                    color = if (available) Color(0xFF9BE879) else Color(0xFFB6A16B),
+                    fontSize = 12.sp
+                )
+            }
+            Text(
+                displayValue,
+                color = Color(0xFFF0F5EF),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                tr(reading.source, isPersian),
+                color = Color(0xFF829287),
+                fontSize = 10.sp
             )
         }
     }
