@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.AlertDialog
@@ -151,28 +152,10 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     label = { Text(if (preferences.language == AppLanguage.PERSIAN) "باتری" else "Battery") }
                 )
                 NavigationBarItem(
-                    selected = selectedTab == 4,
+                    selected = selectedTab >= 4,
                     onClick = { selectedTab = 4 },
-                    icon = { Icon(Icons.Default.Description, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "گزارش" else "Report") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 5,
-                    onClick = { selectedTab = 5 },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "سیستم" else "System") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 6,
-                    onClick = { selectedTab = 6 },
-                    icon = { Icon(Icons.Default.Memory, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "سخت‌افزار" else "Hardware") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 7,
-                    onClick = { selectedTab = 7 },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "تنظیمات" else "Settings") }
+                    icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) },
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "بیشتر" else "More") }
                 )
             }
         },
@@ -195,11 +178,12 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 ?: LoadingPanel("Reading display specifications…", Modifier.padding(padding))
             3 -> battery?.let { BatteryDiagnosticsScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
-            4 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, Modifier.padding(padding)) }
+            4 -> MoreToolsScreen(preferences.language == AppLanguage.PERSIAN, Modifier.padding(padding)) { selectedTab = it }
+            5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, Modifier.padding(padding)) }
                 ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
-            5 -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
+            6 -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Inspecting Android build information…", Modifier.padding(padding))
-            6 -> hardware?.let { HardwareDiagnosticsScreen(it, Modifier.padding(padding)) }
+            7 -> hardware?.let { HardwareDiagnosticsScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Inspecting hardware capabilities…", Modifier.padding(padding))
             else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
@@ -412,6 +396,54 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
 }
 
+
+@Composable
+private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    val tools = if (isPersian) {
+        listOf(
+            Triple("گزارش اشعه ایکس", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
+            Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
+            Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
+            Triple("تنظیمات", "زبان، پوسته و حریم خصوصی", 8)
+        )
+    } else {
+        listOf(
+            Triple("Xray Report", "View, save and compare diagnostic reports", 5),
+            Triple("System Intelligence", "Android build and kernel information", 6),
+            Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
+            Triple("Settings", "Language, appearance and privacy", 8)
+        )
+    }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
+                    .padding(18.dp)
+            ) {
+                Text(if (isPersian) "ابزارهای بیشتر" else "MORE TOOLS", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Text(if (isPersian) "بخش‌های تخصصی PhoneXray" else "Explore PhoneXray", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        items(tools, key = { it.third }) { tool ->
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onSelect(tool.third) },
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+            ) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(tool.first, color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tool.second, color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, modifier: Modifier = Modifier) {
