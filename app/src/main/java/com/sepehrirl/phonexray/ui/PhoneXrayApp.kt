@@ -1,6 +1,7 @@
 package com.sepehrirl.phonexray.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,12 +28,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +48,11 @@ import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.domain.DiagnosticReading
+import com.sepehrirl.phonexray.domain.SensorValueFormatter
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,6 +168,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
 @Composable
 private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) {
     var query by remember { mutableStateOf("") }
+    var selectedSensor by remember { mutableStateOf<SensorInfo?>(null) }
     val filtered = remember(sensors, query) {
         sensors.filter {
             it.name.contains(query, ignoreCase = true) ||
@@ -210,7 +221,7 @@ private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) 
             }
         } else {
             items(filtered, key = { it.type.toString() + "-" + it.name + "-" + it.vendor }) { sensor ->
-                SensorInfoCard(sensor)
+                SensorInfoCard(sensor) { selectedSensor = sensor }
             }
         }
         item {
@@ -221,12 +232,15 @@ private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) 
             )
         }
     }
+    selectedSensor?.let { sensor ->
+        SensorLiveDialog(sensor = sensor, onDismiss = { selectedSensor = null })
+    }
 }
 
 @Composable
-private fun SensorInfoCard(sensor: SensorInfo) {
+private fun SensorInfoCard(sensor: SensorInfo, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
     ) {
@@ -250,6 +264,78 @@ private fun SensorInfoCard(sensor: SensorInfo) {
             )
         }
     }
+}
+
+
+@Composable
+private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val sensorManager = remember(context) {
+        context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
+    }
+    val hardwareSensor = remember(sensor, sensorManager) {
+        sensorManager.getSensorList(sensor.type).firstOrNull {
+            it.name == sensor.name && it.vendor == sensor.vendor
+        }
+    }
+    var sample by remember(sensor) { mutableStateOf(emptyList<Float>()) }
+    var hasSample by remember(sensor) { mutableStateOf(false) }
+    var accuracy by remember(sensor) { mutableStateOf<Int?>(null) }
+
+    val listener = remember(sensor) {
+        object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                sample = event.values.map { it }
+                hasSample = true
+            }
+
+            override fun onAccuracyChanged(changedSensor: Sensor, newAccuracy: Int) {
+                if (changedSensor.type == sensor.type) accuracy = newAccuracy
+            }
+        }
+    }
+
+    DisposableEffect(hardwareSensor, listener) {
+        val registered = hardwareSensor?.let {
+            sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI)
+        } ?: false
+        onDispose {
+            if (registered) sensorManager.unregisterListener(listener)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF111713),
+        title = {
+            Column {
+                Text(sensor.typeLabel, color = Color(0xFF8BEA67), fontSize = 11.sp)
+                Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("LIVE SENSOR SAMPLE", color = Color(0xFFA8B5AA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (hasSample) SensorValueFormatter.format(sample) else "Waiting for sensor events…",
+                    color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Raw values in Android-defined sensor units. Accuracy: " +
+                        (accuracy?.toString() ?: "not reported"),
+                    color = Color(0xFF738177), fontSize = 11.sp
+                )
+                if (hardwareSensor == null) {
+                    Text("This sensor is no longer available.", color = Color(0xFFB6A16B), fontSize = 12.sp)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = Color(0xFF8BEA67))
+            }
+        }
+    )
 }
 
 @Composable
