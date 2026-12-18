@@ -1029,7 +1029,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
         title = {
             Column {
                 Text(tr(sensor.typeLabel, fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                Text(sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(if (sensor.name == sensor.typeLabel) tr(sensor.name, fa) else sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -1112,6 +1112,18 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
 
 private fun localizedReadingValue(title: String, value: String, isPersian: Boolean): String {
     if (!isPersian) return value
+    if (title == "System uptime") {
+        val duration = Regex("""(\\d+)d\\s+(\\d+)h\\s+(\\d+)m\\s+(\\d+)s""").matchEntire(value)
+        if (duration != null) {
+            val (days, hours, minutes, seconds) = duration.destructured
+            return listOf(
+                days.toIntOrNull()?.takeIf { it > 0 }?.let { "$it روز" },
+                hours.toIntOrNull()?.takeIf { it > 0 }?.let { "$it ساعت" },
+                minutes.toIntOrNull()?.takeIf { it > 0 }?.let { "$it دقیقه" },
+                seconds.toIntOrNull()?.let { "$it ثانیه" }
+            ).filterNotNull().joinToString(" و ")
+        }
+    }
     if (title == "Thermal status") {
         return when (value) {
             "None" -> "عادی"
@@ -1377,6 +1389,7 @@ private fun tr(text: String, isPersian: Boolean): String {
         text.startsWith("Captured: ") -> "زمان ثبت: " + text.removePrefix("Captured: ")
         text.startsWith("Older: ") -> "گزارش قدیمی‌تر: " + text.removePrefix("Older: ")
         text.startsWith("Newer: ") -> "گزارش جدیدتر: " + text.removePrefix("Newer: ")
+        text.startsWith("Sensor type ") -> "نوع حسگر " + text.removePrefix("Sensor type ")
         else -> text
     }
 }
