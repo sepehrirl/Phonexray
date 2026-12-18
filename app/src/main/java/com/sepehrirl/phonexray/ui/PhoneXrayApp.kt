@@ -1113,7 +1113,7 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
 private fun localizedReadingValue(title: String, value: String, isPersian: Boolean): String {
     if (!isPersian) return value
     if (title == "System uptime") {
-        val duration = Regex("""(\d+)d\s+(\d+)h\s+(\d+)m\s+(\d+)s""").matchEntire(value)
+        val duration = Regex("""(?:(\d+)d\s+)?(\d+)h\s+(\d+)m\s+(\d+)s""").matchEntire(value)
         if (duration != null) {
             val (days, hours, minutes, seconds) = duration.destructured
             return listOf(
