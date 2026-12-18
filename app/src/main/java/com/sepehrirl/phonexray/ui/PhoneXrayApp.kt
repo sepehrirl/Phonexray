@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.data.DeviceSnapshot
+import com.sepehrirl.phonexray.data.DisplaySnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.SensorValueFormatter
@@ -60,6 +62,7 @@ import java.util.Locale
 fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
     val snapshot by viewModel.snapshot.collectAsState()
     val sensors by viewModel.sensors.collectAsState()
+    val display by viewModel.display.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
 
     Scaffold(
@@ -92,6 +95,12 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                     icon = { Icon(Icons.Default.Memory, contentDescription = null) },
                     label = { Text("Sensor Lab") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Default.Tv, contentDescription = null) },
+                    label = { Text("Display") }
+                )
             }
         },
         containerColor = Color(0xFF080B09)
@@ -108,7 +117,83 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
             } else {
                 Dashboard(snapshot!!, Modifier.padding(padding))
             }
-            else -> SensorLab(sensors, Modifier.padding(padding))
+            1 -> SensorLab(sensors, Modifier.padding(padding))
+            else -> display?.let { DisplayDiagnosticsScreen(it, Modifier.padding(padding)) }
+                ?: Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("Reading display specifications…", color = Color(0xFFEAF2EB))
+                }
+        }
+    }
+}
+
+
+@Composable
+private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
+                    .padding(18.dp)
+            ) {
+                Text("DISPLAY DIAGNOSTICS", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Text("Screen specifications", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Read from the active Android display and app resource configuration.",
+                    color = Color(0xFFA8B5AA), fontSize = 12.sp
+                )
+            }
+        }
+        item { DisplayReadingCard("Physical display mode", snapshot.resolution) }
+        item { DisplayReadingCard("Current refresh rate", snapshot.refreshRate) }
+        item { DisplayReadingCard("Supported refresh rates", snapshot.supportedRefreshRates) }
+        item { DisplayReadingCard("Logical density", snapshot.density) }
+        item { DisplayReadingCard("Density scale", snapshot.densityScale) }
+        item { DisplayReadingCard("Font scale", snapshot.fontScale) }
+        item {
+            Text(
+                "Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.",
+                color = Color(0xFF738177), fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(
+                    if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) "●" else "○",
+                    color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) Color(0xFF8BEA67) else Color(0xFFB6A16B)
+                )
+            }
+            Text(
+                reading.value ?: reading.status.name.lowercase().replace('_', ' '),
+                color = Color(0xFFEAF2EB), fontSize = 20.sp, fontWeight = FontWeight.SemiBold
+            )
+            Text(reading.source, color = Color(0xFF738177), fontSize = 10.sp)
+            reading.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
 }
