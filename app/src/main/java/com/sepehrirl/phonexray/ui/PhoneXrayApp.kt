@@ -227,7 +227,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     color = Color(0xFF8BEA67), fontSize = 14.sp, fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "Coverage describes API data availability only. It is not a device quality, safety, or battery-health score.",
+                    tr("Coverage describes API data availability only. It is not a device quality, safety, or battery-health score.", fa),
                     color = Color(0xFF738177), fontSize = 11.sp
                 )
                 Spacer(Modifier.height(8.dp))
@@ -303,7 +303,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             fontSize = 10.sp
                         )
                     }
-                    Text(entry.value ?: tr("No value reported", fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                    Text(entry.value ?: tr(tr("No value reported", fa), fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                     Text(tr("Source: ${entry.source}", fa), color = Color(0xFF738177), fontSize = 10.sp)
                     Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = Color(0xFF738177), fontSize = 10.sp)
                     entry.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
@@ -478,7 +478,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Inside your device", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr("Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.", fa),
+                    tr(tr("Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.", fa), fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -497,7 +497,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                 val features = snapshot.systemFeatures.value
                 if (features.isNullOrEmpty()) {
                     Text(
-                        snapshot.systemFeatures.note?.let { tr(it, fa) } ?: tr("No feature list was reported.", fa),
+                        snapshot.systemFeatures.note?.let { tr(it, fa) } ?: tr(tr("No feature list was reported.", fa), fa),
                         color = Color(0xFFA8B5AA), fontSize = 12.sp
                     )
                 } else {
@@ -506,7 +506,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                     }
                 }
                 Text(
-                    "These are Android package-manager feature declarations, not a complete physical inventory. GPU model and exact chipset details may not be exposed.",
+                    tr("These are Android package-manager feature declarations, not a complete physical inventory. GPU model and exact chipset details may not be exposed.", fa),
                     color = Color(0xFF738177), fontSize = 11.sp
                 )
             }
@@ -582,7 +582,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Android build & platform", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr("Read-only system properties exposed by Android. Values are not inferred or modified.", fa),
+                    tr(tr("Read-only system properties exposed by Android. Values are not inferred or modified.", fa), fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -592,7 +592,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
         }
         item {
             Text(
-                "Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification.",
+                tr("Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification.", fa),
                 color = Color(0xFF738177), fontSize = 11.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -673,7 +673,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Power diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa),
+                    tr(tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa), fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -683,7 +683,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
         }
         item {
             Text(
-                "Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.",
+                tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa),
                 color = Color(0xFF738177), fontSize = 11.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -709,7 +709,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Screen specifications", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr("Read from the active Android display and app resource configuration.", fa),
+                    tr(tr("Read from the active Android display and app resource configuration.", fa), fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -722,7 +722,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
         item { DisplayReadingCard("Font scale", snapshot.fontScale, fa) }
         item {
             Text(
-                "Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.",
+                tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa),
                 color = Color(0xFF738177), fontSize = 11.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -806,7 +806,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
         }
         item {
             Text(
-                tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa),
+                tr(tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa), fa),
                 color = Color(0xFFA8B5AA), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -842,7 +842,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                 Spacer(Modifier.height(7.dp))
                 Text(sensors.size.toString() + (if (fa) " حسگر شناسایی شد" else " sensors detected"), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Hardware sensors exposed by Android on this device.",
+                    tr("Hardware sensors exposed by Android on this device.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -876,7 +876,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         }
         item {
             Text(
-                "Tap a sensor to start a live sample. Sampling stops automatically when the detail view closes.",
+                tr("Tap a sensor to start a live sample. Sampling stops automatically when the detail view closes.", fa),
                 color = Color(0xFF738177), fontSize = 11.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -987,7 +987,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
                     Text(tr("This sensor is no longer available.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
                 if (accessRestricted) {
-                    Text(tr("Android restricts access to this sensor without an additional permission. No permission was requested.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
+                    Text(tr(tr("Android restricts access to this sensor without an additional permission. No permission was requested.", fa), fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
             }
         },
@@ -1143,8 +1143,20 @@ private fun tr(text: String, isPersian: Boolean): String {
         "unavailable" to "ناموجود",
         "restricted" to "محدودشده",
         "unsupported" to "پشتیبانی‌نشده",
-        "error" to "خطا"
-    ).toMap()
+        "error" to "خطا",
+        "Coverage describes API data availability only. It is not a device quality, safety, or battery-health score." to "درصد پوشش فقط میزان دسترسی به داده‌های API را نشان می‌دهد و امتیاز کیفیت، ایمنی یا سلامت باتری دستگاه نیست.",
+        "Hardware identifiers and capabilities reported by Android. No root access or extra permissions required." to "شناسه‌ها و قابلیت‌های سخت‌افزاری اعلام‌شده توسط اندروید؛ بدون نیاز به روت یا مجوز اضافی.",
+        "These are Android package-manager feature declarations, not a complete physical inventory. GPU model and exact chipset details may not be exposed." to "این موارد قابلیت‌های اعلام‌شده در مدیر بسته‌های اندروید هستند، نه فهرست کامل قطعات فیزیکی. ممکن است مدل GPU و جزئیات دقیق چیپست در دسترس نباشند.",
+        "Read-only system properties exposed by Android. Values are not inferred or modified." to "ویژگی‌های فقط‌خواندنی سیستم که اندروید ارائه می‌کند؛ مقادیر حدس زده یا تغییر داده نمی‌شوند.",
+        "Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification." to "شناسه ساخت و اطلاعات بوت‌لودر همان‌طور که اندروید گزارش می‌کند نمایش داده می‌شوند؛ این اطلاعات به‌تنهایی امن‌بودن، روت‌نبودن، اصالت یا دست‌کاری‌نشدن دستگاه را اثبات نمی‌کنند.",
+        "Measurements exposed by Android system APIs. No battery health estimate is fabricated." to "اندازه‌گیری‌هایی که APIهای اندروید ارائه می‌کنند؛ هیچ تخمینی درباره سلامت باتری ساخته یا حدس زده نمی‌شود.",
+        "Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device." to "سلامت باتری فقط وضعیت گزارش‌شده توسط اندروید است و تخمینی از ظرفیت باقی‌مانده یا عمر باتری نیست. دسترسی به جریان و شمارنده شارژ در دستگاه‌های مختلف متفاوت است.",
+        "Read from the active Android display and app resource configuration." to "اطلاعات از نمایشگر فعال اندروید و پیکربندی منابع برنامه خوانده می‌شوند.",
+        "Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content." to "نرخ‌های نوسازی توسط اندروید گزارش می‌شوند. نرخ فعال ممکن است با توجه به سیاست سیستم، حالت مصرف انرژی و محتوای نمایشگر تغییر کند.",
+        "Values come from Android public APIs. Restricted or unavailable data is never guessed." to "مقادیر از APIهای عمومی اندروید دریافت می‌شوند. اطلاعات محدود یا ناموجود هرگز حدس زده نمی‌شوند.",
+        "Hardware sensors exposed by Android on this device." to "حسگرهای سخت‌افزاری که اندروید در این دستگاه در دسترس برنامه قرار داده است.",
+        "Tap a sensor to start a live sample. Sampling stops automatically when the detail view closes." to "برای مشاهده داده زنده، یک حسگر را انتخاب کنید. نمونه‌برداری با بستن جزئیات به‌طور خودکار متوقف می‌شود.",
+        "Android restricts access to this sensor without an additional permission. No permission was requested." to "اندروید دسترسی به این حسگر را بدون مجوز اضافی محدود کرده است. هیچ مجوزی درخواست نشد."
     return translations[text] ?: when {
         text.startsWith("Source: ") -> "منبع: " + text.removePrefix("Source: ")
         text.startsWith("Captured: ") -> "زمان ثبت: " + text.removePrefix("Captured: ")
