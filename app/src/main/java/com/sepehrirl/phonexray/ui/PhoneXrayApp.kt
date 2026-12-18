@@ -719,7 +719,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                 modifier = Modifier.fillMaxWidth()
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF1B3520), Color(0xFF111A14), Color(0xFF101512))
+                            colors = listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background)
                         ),
                         RoundedCornerShape(26.dp)
                     )
@@ -856,7 +856,7 @@ private fun DashboardMetricCard(
             }
             Text(
                 displayValue,
-                color = Color(0xFFF0F5EF),
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
