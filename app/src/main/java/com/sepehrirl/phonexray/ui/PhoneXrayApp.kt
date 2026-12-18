@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -1041,6 +1043,7 @@ private fun formatBytes(bytes: Long): String {
 private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var cacheMessage by remember { mutableStateOf<String?>(null) }
+    var showPrivacyPolicy by remember { mutableStateOf(false) }
     val fa = preferences.language == AppLanguage.PERSIAN
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -1060,7 +1063,10 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
         } }
         item { SettingsGroup(if (fa) "حریم خصوصی و داده‌ها" else "PRIVACY & DATA") {
-            Text(if (fa) "PhoneXray اطلاعات تشخیصی را روی دستگاه پردازش می‌کند. در نسخه فعلی، حساب کاربری یا ارسال خودکار اطلاعات به سرور وجود ندارد. مجوزها فقط در صورت نیاز درخواست می‌شوند." else "PhoneXray processes diagnostic readings on-device. This version has no account system or automatic diagnostic uploads. Permissions are requested only when needed.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+            Text(if (fa) "اطلاعات تشخیصی و گزارش‌ها به‌صورت محلی روی دستگاه پردازش و نگهداری می‌شوند. PhoneXray حساب کاربری، تبلیغات، ردیابی یا ارسال خودکار داده به سرور ندارد." else "Diagnostic readings and reports are processed and stored locally. PhoneXray has no account system, ads, tracking, or automatic data uploads.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+            TextButton(onClick = { showPrivacyPolicy = true }) {
+                Text(if (fa) "مطالعه سیاست کامل حریم خصوصی" else "Read full privacy policy", color = Color(0xFF8BEA67))
+            }
             TextButton(onClick = {
                 val deleted = context.cacheDir.resolve("reports").deleteRecursively()
                 cacheMessage = if (deleted) {
@@ -1076,6 +1082,111 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
         } }
     }
+    if (showPrivacyPolicy) {
+        PrivacyPolicyDialog(
+            isPersian = fa,
+            onDismiss = { showPrivacyPolicy = false }
+        )
+    }
+}
+
+@Composable
+private fun PrivacyPolicyDialog(isPersian: Boolean, onDismiss: () -> Unit) {
+    val policyText = if (isPersian) """
+سیاست حریم خصوصی PhoneXray
+آخرین به‌روزرسانی: ۱۸ دسامبر ۲۰۲۶
+
+۱. خلاصه
+PhoneXray یک ابزار تشخیصی آفلاین برای نمایش اطلاعاتی است که سیستم‌عامل اندروید از طریق APIهای عمومی در اختیار برنامه قرار می‌دهد. برنامه برای استفاده عادی به ساخت حساب یا اتصال اینترنت نیاز ندارد.
+
+۲. اطلاعاتی که روی دستگاه پردازش می‌شوند
+بسته به قابلیت‌هایی که باز می‌کنید، برنامه ممکن است اطلاعات فنی دستگاه مانند سازنده و مدل، نسخه اندروید، حافظه، فضای ذخیره‌سازی، مشخصات نمایشگر، وضعیت باتری، وضعیت حرارتی عمومی، اطلاعات ساخت سیستم، قابلیت‌های اعلام‌شده سخت‌افزار و فهرست حسگرهای قابل مشاهده را بخواند.
+اگر خودتان صفحه نمونه‌برداری زنده یک حسگر را باز کنید، مقادیر حسگر تا زمان باز بودن همان صفحه در حافظه موقت برنامه نمایش داده می‌شوند.
+
+۳. ذخیره‌سازی
+تنظیمات برنامه با DataStore و گزارش‌هایی که خودتان ذخیره می‌کنید با پایگاه داده محلی Room روی همین دستگاه نگهداری می‌شوند. فایل PDF گزارش نیز فقط هنگام درخواست شما ساخته و به‌طور موقت در فضای خصوصی برنامه ذخیره می‌شود.
+این اطلاعات به‌صورت خودکار به توسعه‌دهنده یا سرور دیگری ارسال نمی‌شوند.
+
+۴. اشتراک‌گذاری گزارش
+اگر گزینه خروجی و اشتراک‌گذاری PDF را انتخاب کنید، Android پنجره اشتراک‌گذاری را نمایش می‌دهد. فایل فقط در صورتی از محیط برنامه خارج می‌شود که خودتان یک برنامه یا مقصد را انتخاب کنید. گزارش ممکن است شامل اطلاعات فنی دستگاه باشد؛ پیش از ارسال، محتوای آن و مقصد انتخابی را بررسی کنید.
+
+۵. مجوزها و دسترسی‌ها
+نسخه فعلی برای قابلیت‌های تشخیصی خود مجوز حساس یا دسترسی به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها درخواست نمی‌کند. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
+
+۶. تبلیغات، تحلیل‌گر و ردیابی
+نسخه فعلی تبلیغات، حساب کاربری، ابزار تحلیل‌گر شخص ثالث یا شناسه تبلیغاتی برای ردیابی ندارد.
+
+۷. نگهداری و حذف
+گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
+
+۸. کودکان و نوجوانان
+PhoneXray اطلاعات شخصی کاربران را برای ایجاد حساب یا تبلیغات درخواست نمی‌کند. استفاده از قابلیت اشتراک‌گذاری گزارش باید با آگاهی از محتوای فایل و مقصد انجام شود.
+
+۹. تغییرات سیاست
+در صورت تغییر اساسی در نحوه پردازش داده‌ها، این متن و تاریخ به‌روزرسانی آن اصلاح خواهد شد.
+
+۱۰. پشتیبانی
+برای پرسش یا گزارش مشکل، از راه ارتباطی توسعه‌دهنده که در صفحه PhoneXray در فروشگاه مایکت درج می‌شود استفاده کنید.
+""".trimIndent() else """
+PhoneXray Privacy Policy
+Last updated: December 18, 2026
+
+1. Overview
+PhoneXray is an offline diagnostic utility that displays information exposed by Android through public APIs. Normal use does not require an account or an internet connection.
+
+2. Information processed on your device
+Depending on the screens you open, the app may read technical device information such as manufacturer and model, Android version, memory, storage, display specifications, battery state, public thermal status, system build information, Android-declared hardware capabilities, and the sensors exposed by the device.
+If you open a live sensor sampling screen, sensor values are shown in the app's temporary memory while that screen remains open.
+
+3. Local storage
+App preferences are stored with DataStore. Reports you explicitly save are stored in the local Room database on this device. A PDF report is created only when you request it and is temporarily stored in the app's private cache.
+This information is not automatically sent to the developer or another server.
+
+4. Sharing reports
+If you choose Export and share PDF, Android opens the system share sheet. The file leaves the app only if you select a destination. A report may contain technical device information; review its contents and the selected destination before sharing.
+
+5. Permissions and access
+The current version does not request sensitive permissions for its diagnostic features, or access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
+
+6. Ads, analytics, and tracking
+The current version has no ads, account system, third-party analytics, or advertising-ID tracking.
+
+7. Retention and deletion
+Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
+
+8. Children and teens
+PhoneXray does not request personal information to create an account or serve ads. Report sharing should be done with awareness of the file contents and selected destination.
+
+9. Policy changes
+If data practices materially change, this policy and its update date will be revised.
+
+10. Support
+For questions or issue reports, use the developer contact shown on the PhoneXray listing in Myket.
+""".trimIndent()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF111713),
+        title = {
+            Text(
+                if (isPersian) "سیاست حریم خصوصی" else "Privacy policy",
+                color = Color(0xFFEAF2EB),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState())
+            ) {
+                Text(policyText, color = Color(0xFFA8B5AA), fontSize = 13.sp, lineHeight = 20.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (isPersian) "متوجه شدم" else "Close", color = Color(0xFF8BEA67))
+            }
+        }
+    )
 }
 
 @Composable
