@@ -6,7 +6,7 @@ PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpa
 
 ## Project status
 
-Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented; full-screen localization, physical-device validation, and release signing remain in progress.
+Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented; full-screen localization, physical-device validation, and release signing remain in progress.
 
 ## Principles
 
@@ -42,7 +42,7 @@ The debug APK is for testing only; a separately signed release build is required
 - Battery status, Android-reported health state, charging source, voltage, temperature, current, and charge counter when exposed
 - Unified report with per-reading value, status, source, confidence, capture timestamp, and API-availability coverage
 - Local PDF export and Android share sheet; report data is not automatically uploaded
-- System build information: device codename, product, hardware, bootloader string, build fingerprint, build type/tags, security patch, kernel version, supported ABIs, process bitness, and uptime
+- Hardware Explorer: SoC model when exposed (Android 12+), board/hardware/device/product identifiers, supported ABIs, app process bitness, reported OpenGL ES version, and normalized Android system-feature inventory\n- System build information: device codename, product, hardware, bootloader string, build fingerprint, build type/tags, security patch, kernel version, supported ABIs, process bitness, and uptime
 - Public Android thermal status and power-save mode when available
 - Persistent app preferences using DataStore: English/Persian selection, RTL layout direction, and dark/light/system Material theme mode (custom diagnostic panels retain the dark brand palette)
 - Settings screen and navigation shell support Persian labels; deeper diagnostic copy remains English in this MVP
