@@ -204,7 +204,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
             7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
                 ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
-            9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, viewModel::refresh, Modifier.padding(padding)) }
+            9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) }
                 ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
             else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
@@ -485,10 +485,8 @@ private fun AdvancedDiagnosticsScreen(
     benchmark: AdvancedMetric?,
     isPersian: Boolean,
     onRunBenchmark: () -> Unit,
-    onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val sections = listOf(
         (if (isPersian) "پردازنده (CPU)" else "CPU") to snapshot.cpu,
         (if (isPersian) "پردازنده گرافیکی (GPU)" else "GPU") to snapshot.gpu,
