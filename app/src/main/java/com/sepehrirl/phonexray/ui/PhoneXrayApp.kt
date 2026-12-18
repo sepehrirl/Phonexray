@@ -450,9 +450,9 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(if (isPersian) "ابزارهای بیشتر" else "MORE TOOLS", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("MORE TOOLS", isPersian), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
-                Text(if (isPersian) "بخش‌های تخصصی PhoneXray" else "Explore PhoneXray", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Explore PhoneXray", isPersian), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
         }
         items(tools, key = { it.third }) { tool ->
@@ -1094,7 +1094,7 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
             Column(modifier = Modifier.weight(1f)) {
                 Text(tr(title, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
-                Text(displayValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Text(localizedReadingValue(title, displayValue, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 Text(tr(reading.source, fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                 reading.note?.let {
                     Text(tr(it, fa), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
@@ -1110,10 +1110,68 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
 }
 
 
+private fun localizedReadingValue(title: String, value: String, isPersian: Boolean): String {
+    if (!isPersian) return value
+    if (title == "Thermal status") {
+        return when (value) {
+            "None" -> "عادی"
+            "Light" -> "کم"
+            "Moderate" -> "متوسط"
+            "Severe" -> "شدید"
+            "Critical" -> "بحرانی"
+            "Emergency" -> "اضطراری"
+            "Shutdown" -> "خاموشی"
+            else -> tr(value, true)
+        }
+    }
+    return tr(value, true)
+}
+
 private fun tr(text: String, isPersian: Boolean): String {
     if (!isPersian) return text
     val translations = listOf(
         "Scanning device…" to "در حال بررسی دستگاه…",
+        "MORE TOOLS" to "ابزارهای بیشتر",
+        "Explore PhoneXray" to "بخش‌های تخصصی PhoneXray",
+        "Charging" to "در حال شارژ",
+        "Discharging" to "در حال تخلیه شارژ",
+        "Not charging" to "در حال شارژ نیست",
+        "Full" to "کاملاً شارژ",
+        "Good" to "خوب",
+        "Overheat" to "بیش‌ازحد داغ",
+        "Dead" to "ازکارافتاده",
+        "Over voltage" to "ولتاژ بیش‌ازحد",
+        "Unspecified failure" to "خطای نامشخص",
+        "Cold" to "سرد",
+        "AC" to "برق شهری",
+        "Wireless" to "بی‌سیم",
+        "Not connected / unknown" to "متصل نیست / نامشخص",
+        "Enabled" to "فعال",
+        "Disabled" to "غیرفعال",
+        "No sample yet" to "هنوز نمونه‌ای دریافت نشده است",
+        "Default display is unavailable." to "نمایشگر پیش‌فرض در دسترس نیست.",
+        "Refresh rate is unavailable." to "نرخ نوسازی در دسترس نیست.",
+        "Display modes are unavailable." to "حالت‌های نمایشگر در دسترس نیستند.",
+        "Display density is unavailable." to "تراکم نمایشگر در دسترس نیست.",
+        "Display density scale is unavailable." to "مقیاس تراکم نمایشگر در دسترس نیست.",
+        "Font scale is unavailable." to "مقیاس قلم در دسترس نیست.",
+        "Android did not report this measurement." to "اندروید این مقدار را گزارش نکرده است.",
+        "Android did not report a recognized battery status." to "اندروید وضعیت شناخته‌شده‌ای برای باتری گزارش نکرده است.",
+        "Android did not report a recognized battery health state." to "اندروید وضعیت شناخته‌شده‌ای برای سلامت باتری گزارش نکرده است.",
+        "Android did not report a recognized charging source." to "اندروید منبع شناخته‌شده‌ای برای شارژ گزارش نکرده است.",
+        "Battery broadcast was unavailable." to "گزارش سیستمی باتری در دسترس نبود.",
+        "Battery current was unavailable." to "اطلاعات جریان باتری در دسترس نبود.",
+        "Charge counter was unavailable." to "شمارنده شارژ در دسترس نبود.",
+        "Requires Android 10 or later." to "به اندروید ۱۰ یا بالاتر نیاز دارد.",
+        "Thermal status was not exposed." to "وضعیت حرارتی توسط سیستم ارائه نشد.",
+        "Android returned an unrecognized thermal status." to "اندروید وضعیت حرارتی ناشناخته‌ای برگرداند.",
+        "Android did not report a valid display measurement." to "اندروید اندازه‌گیری معتبر نمایشگر را گزارش نکرد.",
+        "Battery percentage was not reported." to "درصد باتری گزارش نشد.",
+        "Battery level was not reported." to "سطح باتری گزارش نشد.",
+        "Battery temperature was not reported." to "دمای باتری گزارش نشد.",
+        "Thermal status is not exposed on this Android version or device." to "وضعیت حرارتی در این نسخه اندروید یا این دستگاه ارائه نمی‌شود.",
+        "Unknown device" to "دستگاه ناشناخته",
+        "Unknown vendor" to "سازنده نامشخص",
         "Know your phone. Down to its core." to "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس.",
         "Refresh diagnostics" to "به‌روزرسانی اطلاعات تشخیصی",
         "Reading battery and thermal status…" to "در حال خواندن وضعیت باتری و دما…",
