@@ -3,6 +3,7 @@ package com.sepehrirl.phonexray.data
 import android.content.Context
 import android.content.pm.FeatureInfo
 import android.os.Build
+import com.sepehrirl.phonexray.domain.HardwareFeatureFormatter
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.ReadingStatus
 
@@ -27,9 +28,7 @@ class HardwareDiagnosticsRepository(private val context: Context) {
             packageManager.systemAvailableFeatures
                 .orEmpty()
                 .mapNotNull(FeatureInfo::name)
-                .filter(String::isNotBlank)
-                .distinct()
-                .sorted()
+                .let(HardwareFeatureFormatter::normalize)
         }.getOrNull()
 
         val glVersion = runCatching {
