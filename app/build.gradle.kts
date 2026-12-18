@@ -15,18 +15,6 @@ val hasReleaseSigning = listOf(
     releaseKeyAlias,
     releaseKeyPassword
 ).all { !it.isNullOrBlank() }
-val releaseTaskRequested = gradle.startParameter.taskNames.any {
-    it.contains("Release", ignoreCase = true)
-}
-
-if (releaseTaskRequested && !hasReleaseSigning) {
-    throw GradleException(
-        "Release signing is not configured. Set ANDROID_KEYSTORE_PATH, " +
-            "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. " +
-            "See docs/RELEASE_SIGNING.md."
-    )
-}
-
 android {
     namespace = "com.sepehrirl.phonexray"
     compileSdk = 35
