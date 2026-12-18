@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sepehrirl.phonexray.data.BatterySnapshot
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplaySnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
@@ -63,6 +65,7 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
     val snapshot by viewModel.snapshot.collectAsState()
     val sensors by viewModel.sensors.collectAsState()
     val display by viewModel.display.collectAsState()
+    val battery by viewModel.battery.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
 
     Scaffold(
@@ -101,6 +104,12 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                     icon = { Icon(Icons.Default.Tv, contentDescription = null) },
                     label = { Text("Display") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) },
+                    label = { Text("Battery") }
+                )
             }
         },
         containerColor = Color(0xFF080B09)
@@ -118,18 +127,73 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                 Dashboard(snapshot!!, Modifier.padding(padding))
             }
             1 -> SensorLab(sensors, Modifier.padding(padding))
-            else -> display?.let { DisplayDiagnosticsScreen(it, Modifier.padding(padding)) }
-                ?: Column(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("Reading display specifications…", color = Color(0xFFEAF2EB))
-                }
+            2 -> display?.let { DisplayDiagnosticsScreen(it, Modifier.padding(padding)) }
+                ?: LoadingPanel("Reading display specifications…", Modifier.padding(padding))
+            else -> battery?.let { BatteryDiagnosticsScreen(it, Modifier.padding(padding)) }
+                ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
         }
     }
 }
 
+
+
+@Composable
+private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(message, color = Color(0xFFEAF2EB))
+    }
+}
+
+@Composable
+private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, modifier: Modifier = Modifier) {
+    val readings = listOf(
+        "Charge level" to snapshot.level,
+        "Battery status" to snapshot.status,
+        "Battery health" to snapshot.health,
+        "Power source" to snapshot.chargingSource,
+        "Voltage" to snapshot.voltage,
+        "Battery temperature" to snapshot.temperature,
+        "Instantaneous current" to snapshot.current,
+        "Charge counter" to snapshot.chargeCounter,
+        "Thermal status" to snapshot.thermalStatus,
+        "Power saving mode" to snapshot.powerSaveMode
+    )
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
+                    .padding(18.dp)
+            ) {
+                Text("BATTERY & THERMAL LAB", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Text("Power diagnostics", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Measurements exposed by Android system APIs. No battery health estimate is fabricated.",
+                    color = Color(0xFFA8B5AA), fontSize = 12.sp
+                )
+            }
+        }
+        items(readings) { (title, reading) ->
+            DisplayReadingCard(title, reading)
+        }
+        item {
+            Text(
+                "Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.",
+                color = Color(0xFF738177), fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+    }
+}
 
 @Composable
 private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, modifier: Modifier = Modifier) {
