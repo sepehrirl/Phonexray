@@ -303,7 +303,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             fontSize = 12.sp
                         )
                     }
-                    Text(entry.value ?: tr(tr("No value reported", fa), fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                    Text(entry.value ?: tr("No value reported", fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                     Text(tr("Source: ${entry.source}", fa), color = Color(0xFF738177), fontSize = 12.sp)
                     Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = Color(0xFF738177), fontSize = 12.sp)
                     entry.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
@@ -975,7 +975,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("LIVE SENSOR SAMPLE", fa), color = Color(0xFFA8B5AA), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    if (hasSample) SensorValueFormatter.format(sample) else "Waiting for sensor events…",
+                    if (hasSample) SensorValueFormatter.format(sample) else tr("Waiting for sensor events…", fa),
                     color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold
                 )
                 Text(
@@ -987,7 +987,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
                     Text(tr("This sensor is no longer available.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
                 if (accessRestricted) {
-                    Text(tr(tr("Android restricts access to this sensor without an additional permission. No permission was requested.", fa), fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
+                    Text(tr("Android restricts access to this sensor without an additional permission. No permission was requested.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
             }
         },
