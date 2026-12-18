@@ -41,10 +41,10 @@ class SensorDiagnosticsRepository(context: Context) {
         powerMilliAmps = power,
         minimumDelayMicroseconds = minDelay,
         reportingMode = when (reportingMode) {
-            REPORTING_MODE_CONTINUOUS -> "Continuous"
-            REPORTING_MODE_ON_CHANGE -> "On change"
-            REPORTING_MODE_ONE_SHOT -> "One shot"
-            REPORTING_MODE_SPECIAL_TRIGGER -> "Special trigger"
+            Sensor.REPORTING_MODE_CONTINUOUS -> "Continuous"
+            Sensor.REPORTING_MODE_ON_CHANGE -> "On change"
+            Sensor.REPORTING_MODE_ONE_SHOT -> "One shot"
+            Sensor.REPORTING_MODE_SPECIAL_TRIGGER -> "Special trigger"
             else -> "Unknown"
         },
         isWakeUpSensor = isWakeUpSensor
