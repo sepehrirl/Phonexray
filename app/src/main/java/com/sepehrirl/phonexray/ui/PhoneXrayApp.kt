@@ -118,7 +118,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 title = {
                     Column {
                         Text("PhoneXray", fontWeight = FontWeight.Bold)
-                        Text(if (preferences.language == AppLanguage.PERSIAN) "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس." else "Know your phone. Down to its core.", fontSize = 11.sp, color = Color(0xFFA8B5AA))
+                        Text(if (preferences.language == AppLanguage.PERSIAN) "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس." else "Know your phone. Down to its core.", fontSize = 12.sp, color = Color(0xFFA8B5AA))
                     }
                 },
                 actions = {
@@ -217,7 +217,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(tr("XRAY REPORT", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("XRAY REPORT", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Complete device report", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(report.deviceLabel, color = Color(0xFFA8B5AA), fontSize = 13.sp)
@@ -228,7 +228,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 )
                 Text(
                     tr("Coverage describes API data availability only. It is not a device quality, safety, or battery-health score.", fa),
-                    color = Color(0xFF738177), fontSize = 11.sp
+                    color = Color(0xFF738177), fontSize = 12.sp
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
@@ -255,7 +255,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                         fontWeight = FontWeight.Bold
                     )
                 }
-                saveMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
+                saveMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 12.sp) }
                 TextButton(
                     onClick = {
                         scope.launch {
@@ -280,7 +280,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 ) {
                     Text(tr("Export and share PDF", fa), color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
                 }
-                exportMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
+                exportMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 12.sp) }
             }
         }
         items(report.entries, key = { it.title }) { entry ->
@@ -300,13 +300,13 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             localizedStatus(entry.status.name, fa),
                             color = if (entry.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
                                 Color(0xFF8BEA67) else Color(0xFFB6A16B),
-                            fontSize = 10.sp
+                            fontSize = 12.sp
                         )
                     }
                     Text(entry.value ?: tr(tr("No value reported", fa), fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
-                    Text(tr("Source: ${entry.source}", fa), color = Color(0xFF738177), fontSize = 10.sp)
-                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = Color(0xFF738177), fontSize = 10.sp)
-                    entry.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
+                    Text(tr("Source: ${entry.source}", fa), color = Color(0xFF738177), fontSize = 12.sp)
+                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = Color(0xFF738177), fontSize = 12.sp)
+                    entry.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
                 }
             }
         }
@@ -316,9 +316,9 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 modifier = Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(18.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(tr("REPORT HISTORY", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("REPORT HISTORY", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(tr("Saved locally on this device", fa), color = Color(0xFFA8B5AA), fontSize = 12.sp)
-                Text(tr("Select two reports to compare their readings.", fa), color = Color(0xFF738177), fontSize = 11.sp)
+                Text(tr("Select two reports to compare their readings.", fa), color = Color(0xFF738177), fontSize = 12.sp)
                 TextButton(
                     enabled = selectedHistoryIds.size == 2,
                     onClick = {
@@ -351,10 +351,10 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(saved.report.deviceLabel, color = Color(0xFFEAF2EB), fontWeight = FontWeight.SemiBold)
-                        Text(if (fa) { if (selected) "● انتخاب‌شده" else "○ انتخاب" } else { if (selected) "● Selected" else "○ Select" }, color = if (selected) Color(0xFF8BEA67) else Color(0xFF738177), fontSize = 11.sp)
+                        Text(if (fa) { if (selected) "● انتخاب‌شده" else "○ انتخاب" } else { if (selected) "● Selected" else "○ Select" }, color = if (selected) Color(0xFF8BEA67) else Color(0xFF738177), fontSize = 12.sp)
                     }
-                    Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = Color(0xFFA8B5AA), fontSize = 11.sp)
-                    Text(if (fa) "${saved.report.availableCount}/${saved.report.entries.size} مقدار در دسترس • ${saved.report.coveragePercent}٪ پوشش" else "${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = Color(0xFFA8B5AA), fontSize = 11.sp)
+                    Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                    Text(if (fa) "${saved.report.availableCount}/${saved.report.entries.size} مقدار در دسترس • ${saved.report.coveragePercent}٪ پوشش" else "${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = Color(0xFFA8B5AA), fontSize = 12.sp)
                     TextButton(onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }) {
                         Text(tr("Delete report", fa), color = Color(0xFFB6A16B))
                     }
@@ -365,7 +365,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         item {
             Text(
                 "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.",
-                color = Color(0xFF738177), fontSize = 11.sp,
+                color = Color(0xFF738177), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -429,7 +429,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(if (isPersian) "ابزارهای بیشتر" else "MORE TOOLS", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(if (isPersian) "ابزارهای بیشتر" else "MORE TOOLS", color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
                 Text(if (isPersian) "بخش‌های تخصصی PhoneXray" else "Explore PhoneXray", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
@@ -474,7 +474,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(tr("HARDWARE EXPLORER", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("HARDWARE EXPLORER", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Inside your device", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -493,7 +493,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(tr("ANDROID SYSTEM FEATURES", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("ANDROID SYSTEM FEATURES", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 val features = snapshot.systemFeatures.value
                 if (features.isNullOrEmpty()) {
                     Text(
@@ -507,7 +507,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                 }
                 Text(
                     tr("These are Android package-manager feature declarations, not a complete physical inventory. GPU model and exact chipset details may not be exposed.", fa),
-                    color = Color(0xFF738177), fontSize = 11.sp
+                    color = Color(0xFF738177), fontSize = 12.sp
                 )
             }
         }
@@ -539,12 +539,12 @@ private fun HardwareReadingCard(
                 Text(
                     localizedStatus(status, fa),
                     color = if (status == "AVAILABLE") Color(0xFF8BEA67) else Color(0xFFB6A16B),
-                    fontSize = 10.sp
+                    fontSize = 12.sp
                 )
             }
             Text(value ?: tr("Not exposed by Android", fa), color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(tr(source, fa), color = Color(0xFF738177), fontSize = 10.sp)
-            note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
+            Text(tr(source, fa), color = Color(0xFF738177), fontSize = 12.sp)
+            note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
         }
     }
 }
@@ -578,7 +578,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(tr("SYSTEM INTELLIGENCE", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SYSTEM INTELLIGENCE", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Android build & platform", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -593,7 +593,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
         item {
             Text(
                 tr("Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification.", fa),
-                color = Color(0xFF738177), fontSize = 11.sp,
+                color = Color(0xFF738177), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -619,15 +619,15 @@ private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>,
                     localizedStatus(reading.status.name, fa),
                     color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
                         Color(0xFF8BEA67) else Color(0xFFB6A16B),
-                    fontSize = 10.sp
+                    fontSize = 12.sp
                 )
             }
             Text(
                 reading.value ?: tr("Not reported", fa),
                 color = Color(0xFFEAF2EB), fontSize = 15.sp, fontWeight = FontWeight.SemiBold
             )
-            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
-            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
+            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 12.sp)
+            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
         }
     }
 }
@@ -669,7 +669,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(tr("BATTERY & THERMAL LAB", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("BATTERY & THERMAL LAB", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Power diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -684,7 +684,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
         item {
             Text(
                 tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa),
-                color = Color(0xFF738177), fontSize = 11.sp,
+                color = Color(0xFF738177), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -705,7 +705,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(tr("DISPLAY DIAGNOSTICS", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("DISPLAY DIAGNOSTICS", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Screen specifications", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -723,7 +723,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
         item {
             Text(
                 tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa),
-                color = Color(0xFF738177), fontSize = 11.sp,
+                color = Color(0xFF738177), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -754,8 +754,8 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
                 reading.value ?: localizedStatus(reading.status.name, fa),
                 color = Color(0xFFEAF2EB), fontSize = 20.sp, fontWeight = FontWeight.SemiBold
             )
-            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
-            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
+            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 12.sp)
+            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
         }
     }
 }
@@ -786,7 +786,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                     .background(Color(0xFF111713), RoundedCornerShape(24.dp))
                     .padding(20.dp)
             ) {
-                Text(tr("DEVICE OVERVIEW", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("DEVICE OVERVIEW", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     listOfNotNull(snapshot.manufacturer.value, snapshot.model.value).joinToString(" ").ifBlank { tr("Unknown device", fa) },
@@ -838,7 +838,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text(tr("SENSOR LAB", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SENSOR LAB", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
                 Text(sensors.size.toString() + (if (fa) " حسگر شناسایی شد" else " sensors detected"), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -877,7 +877,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         item {
             Text(
                 tr("Tap a sensor to start a live sample. Sampling stops automatically when the detail view closes.", fa),
-                color = Color(0xFF738177), fontSize = 11.sp,
+                color = Color(0xFF738177), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -896,7 +896,7 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
         colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(sensor.typeLabel.uppercase(Locale.US), color = Color(0xFF8BEA67), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(sensor.typeLabel.uppercase(Locale.US), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(sensor.vendor, color = Color(0xFFA8B5AA), fontSize = 12.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -911,7 +911,7 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
             }
             Text(
                 if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor",
-                color = Color(0xFF738177), fontSize = 10.sp
+                color = Color(0xFF738177), fontSize = 12.sp
             )
         }
     }
@@ -967,13 +967,13 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
         containerColor = Color(0xFF111713),
         title = {
             Column {
-                Text(tr(sensor.typeLabel, fa), color = Color(0xFF8BEA67), fontSize = 11.sp)
+                Text(tr(sensor.typeLabel, fa), color = Color(0xFF8BEA67), fontSize = 12.sp)
                 Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(tr("LIVE SENSOR SAMPLE", fa), color = Color(0xFFA8B5AA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(tr("LIVE SENSOR SAMPLE", fa), color = Color(0xFFA8B5AA), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (hasSample) SensorValueFormatter.format(sample) else "Waiting for sensor events…",
                     color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold
@@ -981,7 +981,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
                 Text(
                     (if (fa) "مقادیر خام با واحدهای تعریف‌شده در اندروید. دقت: " else "Raw values in Android-defined sensor units. Accuracy: ") +
                         (accuracy?.toString() ?: if (fa) "گزارش نشده" else "not reported"),
-                    color = Color(0xFF738177), fontSize = 11.sp
+                    color = Color(0xFF738177), fontSize = 12.sp
                 )
                 if (hardwareSensor == null) {
                     Text(tr("This sensor is no longer available.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
@@ -1003,8 +1003,8 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
 private fun SensorMetric(label: String, value: String, isPersian: Boolean) {
     val fa = isPersian
     Column(modifier = Modifier.padding(top = 4.dp)) {
-        Text(tr(label, fa), color = Color(0xFF738177), fontSize = 10.sp)
-        Text(value, color = Color(0xFFEAF2EB), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text(tr(label, fa), color = Color(0xFF738177), fontSize = 12.sp)
+        Text(value, color = Color(0xFFEAF2EB), fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -1034,9 +1034,9 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
                 Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(displayValue, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
+                Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 12.sp)
                 reading.note?.let {
-                    Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp)
+                    Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
             }
             Text(
@@ -1156,7 +1156,16 @@ private fun tr(text: String, isPersian: Boolean): String {
         "Values come from Android public APIs. Restricted or unavailable data is never guessed." to "مقادیر از APIهای عمومی اندروید دریافت می‌شوند. اطلاعات محدود یا ناموجود هرگز حدس زده نمی‌شوند.",
         "Hardware sensors exposed by Android on this device." to "حسگرهای سخت‌افزاری که اندروید در این دستگاه در دسترس برنامه قرار داده است.",
         "Tap a sensor to start a live sample. Sampling stops automatically when the detail view closes." to "برای مشاهده داده زنده، یک حسگر را انتخاب کنید. نمونه‌برداری با بستن جزئیات به‌طور خودکار متوقف می‌شود.",
-        "Android restricts access to this sensor without an additional permission. No permission was requested." to "اندروید دسترسی به این حسگر را بدون مجوز اضافی محدود کرده است. هیچ مجوزی درخواست نشد."
+        "Android restricts access to this sensor without an additional permission. No permission was requested." to "اندروید دسترسی به این حسگر را بدون مجوز اضافی محدود کرده است. هیچ مجوزی درخواست نشد.",
+
+        "Refresh diagnostics" to "به‌روزرسانی اطلاعات",
+        "No value reported" to "مقداری گزارش نشده است",
+        "Share PhoneXray report" to "اشتراک‌گذاری گزارش PhoneXray",
+        "PDF report created." to "فایل PDF گزارش ساخته شد",
+        "Report saved to on-device history." to "گزارش در تاریخچه دستگاه ذخیره شد",
+        "No saved reports yet. Use “Save to history” above after a scan." to "هنوز گزارشی ذخیره نشده است. پس از بررسی دستگاه، از گزینه ذخیره در تاریخچه استفاده کنید.",
+        "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل اطلاعاتی است که اندروید از طریق APIهای عمومی در اختیار PhoneXray قرار می‌دهد. گزارش به‌صورت محلی ساخته و با انتخاب شما به اشتراک گذاشته می‌شود و خودکار بارگذاری نمی‌شود."
+    ).toMap()
     return translations[text] ?: when {
         text.startsWith("Source: ") -> "منبع: " + text.removePrefix("Source: ")
         text.startsWith("Captured: ") -> "زمان ثبت: " + text.removePrefix("Captured: ")
@@ -1183,7 +1192,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(22.dp)).padding(18.dp)) {
-                Text(if (fa) "تنظیمات برنامه" else "APP SETTINGS", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(if (fa) "تنظیمات برنامه" else "APP SETTINGS", color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(if (fa) "شخصی‌سازی PhoneXray" else "Make PhoneXray yours", color = Color(0xFFEAF2EB), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(if (fa) "انتخاب‌ها روی همین دستگاه ذخیره می‌شوند." else "Your preferences are saved on this device.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
             }
@@ -1210,7 +1219,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                     if (fa) "فایل موقتی برای حذف وجود نداشت." else "No temporary report files were found."
                 }
             }) { Text(if (fa) "پاک‌کردن فایل‌های موقت گزارش" else "Clear temporary report files", color = Color(0xFF8BEA67)) }
-            cacheMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
+            cacheMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 12.sp) }
         } }
         item { SettingsGroup(if (fa) "درباره برنامه" else "ABOUT") {
             Text("PhoneXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = Color(0xFFEAF2EB), fontWeight = FontWeight.SemiBold)
@@ -1327,7 +1336,7 @@ For questions or issue reports, use the developer contact shown on the PhoneXray
 @Composable
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         content()
     }
 }
