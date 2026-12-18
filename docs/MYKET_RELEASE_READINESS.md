@@ -41,17 +41,20 @@ This checklist is based on Myket's official developer knowledge base. It is a pr
 - [x] Readings that Android does not expose are marked unavailable/restricted/unsupported rather than fabricated.
 - [x] Hardware and battery UI contains caveats to avoid claiming access to data Android does not expose.
 - [x] An in-app bilingual privacy policy is available from Settings.
+- [x] Launcher app name is localized: PhoneXray (English) / فون‌اکس‌ری (Persian).
 
 ### Must be completed before submission
 
 - [ ] Reserve `com.sepehrirl.phonexray` in the Myket developer panel and verify it is available. Do not change the Application ID after first publication.
 - [ ] Confirm the public app title in Persian and English and keep it consistent with the installed app label.
-- [ ] Finish Persian localization of all user-facing diagnostic screens, errors, dialogs, and accessibility descriptions. The current MVP still contains substantial English diagnostic copy.
+- [ ] Finish Persian localization of all user-facing diagnostic screens, errors, dialogs, and accessibility descriptions. The current MVP still contains substantial English diagnostic copy. Myket explicitly prefers Persian UI/content where possible.
 - [ ] Produce at least 3 genuine screenshots captured from the final running app. Myket requires at least 3 in-app screenshots.
 - [ ] Prepare a square high-resolution store icon and verify it matches the icon embedded in the APK.
 - [ ] Add the final developer support email to the Myket listing. Myket's publishing guide marks the email contact as required.
 - [ ] Complete the final Persian description, English description, version notes, category, and tagline in the developer panel.
-- [ ] Verify the final package installs, launches, and works on several Android versions and screen sizes.
+- [ ] Verify the final package installs, launches, and works on several Android versions and screen sizes. Myket tests on one or more Android devices and expects no crash, freeze, stuck loading, or non-functional controls.
+- [ ] Review all text sizes and touch targets against Myket's UI guidance (minimum 11pt text, readable contrast, and comfortable touch areas).
+- [ ] Ensure the submitted app is the complete final product, not a demo or trial build. Myket's content-quality rules say demo/trial versions are not accepted.
 - [ ] Run a clean release build and inspect the APK manifest, package ID, version code/name, min/target SDK, icon, and signing certificate.
 - [ ] Configure a private production signing key. Never commit the keystore or passwords to Git.
 - [ ] Upload the signed release APK to Myket, complete the listing, and submit for review.
