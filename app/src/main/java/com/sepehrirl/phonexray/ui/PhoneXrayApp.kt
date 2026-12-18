@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import com.sepehrirl.phonexray.data.BatterySnapshot
 import com.sepehrirl.phonexray.ui.components.DiagnosticScreenHeader
 import com.sepehrirl.phonexray.ui.components.DiagnosticValueCard
@@ -346,13 +348,22 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         items(history, key = { "history-${it.id}" }) { saved ->
             val selected = saved.id in selectedHistoryIds
             Card(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    if (selected) selectedHistoryIds.remove(saved.id)
-                    else {
-                        if (selectedHistoryIds.size == 2) selectedHistoryIds.removeAt(0)
-                        selectedHistoryIds.add(saved.id)
+                modifier = Modifier.fillMaxWidth()
+                    .semantics {
+                        role = Role.Button
+                        stateDescription = if (fa) {
+                            if (selected) "برای مقایسه انتخاب شده" else "برای مقایسه انتخاب نشده"
+                        } else {
+                            if (selected) "Selected for comparison" else "Not selected for comparison"
+                        }
                     }
-                },
+                    .clickable(role = Role.Button) {
+                        if (selected) selectedHistoryIds.remove(saved.id)
+                        else {
+                            if (selectedHistoryIds.size == 2) selectedHistoryIds.removeAt(0)
+                            selectedHistoryIds.add(saved.id)
+                        }
+                    },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -444,7 +455,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
         }
         items(tools, key = { it.third }) { tool ->
             Card(
-                modifier = Modifier.fillMaxWidth().clickable { onSelect(tool.third) },
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onSelect(tool.third) },
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
