@@ -235,7 +235,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "${report.availableCount} of ${report.entries.size} readings available • ${report.coveragePercent}% coverage",
+                    if (fa) "${report.availableCount} از ${report.entries.size} مقدار در دسترس • ${report.coveragePercent}٪ پوشش" else "${report.availableCount} of ${report.entries.size} readings available • ${report.coveragePercent}% coverage",
                     color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
                 )
                 Text(
@@ -385,7 +385,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
         item {
             Text(
-                "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.",
+                tr("This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.", fa),
                 color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -957,7 +957,7 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(sensor.typeLabel.uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(sensor.vendor, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -967,11 +967,11 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Version", sensor.version.toString(), fa)
-                SensorMetric("Mode", sensor.reportingMode, fa)
+                SensorMetric("Mode", tr(sensor.reportingMode, fa), fa)
                 SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event", fa)
             }
             Text(
-                if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor",
+                tr(if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor", fa),
                 color = MaterialTheme.colorScheme.outline, fontSize = 12.sp
             )
         }
@@ -1114,6 +1114,72 @@ private fun tr(text: String, isPersian: Boolean): String {
     if (!isPersian) return text
     val translations = listOf(
         "Scanning device…" to "در حال بررسی دستگاه…",
+        "Know your phone. Down to its core." to "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس.",
+        "Refresh diagnostics" to "به‌روزرسانی اطلاعات تشخیصی",
+        "Reading battery and thermal status…" to "در حال خواندن وضعیت باتری و دما…",
+        "Source: " to "منبع: ",
+        "Captured: " to "زمان ثبت: ",
+        "Saving…" to "در حال ذخیره‌سازی…",
+        "Could not save report: " to "ذخیره گزارش انجام نشد: ",
+        "Could not create the PDF report: " to "ساخت فایل PDF گزارش انجام نشد: ",
+        "unknown error" to "خطای نامشخص",
+        "Report saved to on-device history." to "گزارش در تاریخچه همین دستگاه ذخیره شد.",
+        "PDF report created." to "فایل PDF گزارش ساخته شد.",
+        "Share PhoneXray report" to "اشتراک‌گذاری گزارش PhoneXray",
+        "No saved reports yet. Use “Save to history” above after a scan." to "هنوز گزارشی ذخیره نشده است. پس از بررسی دستگاه، گزینه «ذخیره در تاریخچه» را انتخاب کنید.",
+        "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل داده‌هایی است که اندروید از طریق APIهای عمومی در اختیار PhoneXray می‌گذارد. گزارش به‌صورت محلی ساخته می‌شود و بدون انتخاب شما جایی بارگذاری نمی‌شود.",
+        "Continuous" to "پیوسته",
+        "On change" to "هنگام تغییر",
+        "One shot" to "تک‌مرحله‌ای",
+        "Special trigger" to "محرک ویژه",
+        "Unknown" to "نامشخص",
+        "Unknown vendor" to "سازنده نامشخص",
+        "Accelerometer" to "شتاب‌سنج",
+        "Magnetic field" to "میدان مغناطیسی",
+        "Orientation (legacy)" to "جهت‌گیری (قدیمی)",
+        "Gyroscope" to "ژیروسکوپ",
+        "Light" to "نور",
+        "Pressure" to "فشار",
+        "Proximity" to "مجاورت",
+        "Gravity" to "گرانش",
+        "Linear acceleration" to "شتاب خطی",
+        "Rotation vector" to "بردار چرخش",
+        "Relative humidity" to "رطوبت نسبی",
+        "Ambient temperature" to "دمای محیط",
+        "Magnetic field (uncalibrated)" to "میدان مغناطیسی (کالیبره‌نشده)",
+        "Game rotation vector" to "بردار چرخش بازی",
+        "Gyroscope (uncalibrated)" to "ژیروسکوپ (کالیبره‌نشده)",
+        "Significant motion" to "حرکت قابل‌توجه",
+        "Step detector" to "تشخیص گام",
+        "Step counter" to "شمارنده گام",
+        "Geomagnetic rotation vector" to "بردار چرخش ژئومغناطیسی",
+        "Heart rate" to "ضربان قلب",
+        "Motion detect" to "تشخیص حرکت",
+        "Heart beat" to "ضربان قلب",
+        "Dynamic sensor metadata" to "فراداده حسگر پویا",
+        "Additional information" to "اطلاعات تکمیلی",
+        "APP SETTINGS" to "تنظیمات برنامه",
+        "Make PhoneXray yours" to "PhoneXray را مطابق سلیقه‌ات تنظیم کن",
+        "Your preferences are saved on this device." to "تنظیمات شما روی همین دستگاه ذخیره می‌شوند.",
+        "APP LANGUAGE" to "زبان برنامه",
+        "APPEARANCE" to "ظاهر برنامه",
+        "PRIVACY & DATA" to "حریم خصوصی و داده‌ها",
+        "ABOUT" to "درباره برنامه",
+        "Persian" to "فارسی",
+        "English" to "انگلیسی",
+        "Dark" to "تیره",
+        "Light" to "روشن",
+        "Follow system" to "مطابق تم دستگاه",
+        "Read full privacy policy" to "مطالعه سیاست کامل حریم خصوصی",
+        "Clear temporary report files" to "پاک‌کردن فایل‌های موقت گزارش",
+        "Temporary report files cleared." to "فایل‌های موقت گزارش پاک شدند.",
+        "No temporary report files were found." to "فایل موقتی برای پاک‌کردن پیدا نشد.",
+        "Privacy policy" to "سیاست حریم خصوصی",
+        "Close" to "بستن",
+        "Selected for comparison" to "برای مقایسه انتخاب شده",
+        "Not selected for comparison" to "برای مقایسه انتخاب نشده",
+        "Older: " to "گزارش قدیمی‌تر: ",
+        "Newer: " to "گزارش جدیدتر: ",
         "Reading display specifications…" to "در حال خواندن مشخصات نمایشگر…",
         "Preparing Xray report…" to "در حال آماده‌سازی گزارش تشخیصی…",
         "Inspecting Android build information…" to "در حال بررسی اطلاعات ساخت اندروید…",
