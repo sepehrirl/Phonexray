@@ -123,7 +123,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 },
                 actions = {
                     IconButton(onClick = viewModel::refresh) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh diagnostics")
+                        Icon(Icons.Default.Refresh, contentDescription = tr("Refresh diagnostics", fa))
                     }
                 }
             )
@@ -303,9 +303,9 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             fontSize = 10.sp
                         )
                     }
-                    Text(entry.value ?: "No value reported", color = Color(0xFFA8B5AA), fontSize = 13.sp)
-                    Text("Source: ${entry.source}", color = Color(0xFF738177), fontSize = 10.sp)
-                    Text("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), color = Color(0xFF738177), fontSize = 10.sp)
+                    Text(entry.value ?: tr("No value reported", fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                    Text(tr("Source: ${entry.source}", fa), color = Color(0xFF738177), fontSize = 10.sp)
+                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = Color(0xFF738177), fontSize = 10.sp)
                     entry.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
                 }
             }
@@ -331,7 +331,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     }
                 ) { Text(tr("Compare selected reports", fa), color = Color(0xFF8BEA67)) }
                 if (history.isEmpty()) {
-                    Text("No saved reports yet. Use “Save to history” above after a scan.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                    Text(tr("No saved reports yet. Use “Save to history” above after a scan.", fa), color = Color(0xFFA8B5AA), fontSize = 12.sp)
                 }
             }
         }
@@ -379,7 +379,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (changes.isEmpty()) {
-                        Text("No changed readings were found between these reports.", color = Color(0xFFA8B5AA))
+                        Text(tr("No changed readings were found between these reports.", fa), color = Color(0xFFA8B5AA))
                     } else {
                         Text("${changes.size} changed reading(s)", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
                         LazyColumn(modifier = Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -478,7 +478,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Inside your device", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.",
+                    tr("Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -497,7 +497,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                 val features = snapshot.systemFeatures.value
                 if (features.isNullOrEmpty()) {
                     Text(
-                        snapshot.systemFeatures.note ?: "No feature list was reported.",
+                        snapshot.systemFeatures.note?.let { tr(it, fa) } ?: tr("No feature list was reported.", fa),
                         color = Color(0xFFA8B5AA), fontSize = 12.sp
                     )
                 } else {
@@ -544,7 +544,7 @@ private fun HardwareReadingCard(
             }
             Text(value ?: "Not exposed by Android", color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(tr(source, fa), color = Color(0xFF738177), fontSize = 10.sp)
-            note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
+            note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
 }
@@ -582,7 +582,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Android build & platform", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Read-only system properties exposed by Android. Values are not inferred or modified.",
+                    tr("Read-only system properties exposed by Android. Values are not inferred or modified.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -673,7 +673,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Power diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Measurements exposed by Android system APIs. No battery health estimate is fabricated.",
+                    tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -709,7 +709,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Screen specifications", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Read from the active Android display and app resource configuration.",
+                    tr("Read from the active Android display and app resource configuration.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -806,7 +806,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
         }
         item {
             Text(
-                "Values come from Android public APIs. Restricted or unavailable data is never guessed.",
+                tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa),
                 color = Color(0xFFA8B5AA), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -857,7 +857,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                     .padding(horizontal = 16.dp, vertical = 15.dp),
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFEAF2EB), fontSize = 14.sp),
                 decorationBox = { inner ->
-                    if (query.isEmpty()) Text("Search sensors or vendors…", color = Color(0xFF738177), fontSize = 14.sp)
+                    if (query.isEmpty()) Text(tr("Search sensors or vendors…", fa), color = Color(0xFF738177), fontSize = 14.sp)
                     inner()
                 }
             )
@@ -865,7 +865,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         if (filtered.isEmpty()) {
             item {
                 Text(
-                    if (sensors.isEmpty()) "No sensors were reported by Android." else "No matching sensors.",
+                    tr(if (sensors.isEmpty()) "No sensors were reported by Android." else "No matching sensors.", fa),
                     color = Color(0xFFA8B5AA), modifier = Modifier.padding(12.dp)
                 )
             }
@@ -1018,7 +1018,7 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
         is Long -> formatBytes(value)
         is Float -> String.format(Locale.US, "%.1f °C", value)
         is Int -> if (title == "Battery") "$value%" else value.toString()
-        null -> reading.status.name.lowercase().replace('_', ' ')
+        null -> localizedStatus(reading.status.name, fa)
         else -> value.toString()
     }
     Card(
