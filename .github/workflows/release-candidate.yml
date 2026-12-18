@@ -1,0 +1,76 @@
+name: Android Release Candidate (unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Run release tests, lint and assemble unsigned APK
+        run: gradle testReleaseUnitTest lintRelease assembleRelease --no-daemon
+
+      - name: Verify release APK and merged manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ ! -s "$APK" ]; then
+            APK="app/build/outputs/apk/release/app-release.apk"
+          fi
+          test -s "$APK"
+          MERGED_MANIFEST="$(find app/build/intermediates -type f -name AndroidManifest.xml -print | grep -E '/merged_manifest(s)?/' | head -n 1 || true)"
+          if [ -z "$MERGED_MANIFEST" ]; then
+            echo "Merged release manifest was not found."
+            exit 1
+          fi
+          python3 - "$MERGED_MANIFEST" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(sys.argv[1]).getroot()
+          permission_tags = {"uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"}
+          found = [e.get(android + "name", e.tag) for e in root if e.tag in permission_tags]
+          package_name = root.get("package", "")
+          expected = f"{package_name}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          declared = {e.get(android + "name"): e.get(android + "protectionLevel") for e in root.findall("permission")}
+          if found not in ([], [expected]):
+              raise SystemExit("Unexpected permissions: " + ", ".join(found))
+          if found and declared.get(expected) != "signature":
+              raise SystemExit("AndroidX receiver permission must use signature protection.")
+          app = root.find("application")
+          if app is None or app.get(android + "allowBackup") != "false":
+              raise SystemExit("Release manifest must keep allowBackup=false.")
+          providers = [e for e in app.findall("provider") if e.get(android + "name") == "androidx.core.content.FileProvider"]
+          if len(providers) != 1 or providers[0].get(android + "exported") != "false":
+              raise SystemExit("FileProvider must exist once and remain non-exported.")
+          print("Release candidate manifest verified.")
+          PY
+          echo "Unsigned release candidate verified: $APK"
+
+      - name: Upload unsigned release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneXray-release-candidate-UNSIGNED
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
