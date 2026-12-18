@@ -204,6 +204,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
     val scope = rememberCoroutineScope()
     var exportMessage by remember { mutableStateOf<String?>(null) }
     var saveMessage by remember { mutableStateOf<String?>(null) }
+    var isSavingReport by remember { mutableStateOf(false) }
     val selectedHistoryIds = remember { mutableStateListOf<Long>() }
     var comparison by remember { mutableStateOf<List<DiagnosticValueChange>?>(null) }
 
@@ -232,10 +233,29 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     color = Color(0xFF738177), fontSize = 11.sp
                 )
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = {
-                    historyViewModel.save(report) { saveMessage = "Report saved to on-device history." }
-                }) {
-                    Text("Save to history", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
+                TextButton(
+                    enabled = !isSavingReport,
+                    onClick = {
+                        isSavingReport = true
+                        saveMessage = null
+                        historyViewModel.save(
+                            report,
+                            onSaved = {
+                                isSavingReport = false
+                                saveMessage = "Report saved to on-device history."
+                            },
+                            onError = { error ->
+                                isSavingReport = false
+                                saveMessage = "Could not save report: ${error.localizedMessage ?: "unknown error"}"
+                            }
+                        )
+                    }
+                ) {
+                    Text(
+                        if (isSavingReport) "Saving…" else "Save to history",
+                        color = Color(0xFF8BEA67),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 saveMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
                 TextButton(
