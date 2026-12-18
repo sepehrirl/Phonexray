@@ -61,6 +61,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import com.sepehrirl.phonexray.data.BatterySnapshot
 import com.sepehrirl.phonexray.data.SavedDiagnosticReport
 import com.sepehrirl.phonexray.domain.AppPreferences
@@ -478,7 +482,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Inside your device", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr(tr("Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.", fa), fa),
+                    tr("Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -497,7 +501,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
                 val features = snapshot.systemFeatures.value
                 if (features.isNullOrEmpty()) {
                     Text(
-                        snapshot.systemFeatures.note?.let { tr(it, fa) } ?: tr(tr("No feature list was reported.", fa), fa),
+                        snapshot.systemFeatures.note?.let { tr(it, fa) } ?: tr("No feature list was reported.", fa),
                         color = Color(0xFFA8B5AA), fontSize = 12.sp
                     )
                 } else {
@@ -806,7 +810,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
         }
         item {
             Text(
-                tr(tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa), fa),
+                tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa),
                 color = Color(0xFFA8B5AA), fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -854,7 +858,8 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
                     .background(Color(0xFF111713), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 16.dp, vertical = 15.dp),
+                    .padding(horizontal = 16.dp, vertical = 15.dp)
+                    .semantics { contentDescription = if (fa) "جست‌وجوی حسگرها یا سازندگان" else "Search sensors or vendors" },
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFEAF2EB), fontSize = 14.sp),
                 decorationBox = { inner ->
                     if (query.isEmpty()) Text(tr("Search sensors or vendors…", fa), color = Color(0xFF738177), fontSize = 14.sp)
@@ -891,7 +896,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
 private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -> Unit) {
     val fa = isPersian
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
     ) {
@@ -1343,7 +1348,14 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 
 @Composable
 private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth()
+            .semantics { role = Role.RadioButton; selected = selected }
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(label, color = Color(0xFFEAF2EB), fontSize = 14.sp)
         Text(if (selected) "●" else "○", color = if (selected) Color(0xFF8BEA67) else Color(0xFF738177), fontSize = 16.sp)
     }
