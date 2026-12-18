@@ -56,6 +56,11 @@ jobs:
             echo "Merged debug manifest was not found."
             exit 1
           fi
+          echo "Merged manifest path: $merged_manifest"
+          if [ -f app/build/outputs/logs/manifest-merger-debug-report.txt ]; then
+            echo "Manifest merger report:"
+            cat app/build/outputs/logs/manifest-merger-debug-report.txt
+          fi
           python3 - "$merged_manifest" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
@@ -68,7 +73,7 @@ jobs:
               "uses-permission-sdk-m",
           }
           found = [
-              element.tag
+              element.get(android + "name", element.tag)
               for element in root
               if element.tag in permission_tags
           ]
