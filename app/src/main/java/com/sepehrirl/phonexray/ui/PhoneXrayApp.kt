@@ -109,6 +109,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val system by viewModel.system.collectAsState()
     val hardware by viewModel.hardware.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
+    val fa = preferences.language == AppLanguage.PERSIAN
 
     Scaffold(
         topBar = {
@@ -170,22 +171,22 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Scanning device…", color = Color(0xFFEAF2EB))
+                    Text(tr("Scanning device…", fa), color = Color(0xFFEAF2EB))
                 }
             } else {
-                Dashboard(snapshot!!, Modifier.padding(padding))
+                Dashboard(snapshot!!, fa, Modifier.padding(padding))
             }
-            1 -> SensorLab(sensors, Modifier.padding(padding))
-            2 -> display?.let { DisplayDiagnosticsScreen(it, Modifier.padding(padding)) }
+            1 -> SensorLab(sensors, fa, Modifier.padding(padding))
+            2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
                 ?: LoadingPanel("Reading display specifications…", Modifier.padding(padding))
-            3 -> battery?.let { BatteryDiagnosticsScreen(it, Modifier.padding(padding)) }
+            3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
                 ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
             4 -> MoreToolsScreen(preferences.language == AppLanguage.PERSIAN, Modifier.padding(padding)) { selectedTab = it }
-            5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, Modifier.padding(padding)) }
+            5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, Modifier.padding(padding)) }
                 ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
-            6 -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
+            6 -> system?.let { SystemIntelligenceScreen(it, fa, Modifier.padding(padding)) }
                 ?: LoadingPanel("Inspecting Android build information…", Modifier.padding(padding))
-            7 -> hardware?.let { HardwareDiagnosticsScreen(it, Modifier.padding(padding)) }
+            7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
                 ?: LoadingPanel("Inspecting hardware capabilities…", Modifier.padding(padding))
             else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
@@ -195,7 +196,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 
 
 @Composable
-private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, modifier: Modifier = Modifier) {
+private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, isPersian: Boolean, modifier: Modifier = Modifier) {
+    val fa = isPersian
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var exportMessage by remember { mutableStateOf<String?>(null) }
@@ -215,9 +217,9 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text("XRAY REPORT", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("XRAY REPORT", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
-                Text("Complete device report", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Complete device report", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(report.deviceLabel, color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -276,7 +278,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                         }
                     }
                 ) {
-                    Text("Export and share PDF", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
+                    Text(tr("Export and share PDF", fa), color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
                 }
                 exportMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
             }
@@ -293,9 +295,9 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(entry.title, color = Color(0xFFEAF2EB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr(entry.title, fa), color = Color(0xFFEAF2EB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            entry.status.name.replace('_', ' '),
+                            localizedStatus(entry.status.name, fa),
                             color = if (entry.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
                                 Color(0xFF8BEA67) else Color(0xFFB6A16B),
                             fontSize = 10.sp
@@ -314,9 +316,9 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 modifier = Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(18.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("REPORT HISTORY", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("Saved locally on this device", color = Color(0xFFA8B5AA), fontSize = 12.sp)
-                Text("Select two reports to compare their readings.", color = Color(0xFF738177), fontSize = 11.sp)
+                Text(tr("REPORT HISTORY", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Saved locally on this device", fa), color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                Text(tr("Select two reports to compare their readings.", fa), color = Color(0xFF738177), fontSize = 11.sp)
                 TextButton(
                     enabled = selectedHistoryIds.size == 2,
                     onClick = {
@@ -327,7 +329,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             comparison = DiagnosticReportComparison.compare(ordered[0], ordered[1])
                         }
                     }
-                ) { Text("Compare selected reports", color = Color(0xFF8BEA67)) }
+                ) { Text(tr("Compare selected reports", fa), color = Color(0xFF8BEA67)) }
                 if (history.isEmpty()) {
                     Text("No saved reports yet. Use “Save to history” above after a scan.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
                 }
@@ -354,7 +356,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = Color(0xFFA8B5AA), fontSize = 11.sp)
                     Text("${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = Color(0xFFA8B5AA), fontSize = 11.sp)
                     TextButton(onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }) {
-                        Text("Delete report", color = Color(0xFFB6A16B))
+                        Text(tr("Delete report", fa), color = Color(0xFFB6A16B))
                     }
                 }
             }
@@ -373,7 +375,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         AlertDialog(
             onDismissRequest = { comparison = null },
             containerColor = Color(0xFF111713),
-            title = { Text("Report comparison", color = Color(0xFFEAF2EB)) },
+            title = { Text(tr("Report comparison", fa), color = Color(0xFFEAF2EB)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (changes.isEmpty()) {
@@ -392,7 +394,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { comparison = null }) { Text("Close", color = Color(0xFF8BEA67)) } }
+            confirmButton = { TextButton(onClick = { comparison = null }) { Text(tr("Close", fa), color = Color(0xFF8BEA67)) } }
         )
     }
 
@@ -448,7 +450,8 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
 }
 
 @Composable
-private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, modifier: Modifier = Modifier) {
+private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+    val fa = isPersian
     val readings = listOf(
         "System-on-chip model" to snapshot.socModel,
         "Board" to snapshot.board,
@@ -471,9 +474,9 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, modifier: Modi
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text("HARDWARE EXPLORER", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("HARDWARE EXPLORER", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
-                Text("Inside your device", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Inside your device", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.",
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
@@ -481,7 +484,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, modifier: Modi
             }
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            HardwareReadingCard(title, reading.value?.toString(), reading.status.name, reading.source, reading.note)
+            HardwareReadingCard(tr(title, fa), fa, reading.value?.toString(), reading.status.name, reading.source, reading.note)
         }
         item {
             Column(
@@ -490,7 +493,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, modifier: Modi
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("ANDROID SYSTEM FEATURES", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("ANDROID SYSTEM FEATURES", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 val features = snapshot.systemFeatures.value
                 if (features.isNullOrEmpty()) {
                     Text(
@@ -514,6 +517,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, modifier: Modi
 @Composable
 private fun HardwareReadingCard(
     title: String,
+    isPersian: Boolean,
     value: String?,
     status: String,
     source: String,
@@ -530,7 +534,7 @@ private fun HardwareReadingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Text(
                     status.replace('_', ' '),
                     color = if (status == "AVAILABLE") Color(0xFF8BEA67) else Color(0xFFB6A16B),
@@ -545,7 +549,8 @@ private fun HardwareReadingCard(
 }
 
 @Composable
-private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, modifier: Modifier = Modifier) {
+private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+    val fa = isPersian
     val readings = listOf(
         "Device codename" to snapshot.deviceCodename,
         "Product" to snapshot.product,
@@ -572,9 +577,9 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, modifier: Modifie
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text("SYSTEM INTELLIGENCE", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SYSTEM INTELLIGENCE", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
-                Text("Android build & platform", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Android build & platform", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "Read-only system properties exposed by Android. Values are not inferred or modified.",
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
@@ -582,7 +587,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, modifier: Modifie
             }
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            SystemReadingCard(title, reading)
+            SystemReadingCard(tr(title, fa), reading, fa)
         }
         item {
             Text(
@@ -595,7 +600,8 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, modifier: Modifie
 }
 
 @Composable
-private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>) {
+private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
+    val fa = isPersian
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -619,7 +625,7 @@ private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>)
                 reading.value ?: "Not reported",
                 color = Color(0xFFEAF2EB), fontSize = 15.sp, fontWeight = FontWeight.SemiBold
             )
-            Text(reading.source, color = Color(0xFF738177), fontSize = 10.sp)
+            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
             reading.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
@@ -637,7 +643,8 @@ private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, modifier: Modifier = Modifier) {
+private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+    val fa = isPersian
     val readings = listOf(
         "Charge level" to snapshot.level,
         "Battery status" to snapshot.status,
@@ -661,9 +668,9 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, modifier: Modifi
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text("BATTERY & THERMAL LAB", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("BATTERY & THERMAL LAB", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
-                Text("Power diagnostics", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Power diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "Measurements exposed by Android system APIs. No battery health estimate is fabricated.",
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
@@ -671,7 +678,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, modifier: Modifi
             }
         }
         items(readings) { (title, reading) ->
-            DisplayReadingCard(title, reading)
+            DisplayReadingCard(tr(title, fa), reading, fa)
         }
         item {
             Text(
@@ -684,7 +691,8 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, modifier: Modifi
 }
 
 @Composable
-private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, modifier: Modifier = Modifier) {
+private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+    val fa = isPersian
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -696,21 +704,21 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, modifier: Modifi
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text("DISPLAY DIAGNOSTICS", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("DISPLAY DIAGNOSTICS", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
-                Text("Screen specifications", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Screen specifications", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "Read from the active Android display and app resource configuration.",
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
         }
-        item { DisplayReadingCard("Physical display mode", snapshot.resolution) }
-        item { DisplayReadingCard("Current refresh rate", snapshot.refreshRate) }
-        item { DisplayReadingCard("Supported refresh rates", snapshot.supportedRefreshRates) }
-        item { DisplayReadingCard("Logical density", snapshot.density) }
-        item { DisplayReadingCard("Density scale", snapshot.densityScale) }
-        item { DisplayReadingCard("Font scale", snapshot.fontScale) }
+        item { DisplayReadingCard("Physical display mode", snapshot.resolution, fa) }
+        item { DisplayReadingCard("Current refresh rate", snapshot.refreshRate, fa) }
+        item { DisplayReadingCard("Supported refresh rates", snapshot.supportedRefreshRates, fa) }
+        item { DisplayReadingCard("Logical density", snapshot.density, fa) }
+        item { DisplayReadingCard("Density scale", snapshot.densityScale, fa) }
+        item { DisplayReadingCard("Font scale", snapshot.fontScale, fa) }
         item {
             Text(
                 "Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.",
@@ -722,7 +730,8 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, modifier: Modifi
 }
 
 @Composable
-private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>) {
+private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
+    val fa = isPersian
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -752,7 +761,8 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
 
 
 @Composable
-private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
+private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+    val fa = isPersian
     val cards = listOf(
         "Processor cores" to snapshot.processorCores,
         "Total memory" to snapshot.totalMemoryBytes,
@@ -775,7 +785,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
                     .background(Color(0xFF111713), RoundedCornerShape(24.dp))
                     .padding(20.dp)
             ) {
-                Text("DEVICE OVERVIEW", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("DEVICE OVERVIEW", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     listOfNotNull(snapshot.manufacturer.value, snapshot.model.value).joinToString(" ").ifBlank { "Unknown device" },
@@ -788,7 +798,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
             }
         }
         item {
-            Text("Live diagnostics", color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Live diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         items(cards) { (title, reading) ->
             ReadingCard(title, reading)
@@ -804,7 +814,8 @@ private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) {
+private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: Modifier = Modifier) {
+    val fa = isPersian
     var query by remember { mutableStateOf("") }
     var selectedSensor by remember { mutableStateOf<SensorInfo?>(null) }
     val filtered = remember(sensors, query) {
@@ -826,9 +837,9 @@ private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) 
                     .background(Color(0xFF111713), RoundedCornerShape(22.dp))
                     .padding(18.dp)
             ) {
-                Text("SENSOR LAB", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("SENSOR LAB", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(7.dp))
-                Text(sensors.size.toString() + " sensors detected", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(sensors.size.toString() + (if (fa) " حسگر شناسایی شد" else " sensors detected"), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "Hardware sensors exposed by Android on this device.",
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
@@ -859,7 +870,7 @@ private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) 
             }
         } else {
             items(filtered, key = { it.type.toString() + "-" + it.name + "-" + it.vendor }) { sensor ->
-                SensorInfoCard(sensor) { selectedSensor = sensor }
+                SensorInfoCard(sensor, fa) { selectedSensor = sensor }
             }
         }
         item {
@@ -871,12 +882,13 @@ private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) 
         }
     }
     selectedSensor?.let { sensor ->
-        SensorLiveDialog(sensor = sensor, onDismiss = { selectedSensor = null })
+        SensorLiveDialog(sensor = sensor, isPersian = fa, onDismiss = { selectedSensor = null })
     }
 }
 
 @Composable
-private fun SensorInfoCard(sensor: SensorInfo, onClick: () -> Unit) {
+private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -> Unit) {
+    val fa = isPersian
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
@@ -887,14 +899,14 @@ private fun SensorInfoCard(sensor: SensorInfo, onClick: () -> Unit) {
             Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(sensor.vendor, color = Color(0xFFA8B5AA), fontSize = 12.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                SensorMetric("Range", formatSensorNumber(sensor.maximumRange))
-                SensorMetric("Resolution", formatSensorNumber(sensor.resolution))
-                SensorMetric("Power", formatSensorNumber(sensor.powerMilliAmps) + " mA")
+                SensorMetric("Range", formatSensorNumber(sensor.maximumRange), fa)
+                SensorMetric("Resolution", formatSensorNumber(sensor.resolution), fa)
+                SensorMetric("Power", formatSensorNumber(sensor.powerMilliAmps) + " mA", fa)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                SensorMetric("Version", sensor.version.toString())
-                SensorMetric("Mode", sensor.reportingMode)
-                SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event")
+                SensorMetric("Version", sensor.version.toString(), fa)
+                SensorMetric("Mode", sensor.reportingMode, fa)
+                SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event", fa)
             }
             Text(
                 if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor",
@@ -906,7 +918,8 @@ private fun SensorInfoCard(sensor: SensorInfo, onClick: () -> Unit) {
 
 
 @Composable
-private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
+private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: () -> Unit) {
+    val fa = isPersian
     val context = LocalContext.current
     val sensorManager = remember(context) {
         context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
@@ -959,7 +972,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("LIVE SENSOR SAMPLE", color = Color(0xFFA8B5AA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(tr("LIVE SENSOR SAMPLE", fa), color = Color(0xFFA8B5AA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (hasSample) SensorValueFormatter.format(sample) else "Waiting for sensor events…",
                     color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold
@@ -970,7 +983,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
                     color = Color(0xFF738177), fontSize = 11.sp
                 )
                 if (hardwareSensor == null) {
-                    Text("This sensor is no longer available.", color = Color(0xFFB6A16B), fontSize = 12.sp)
+                    Text(tr("This sensor is no longer available.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
                 if (accessRestricted) {
                     Text("Android restricts access to this sensor without an additional permission. No permission was requested.", color = Color(0xFFB6A16B), fontSize = 12.sp)
@@ -979,16 +992,17 @@ private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = Color(0xFF8BEA67))
+                Text(tr("Close", fa), color = Color(0xFF8BEA67))
             }
         }
     )
 }
 
 @Composable
-private fun SensorMetric(label: String, value: String) {
+private fun SensorMetric(label: String, value: String, isPersian: Boolean) {
+    val fa = isPersian
     Column(modifier = Modifier.padding(top = 4.dp)) {
-        Text(label, color = Color(0xFF738177), fontSize = 10.sp)
+        Text(tr(label, fa), color = Color(0xFF738177), fontSize = 10.sp)
         Text(value, color = Color(0xFFEAF2EB), fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
@@ -997,7 +1011,8 @@ private fun formatSensorNumber(value: Float): String =
     if (!value.isFinite()) "—" else String.format(Locale.US, "%.3f", value)
 
 @Composable
-private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>) {
+private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPersian: Boolean) {
+    val fa = isPersian
     val displayValue = when (val value = reading.value) {
         is Long -> formatBytes(value)
         is Float -> String.format(Locale.US, "%.1f °C", value)
@@ -1031,6 +1046,113 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>) {
         }
     }
 }
+
+
+private fun tr(text: String, isPersian: Boolean): String {
+    if (!isPersian) return text
+    val translations = listOf(
+        "Scanning device…" to "در حال بررسی دستگاه…",
+        "XRAY REPORT" to "گزارش تشخیصی",
+        "Complete device report" to "گزارش کامل دستگاه",
+        "Save to history" to "ذخیره در تاریخچه",
+        "Saving…" to "در حال ذخیره…",
+        "Export and share PDF" to "خروجی و اشتراک‌گذاری PDF",
+        "REPORT HISTORY" to "تاریخچه گزارش‌ها",
+        "Saved locally on this device" to "ذخیره‌شده روی همین دستگاه",
+        "Select two reports to compare their readings." to "برای مقایسه اطلاعات، دو گزارش را انتخاب کنید.",
+        "Compare selected reports" to "مقایسه گزارش‌های انتخاب‌شده",
+        "Delete report" to "حذف گزارش",
+        "Report comparison" to "مقایسه گزارش‌ها",
+        "Close" to "بستن",
+        "HARDWARE EXPLORER" to "کاوشگر سخت‌افزار",
+        "Inside your device" to "درون دستگاه شما",
+        "ANDROID SYSTEM FEATURES" to "قابلیت‌های اعلام‌شده اندروید",
+        "Not exposed by Android" to "توسط اندروید ارائه نشده است",
+        "SYSTEM INTELLIGENCE" to "هوشمندی سیستم",
+        "Android build & platform" to "اطلاعات ساخت و پلتفرم اندروید",
+        "Not reported" to "گزارش نشده",
+        "BATTERY & THERMAL LAB" to "آزمایشگاه باتری و دما",
+        "Power diagnostics" to "بررسی وضعیت انرژی",
+        "DISPLAY DIAGNOSTICS" to "بررسی نمایشگر",
+        "Screen specifications" to "مشخصات صفحه‌نمایش",
+        "DEVICE OVERVIEW" to "نمای کلی دستگاه",
+        "Unknown device" to "دستگاه ناشناخته",
+        "Live diagnostics" to "اطلاعات زنده دستگاه",
+        "SENSOR LAB" to "آزمایشگاه حسگرها",
+        "Range" to "بازه",
+        "Resolution" to "تفکیک‌پذیری",
+        "Power" to "مصرف",
+        "Version" to "نسخه",
+        "Mode" to "حالت",
+        "Min delay" to "حداقل تأخیر",
+        "Event" to "رویدادمحور",
+        "Wake-up sensor" to "حسگر بیدارکننده",
+        "Non-wake-up sensor" to "حسگر غیربیدارکننده",
+        "LIVE SENSOR SAMPLE" to "نمونه زنده حسگر",
+        "Waiting for sensor events…" to "در انتظار داده‌های حسگر…",
+        "This sensor is no longer available." to "این حسگر دیگر در دسترس نیست.",
+        "Processor cores" to "تعداد هسته‌های پردازنده",
+        "Total memory" to "حافظه کل",
+        "Available memory" to "حافظه در دسترس",
+        "Total storage" to "فضای ذخیره‌سازی کل",
+        "Free storage" to "فضای ذخیره‌سازی آزاد",
+        "Battery" to "باتری",
+        "Battery temperature" to "دمای باتری",
+        "Sensors" to "حسگرها",
+        "Thermal status" to "وضعیت حرارتی",
+        "Charge level" to "سطح شارژ",
+        "Battery status" to "وضعیت باتری",
+        "Battery health" to "سلامت گزارش‌شده باتری",
+        "Power source" to "منبع تغذیه",
+        "Voltage" to "ولتاژ",
+        "Instantaneous current" to "جریان لحظه‌ای",
+        "Charge counter" to "شمارنده شارژ",
+        "Power saving mode" to "حالت ذخیره انرژی",
+        "Physical display mode" to "حالت فیزیکی نمایشگر",
+        "Current refresh rate" to "نرخ نوسازی فعلی",
+        "Supported refresh rates" to "نرخ‌های نوسازی پشتیبانی‌شده",
+        "Logical density" to "تراکم منطقی پیکسل",
+        "Density scale" to "مقیاس تراکم",
+        "Font scale" to "مقیاس قلم",
+        "System-on-chip model" to "مدل سیستم روی تراشه",
+        "Board" to "برد",
+        "Hardware platform" to "پلتفرم سخت‌افزاری",
+        "Device codename" to "نام رمز دستگاه",
+        "Product identifier" to "شناسه محصول",
+        "Supported ABIs" to "رابط‌های باینری پشتیبانی‌شده",
+        "App process architecture" to "معماری فرایند برنامه",
+        "OpenGL ES version" to "نسخه OpenGL ES",
+        "Reported system feature count" to "تعداد قابلیت‌های گزارش‌شده سیستم",
+        "Product" to "محصول",
+        "Bootloader" to "بوت‌لودر",
+        "Build fingerprint" to "شناسه ساخت سیستم",
+        "Build type" to "نوع ساخت",
+        "Build tags" to "برچسب‌های ساخت",
+        "Incremental build" to "شماره ساخت افزایشی",
+        "Android security patch" to "وصله امنیتی اندروید",
+        "Kernel version" to "نسخه کرنل",
+        "Process architecture" to "معماری فرایند",
+        "System uptime" to "مدت‌زمان روشن‌بودن سیستم",
+        "AVAILABLE" to "در دسترس",
+        "UNAVAILABLE" to "ناموجود",
+        "RESTRICTED" to "محدودشده",
+        "UNSUPPORTED" to "پشتیبانی‌نشده",
+        "ERROR" to "خطا",
+        "available" to "در دسترس",
+        "unavailable" to "ناموجود",
+        "restricted" to "محدودشده",
+        "unsupported" to "پشتیبانی‌نشده",
+        "error" to "خطا"
+    ).toMap()
+    return translations[text] ?: when {
+        text.startsWith("Source: ") -> "منبع: " + text.removePrefix("Source: ")
+        text.startsWith("Captured: ") -> "زمان ثبت: " + text.removePrefix("Captured: ")
+        text.startsWith("Older: ") -> "گزارش قدیمی‌تر: " + text.removePrefix("Older: ")
+        text.startsWith("Newer: ") -> "گزارش جدیدتر: " + text.removePrefix("Newer: ")
+        else -> text
+    }
+}
+private fun localizedStatus(status: String, isPersian: Boolean) = tr(status.replace('_', ' '), isPersian)
 
 private fun formatBytes(bytes: Long): String {
     val gb = bytes / 1024.0 / 1024.0 / 1024.0
