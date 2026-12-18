@@ -37,7 +37,7 @@ This is an engineering readiness checklist based on the official Myket developer
 | Accessibility | In progress | Sensor cards expose button semantics; settings choices expose selected radio semantics; search has a screen-reader label |
 | Automated quality checks | In progress | Unit tests, Android Lint, debug APK assembly, source-manifest checks and merged-manifest privacy/provider checks are part of CI; verify the latest workflow run |
 | APK upload format | Required by current publishing guide | Myket's step-by-step guide describes uploading an APK |
-| Release signing | Not configured | Produce a signed release APK using a privately held keystore; never commit keystore/passwords |
+| Release signing | Not configured | Produce a signed release APK using a privately held keystore; release CI must verify the merged release manifest and APK signature; never commit keystore/passwords |
 | Real-device testing | Not yet verified | Test install, launch, every navigation item, refresh, sensor sampling, history, PDF share, settings and back navigation on physical devices |
 | Store screenshots | Not ready | Myket requires at least 3 genuine screenshots taken directly from the app; capture them from the final release build |
 | Store icon asset | Not ready for listing | Prepare a high-resolution square store icon that matches the installed app icon and is original |
