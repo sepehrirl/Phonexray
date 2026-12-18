@@ -1400,4 +1400,3 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     }
 }
 
-@Composable
