@@ -10,22 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Material3
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -81,12 +76,15 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
 @Composable
 private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
     val cards = listOf(
-        Triple("Processor cores", snapshot.processorCores, "Runtime.availableProcessors"),
-        Triple("Memory", snapshot.totalMemoryBytes, "ActivityManager"),
-        Triple("Free storage", snapshot.storageFreeBytes, "StatFs"),
-        Triple("Battery", snapshot.batteryPercent, "Battery service"),
-        Triple("Sensors", snapshot.sensorCount, "SensorManager"),
-        Triple("Thermal status", snapshot.thermalStatus, "PowerManager")
+        "Processor cores" to snapshot.processorCores,
+        "Total memory" to snapshot.totalMemoryBytes,
+        "Available memory" to snapshot.availableMemoryBytes,
+        "Total storage" to snapshot.storageTotalBytes,
+        "Free storage" to snapshot.storageFreeBytes,
+        "Battery" to snapshot.batteryPercent,
+        "Battery temperature" to snapshot.batteryTemperatureCelsius,
+        "Sensors" to snapshot.sensorCount,
+        "Thermal status" to snapshot.thermalStatus
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -114,8 +112,8 @@ private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
         item {
             Text("Live diagnostics", color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
-        items(cards) { (title, reading, source) ->
-            ReadingCard(title, reading, source)
+        items(cards) { (title, reading) ->
+            ReadingCard(title, reading)
         }
         item {
             Text(
@@ -128,7 +126,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, source: String) {
+private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>) {
     val displayValue = when (val value = reading.value) {
         is Long -> formatBytes(value)
         is Float -> String.format(Locale.US, "%.1f °C", value)
@@ -150,10 +148,13 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, source
                 Spacer(Modifier.height(4.dp))
                 Text(displayValue, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 Text(reading.source, color = Color(0xFF738177), fontSize = 10.sp)
+                reading.note?.let {
+                    Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp)
+                }
             }
             Text(
-                if (reading.status.name == "AVAILABLE") "●" else "○",
-                color = if (reading.status.name == "AVAILABLE") Color(0xFF8BEA67) else Color(0xFFB6A16B),
+                if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) "●" else "○",
+                color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) Color(0xFF8BEA67) else Color(0xFFB6A16B),
                 fontSize = 18.sp
             )
         }
