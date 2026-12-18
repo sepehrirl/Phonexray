@@ -60,9 +60,38 @@ class BatteryDiagnosticsRepository(context: Context) {
         return BatterySnapshot(
             level = if (percent in 0..100) available("$percent%", "ACTION_BATTERY_CHANGED.level/scale", now)
                 else unavailable("ACTION_BATTERY_CHANGED.level/scale", now, "Battery percentage was not reported."),
-            status = available(intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1).toBatteryStatus(), "ACTION_BATTERY_CHANGED.status", now),
-            health = available(intent.getIntExtra(BatteryManager.EXTRA_HEALTH, -1).toBatteryHealth(), "ACTION_BATTERY_CHANGED.health", now),
-            chargingSource = available(intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0).toChargingSource(), "ACTION_BATTERY_CHANGED.plugged", now),
+            status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1).let { value ->
+                if (value in setOf(
+                        BatteryManager.BATTERY_STATUS_CHARGING,
+                        BatteryManager.BATTERY_STATUS_DISCHARGING,
+                        BatteryManager.BATTERY_STATUS_NOT_CHARGING,
+                        BatteryManager.BATTERY_STATUS_FULL
+                    )
+                ) available(value.toBatteryStatus(), "ACTION_BATTERY_CHANGED.status", now)
+                else unavailable("ACTION_BATTERY_CHANGED.status", now, "Android did not report a recognized battery status.")
+            },
+            health = intent.getIntExtra(BatteryManager.EXTRA_HEALTH, -1).let { value ->
+                if (value in setOf(
+                        BatteryManager.BATTERY_HEALTH_GOOD,
+                        BatteryManager.BATTERY_HEALTH_OVERHEAT,
+                        BatteryManager.BATTERY_HEALTH_DEAD,
+                        BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE,
+                        BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE,
+                        BatteryManager.BATTERY_HEALTH_COLD
+                    )
+                ) available(value.toBatteryHealth(), "ACTION_BATTERY_CHANGED.health", now)
+                else unavailable("ACTION_BATTERY_CHANGED.health", now, "Android did not report a recognized battery health state.")
+            },
+            chargingSource = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1).let { value ->
+                if (value in setOf(
+                        0,
+                        BatteryManager.BATTERY_PLUGGED_AC,
+                        BatteryManager.BATTERY_PLUGGED_USB,
+                        BatteryManager.BATTERY_PLUGGED_WIRELESS
+                    )
+                ) available(value.toChargingSource(), "ACTION_BATTERY_CHANGED.plugged", now)
+                else unavailable("ACTION_BATTERY_CHANGED.plugged", now, "Android did not report a recognized charging source.")
+            },
             voltage = BatteryValueFormatter.voltageMillivolts(voltageMv).toReading("ACTION_BATTERY_CHANGED.voltage", now),
             temperature = BatteryValueFormatter.temperatureTenthsCelsius(temperature).toReading("ACTION_BATTERY_CHANGED.temperature", now),
             current = BatteryValueFormatter.currentMicroamps(currentUa).toReading("BatteryManager.BATTERY_PROPERTY_CURRENT_NOW", now),
@@ -89,7 +118,11 @@ class BatteryDiagnosticsRepository(context: Context) {
             PowerManager.THERMAL_STATUS_SHUTDOWN -> "Shutdown"
             else -> "Unknown"
         }
-        return available(label, "PowerManager.currentThermalStatus", now)
+        return if (label == "Unknown") {
+            unavailable("PowerManager.currentThermalStatus", now, "Android returned an unrecognized thermal status.")
+        } else {
+            available(label, "PowerManager.currentThermalStatus", now)
+        }
     }
 
     private fun Int.toBatteryStatus(): String = when (this) {
