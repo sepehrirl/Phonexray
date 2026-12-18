@@ -1,0 +1,62 @@
+# Myket Release Compliance Audit
+
+Audit date: 2026-12-18  
+Repository: https://github.com/sepehrirl/Phonexray
+
+This is an engineering readiness checklist based on the official Myket developer knowledge base. It is not a guarantee of acceptance; Myket's review team makes the final decision.
+
+## Official Myket references
+
+- [Publishing rules index](https://myket.ir/kb/)
+- [Content policy](https://myket.ir/kb/pages/content-fa/)
+- [App quality](https://myket.ir/kb/pages/app-quality-fa/)
+- [App performance](https://myket.ir/kb/pages/app-performance-fa/)
+- [Privacy, security and access](https://myket.ir/kb/pages/privacy-security-access-info-fa/)
+- [App permissions](https://myket.ir/kb/pages/permissions/)
+- [App page details](https://myket.ir/kb/pages/app-page-details-fa/)
+- [Deceptive behavior and inconsistent information](https://myket.ir/kb/pages/deceptive-behavior-and-inconsistent-info-fa/)
+- [Package name selection](https://myket.ir/kb/pages/select-package-name/)
+- [Screenshot guidance](https://myket.ir/kb/pages/choose-screenshots-for-your-app/)
+- [Icon guidance](https://myket.ir/kb/pages/choose-icon-for-your-app/)
+- [Step-by-step publishing guide](https://myket.ir/kb/pages/app-release/)
+- [Required target SDK announcement](https://myket.ir/kb/pages/target-sdk-34/)
+
+## Current engineering status
+
+| Requirement | Current status | Evidence / next action |
+|---|---|---|
+| Package identifier | Set | `com.sepehrirl.phonexray`; do not change after listing creation |
+| Target SDK | Meets published floor | Target SDK 35; Myket's published notice requires at least API 34 for new releases from 1405-08-01 |
+| Minimum Android version | Set | minSdk 26 |
+| Permissions | No app permissions declared | CI now checks the source manifest for permission declarations; review again if any permission is ever added |
+| Privacy policy | In-app policy exists | Accessible in Settings; re-check every statement against actual code before release |
+| Offline/local processing | Implemented by current architecture | No account/backend; DataStore and Room local storage; report sharing is user-initiated |
+| Diagnostics accuracy | Designed to avoid fabricated values | Unavailable/restricted readings are labelled; limitations are explained in the UI |
+| Main app features | Implemented in source | Device overview, sensors, display, battery, hardware, system, report, history and settings |
+| Persian and English UI | In progress / partial | Navigation and major diagnostic surfaces localized; perform a complete device-level language audit |
+| Accessibility | In progress | Sensor cards expose button semantics; settings choices expose selected radio semantics; search has a screen-reader label |
+| Automated quality checks | In progress | Unit tests, Android Lint and a no-permission manifest check are part of CI; verify the latest workflow run |
+| APK upload format | Required by current publishing guide | Myket's step-by-step guide describes uploading an APK |
+| Release signing | Not configured | Produce a signed release APK using a privately held keystore; never commit keystore/passwords |
+| Real-device testing | Not yet verified | Test install, launch, every navigation item, refresh, sensor sampling, history, PDF share, settings and back navigation on physical devices |
+| Store screenshots | Not ready | Myket requires at least 3 genuine screenshots taken directly from the app; capture them from the final release build |
+| Store icon asset | Not ready for listing | Prepare a high-resolution square store icon that matches the installed app icon and is original |
+| Store metadata | Not ready | Prepare Persian and English title/descriptions, category, developer contact, version notes and pricing |
+| Developer account / review | Not completed | Complete through the official Myket developer panel; final acceptance is decided by Myket |
+
+## Release-blocking checklist
+
+- [ ] Latest CI run passes unit tests, Android Lint, debug APK assembly and artifact upload.
+- [ ] Test the app on the target Samsung Galaxy A15 and at least one other Android device/version.
+- [ ] Fix every crash, frozen screen, dead control, misleading message and incomplete loading state.
+- [ ] Verify all Persian and English screens, including dialogs, empty states, errors, PDF text and TalkBack labels.
+- [ ] Reconcile the in-app privacy policy with the final merged manifest and all runtime behavior.
+- [ ] Generate a signed **release APK** with a keystore stored outside GitHub source control.
+- [ ] Verify package ID, versionCode/versionName and release signature.
+- [ ] Capture at least three genuine in-app screenshots from the final build.
+- [ ] Prepare the square store icon and accurate Persian/English listing text.
+- [ ] Submit through the Myket developer panel and address any reviewer feedback.
+
+## Accuracy and non-misrepresentation notes
+
+PhoneXray is a diagnostic viewer for information exposed by Android public APIs. It does not physically X-ray a phone, does not claim to inspect private data from other apps, and cannot reliably identify every chipset/GPU or estimate true battery lifespan on every device. Listing copy, screenshots and promotional materials must preserve these limitations and must not imply unsupported capabilities.
