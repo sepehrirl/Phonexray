@@ -36,6 +36,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,6 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.data.BatterySnapshot
+import com.sepehrirl.phonexray.domain.AppPreferences
+import com.sepehrirl.phonexray.domain.AppLanguage
+import com.sepehrirl.phonexray.domain.AppThemeMode
 import com.sepehrirl.phonexray.data.DiagnosticReportPdfExporter
 import com.sepehrirl.phonexray.domain.DiagnosticReport
 import com.sepehrirl.phonexray.data.DeviceSnapshot
@@ -73,7 +79,15 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
+fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        PhoneXrayContent(viewModel, preferencesViewModel, preferences)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences) {
     val snapshot by viewModel.snapshot.collectAsState()
     val sensors by viewModel.sensors.collectAsState()
     val display by viewModel.display.collectAsState()
@@ -88,7 +102,7 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                 title = {
                     Column {
                         Text("PhoneXray", fontWeight = FontWeight.Bold)
-                        Text("Know your phone. Down to its core.", fontSize = 11.sp, color = Color(0xFFA8B5AA))
+                        Text(if (preferences.language == AppLanguage.PERSIAN) "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس." else "Know your phone. Down to its core.", fontSize = 11.sp, color = Color(0xFFA8B5AA))
                     }
                 },
                 actions = {
@@ -104,37 +118,43 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text("Overview") }
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "نمای کلی" else "Overview") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.Memory, contentDescription = null) },
-                    label = { Text("Sensor Lab") }
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "آزمایشگر حسگر" else "Sensor Lab") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = { Icon(Icons.Default.Tv, contentDescription = null) },
-                    label = { Text("Display") }
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "نمایشگر" else "Display") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) },
-                    label = { Text("Battery") }
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "باتری" else "Battery") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 4,
                     onClick = { selectedTab = 4 },
                     icon = { Icon(Icons.Default.Description, contentDescription = null) },
-                    label = { Text("Report") }
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "گزارش" else "Report") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 5,
                     onClick = { selectedTab = 5 },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text("System") }
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "سیستم" else "System") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 6,
+                    onClick = { selectedTab = 6 },
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "تنظیمات" else "Settings") }
                 )
             }
         },
@@ -159,8 +179,9 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                 ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
             4 -> report?.let { DiagnosticReportScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
-            else -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
+            5 -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Inspecting Android build information…", Modifier.padding(padding))
+            else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
     }
 }
@@ -755,4 +776,62 @@ private fun formatBytes(bytes: Long): String {
     val gb = bytes / 1024.0 / 1024.0 / 1024.0
     return if (gb >= 1.0) String.format(Locale.US, "%.1f GB", gb)
     else String.format(Locale.US, "%.0f MB", bytes / 1024.0 / 1024.0)
+}
+
+
+@Composable
+private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
+    val fa = preferences.language == AppLanguage.PERSIAN
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(22.dp)).padding(18.dp)) {
+                Text(if (fa) "تنظیمات برنامه" else "APP SETTINGS", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(if (fa) "شخصی‌سازی PhoneXray" else "Make PhoneXray yours", color = Color(0xFFEAF2EB), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(if (fa) "انتخاب‌ها روی همین دستگاه ذخیره می‌شوند." else "Your preferences are saved on this device.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+            }
+        }
+        item { SettingsGroup(if (fa) "زبان برنامه" else "APP LANGUAGE") {
+            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN) { viewModel.setLanguage(AppLanguage.PERSIAN) }
+            SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH) { viewModel.setLanguage(AppLanguage.ENGLISH) }
+        } }
+        item { SettingsGroup(if (fa) "ظاهر برنامه" else "APPEARANCE") {
+            SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK) { viewModel.setTheme(AppThemeMode.DARK) }
+            SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) }
+            SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
+        } }
+        item { SettingsGroup(if (fa) "حریم خصوصی و داده‌ها" else "PRIVACY & DATA") {
+            Text(if (fa) "PhoneXray اطلاعات تشخیصی را روی دستگاه پردازش می‌کند. در نسخه فعلی، حساب کاربری یا ارسال خودکار اطلاعات به سرور وجود ندارد. مجوزها فقط در صورت نیاز درخواست می‌شوند." else "PhoneXray processes diagnostic readings on-device. This version has no account system or automatic diagnostic uploads. Permissions are requested only when needed.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+            TextButton(onClick = {
+                val deleted = context.cacheDir.resolve("reports").deleteRecursively()
+                cacheMessage = if (deleted) {
+                    if (fa) "فایل‌های موقت گزارش حذف شدند." else "Temporary report files cleared."
+                } else {
+                    if (fa) "فایل موقتی برای حذف وجود نداشت." else "No temporary report files were found."
+                }
+            }) { Text(if (fa) "پاک‌کردن فایل‌های موقت گزارش" else "Clear temporary report files", color = Color(0xFF8BEA67)) }
+            cacheMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
+        } }
+        item { SettingsGroup(if (fa) "درباره برنامه" else "ABOUT") {
+            Text("PhoneXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = Color(0xFFEAF2EB), fontWeight = FontWeight.SemiBold)
+            Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+        } }
+    }
+}
+
+@Composable
+private fun SettingsGroup(title: String, content: @Composable Column.() -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        content()
+    }
+}
+
+@Composable
+private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color(0xFFEAF2EB), fontSize = 14.sp)
+        Text(if (selected) "●" else "○", color = if (selected) Color(0xFF8BEA67) else Color(0xFF738177), fontSize = 16.sp)
+    }
 }
