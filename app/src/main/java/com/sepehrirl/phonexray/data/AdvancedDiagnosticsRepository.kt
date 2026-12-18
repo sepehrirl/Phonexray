@@ -1,8 +1,6 @@
 package com.sepehrirl.phonexray.data
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.wifi.WifiManager
@@ -11,7 +9,6 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.telephony.TelephonyManager
-import androidx.core.content.ContextCompat
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.ReadingStatus
 import java.io.File
@@ -69,8 +66,7 @@ class AdvancedDiagnosticsRepository(context: Context) {
         )
 
         val battery = listOf(
-            metric("ظرفیت طراحی باتری", read(listOf("/sys/class/power_supply/battery/charge_full_design",
-                "/sys/class/power_supply/battery/energy_full_design"))?.let { raw ->
+            metric("ظرفیت طراحی باتری", read(listOf("/sys/class/power_supply/battery/charge_full_design"))?.let { raw ->
                 val n = raw.toLongOrNull() ?: return@let raw
                 if (raw.length > 7 || n > 100000) "${n / 1000} mAh (گزارش sysfs)" else "${n} (واحد گزارش‌شده)"
             }, "Battery sysfs charge_full_design"),
@@ -118,13 +114,9 @@ class AdvancedDiagnosticsRepository(context: Context) {
                 ?.takeIf { it.networkId != -1 }?.rssi?.let { "$it dBm (Wi‑Fi)" }
         }.getOrNull()
         network += metric("قدرت سیگنال Wi‑Fi", wifi, "WifiInfo.rssi", "اتصال Wi‑Fi فعال یا قابل‌خواندن نیست.")
-        val phonePermission = ContextCompat.checkSelfPermission(app, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
-        val mobile = if (phonePermission) runCatching {
-            val tm = app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) tm.signalStrength?.level?.let { "سطح $it از ۴" } else null
-        }.getOrNull() else null
+        val mobile: String? = null
         network += metric("قدرت سیگنال شبکه موبایل", mobile, "TelephonyManager.signalStrength",
-            "برای خواندن سیگنال موبایل باید مجوز تلفن داده شود؛ در غیر این صورت مقدار پشتیبانی‌نشده است.")
+            "برای حفظ سیاست بدون مجوز حساس، PhoneXray مجوز تلفن درخواست نمی‌کند؛ قدرت سیگنال موبایل در این نسخه قابل خواندن نیست.")
 
         val stat = StatFs(Environment.getDataDirectory().path)
         val storage = listOf(
