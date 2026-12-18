@@ -1,7 +1,6 @@
 package com.sepehrirl.phonexray.data
 
 import android.content.Context
-import android.content.pm.FeatureInfo
 import android.os.Build
 import com.sepehrirl.phonexray.domain.HardwareFeatureFormatter
 import com.sepehrirl.phonexray.domain.DiagnosticReading
