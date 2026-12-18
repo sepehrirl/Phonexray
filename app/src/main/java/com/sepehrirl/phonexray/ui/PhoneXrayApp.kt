@@ -178,16 +178,16 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             }
             1 -> SensorLab(sensors, fa, Modifier.padding(padding))
             2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel("Reading display specifications…", Modifier.padding(padding))
+                ?: LoadingPanel(tr("Reading display specifications…", fa), Modifier.padding(padding))
             3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
+                ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", Modifier.padding(padding))
             4 -> MoreToolsScreen(preferences.language == AppLanguage.PERSIAN, Modifier.padding(padding)) { selectedTab = it }
             5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
+                ?: LoadingPanel(tr("Preparing Xray report…", fa), Modifier.padding(padding))
             6 -> system?.let { SystemIntelligenceScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel("Inspecting Android build information…", Modifier.padding(padding))
+                ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
             7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel("Inspecting hardware capabilities…", Modifier.padding(padding))
+                ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
             else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
     }
@@ -306,7 +306,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     Text(entry.value ?: "No value reported", color = Color(0xFFA8B5AA), fontSize = 13.sp)
                     Text("Source: ${entry.source}", color = Color(0xFF738177), fontSize = 10.sp)
                     Text("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), color = Color(0xFF738177), fontSize = 10.sp)
-                    entry.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
+                    entry.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
                 }
             }
         }
@@ -523,6 +523,7 @@ private fun HardwareReadingCard(
     source: String,
     note: String?
 ) {
+    val fa = isPersian
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -536,13 +537,13 @@ private fun HardwareReadingCard(
             ) {
                 Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Text(
-                    status.replace('_', ' '),
+                    localizedStatus(status, fa),
                     color = if (status == "AVAILABLE") Color(0xFF8BEA67) else Color(0xFFB6A16B),
                     fontSize = 10.sp
                 )
             }
             Text(value ?: "Not exposed by Android", color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(source, color = Color(0xFF738177), fontSize = 10.sp)
+            Text(tr(source, fa), color = Color(0xFF738177), fontSize = 10.sp)
             note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
@@ -613,20 +614,20 @@ private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Text(
-                    reading.status.name.replace('_', ' '),
+                    localizedStatus(reading.status.name, fa),
                     color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
                         Color(0xFF8BEA67) else Color(0xFFB6A16B),
                     fontSize = 10.sp
                 )
             }
             Text(
-                reading.value ?: "Not reported",
+                reading.value ?: tr("Not reported", fa),
                 color = Color(0xFFEAF2EB), fontSize = 15.sp, fontWeight = FontWeight.SemiBold
             )
             Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
-            reading.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
+            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
 }
@@ -743,7 +744,7 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Text(
                     if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) "●" else "○",
                     color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) Color(0xFF8BEA67) else Color(0xFFB6A16B)
@@ -753,7 +754,7 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
                 reading.value ?: reading.status.name.lowercase().replace('_', ' '),
                 color = Color(0xFFEAF2EB), fontSize = 20.sp, fontWeight = FontWeight.SemiBold
             )
-            Text(reading.source, color = Color(0xFF738177), fontSize = 10.sp)
+            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
             reading.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
@@ -1033,9 +1034,9 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
                 Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(displayValue, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                Text(reading.source, color = Color(0xFF738177), fontSize = 10.sp)
+                Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
                 reading.note?.let {
-                    Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp)
+                    Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp)
                 }
             }
             Text(
