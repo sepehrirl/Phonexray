@@ -48,6 +48,51 @@ jobs:
       - name: Assemble debug APK
         run: gradle assembleDebug --no-daemon
 
+      - name: Verify merged Android manifest
+        shell: bash
+        run: |
+          merged_manifest="$(find app/build/intermediates/merged_manifest/debug -type f -name AndroidManifest.xml -print -quit)"
+          if [ -z "$merged_manifest" ]; then
+            echo "Merged debug manifest was not found."
+            exit 1
+          fi
+          python3 - "$merged_manifest" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(sys.argv[1]).getroot()
+          permission_tags = {
+              "uses-permission",
+              "uses-permission-sdk-23",
+              "uses-permission-sdk-m",
+          }
+          found = [
+              element.tag
+              for element in root
+              if element.tag in permission_tags
+          ]
+          if found:
+              print("Unexpected permissions in merged manifest:", ", ".join(found))
+              raise SystemExit(1)
+
+          app = root.find("application")
+          if app is None or app.get(android + "allowBackup") != "false":
+              print("Merged manifest must keep application allowBackup=false.")
+              raise SystemExit(1)
+
+          providers = app.findall("provider")
+          file_providers = [
+              provider for provider in providers
+              if provider.get(android + "name") == "androidx.core.content.FileProvider"
+          ]
+          if len(file_providers) != 1 or file_providers[0].get(android + "exported") != "false":
+              print("FileProvider must exist exactly once and remain non-exported.")
+              raise SystemExit(1)
+
+          print("Merged manifest verified: no permissions, backup disabled, FileProvider non-exported.")
+          PY
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
