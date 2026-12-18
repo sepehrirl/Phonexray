@@ -8,7 +8,7 @@ class DiagnosticReportComparisonTest {
         DiagnosticReportFactory.create(
             "Test device", time,
             listOf(
-                DiagnosticReportEntry("Battery", value, status, "test", 1f, time, null),
+                DiagnosticReportEntry("Battery", value.takeIf { status == ReadingStatus.AVAILABLE }, status, "test", 1f, time, null),
                 DiagnosticReportEntry("Model", "A15", ReadingStatus.AVAILABLE, "test", 1f, time, null)
             )
         )
