@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          MERGED_MANIFEST="$(find app/build/intermediates/merged_manifest/release -type f -name AndroidManifest.xml -print -quit)"
+          MERGED_MANIFEST="$(find app/build/intermediates -type f -name AndroidManifest.xml -print | grep -E '/merged_manifest(s)?/' | head -n 1 || true)"
           if [ -z "$MERGED_MANIFEST" ]; then
             echo "Merged release manifest was not found."
             exit 1
