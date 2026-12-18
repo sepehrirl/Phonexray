@@ -13,4 +13,12 @@ class SensorValueFormatterTest {
     fun reportsNoValuesForAnEmptySample() {
         assertEquals("No sample yet", SensorValueFormatter.format(emptyList()))
     }
+
+    @Test
+    fun marksNonFiniteSensorValuesUnavailable() {
+        assertEquals(
+            "1.000 · Unavailable · Unavailable · -2.000",
+            SensorValueFormatter.format(listOf(1f, Float.NaN, Float.POSITIVE_INFINITY, -2f))
+        )
+    }
 }
