@@ -6,14 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppPreferencesTest {
-    @Test fun unknownLanguageFallsBackToEnglish() {
-        assertEquals(AppLanguage.ENGLISH, AppPreferences.languageFromStored("UNKNOWN"))
-        assertEquals(AppLanguage.ENGLISH, AppPreferences.languageFromStored(null))
+    @Test fun unknownLanguageFallsBackToPersian() {
+        assertEquals(AppLanguage.PERSIAN, AppPreferences.languageFromStored("UNKNOWN"))
+        assertEquals(AppLanguage.PERSIAN, AppPreferences.languageFromStored(null))
+        assertEquals(AppLanguage.PERSIAN, AppPreferences().language)
     }
 
-    @Test fun unknownThemeFallsBackToDark() {
-        assertEquals(AppThemeMode.DARK, AppPreferences.themeFromStored("UNKNOWN"))
-        assertEquals(AppThemeMode.DARK, AppPreferences.themeFromStored(null))
+    @Test fun unknownThemeFallsBackToSystem() {
+        assertEquals(AppThemeMode.SYSTEM, AppPreferences.themeFromStored("UNKNOWN"))
+        assertEquals(AppThemeMode.SYSTEM, AppPreferences.themeFromStored(null))
+        assertEquals(AppThemeMode.SYSTEM, AppPreferences().themeMode)
     }
 
     @Test fun rtlIsEnabledOnlyForPersian() {
