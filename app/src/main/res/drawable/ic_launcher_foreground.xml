@@ -5,52 +5,50 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Precision phone frame -->
+    <!-- Phone outline, kept inside the adaptive-icon safe area -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#8BEA67"
-        android:strokeWidth="5"
+        android:strokeWidth="4.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M36,12 L72,12 C78,12 82,16 82,22 L82,86 C82,92 78,96 72,96 L36,96 C30,96 26,92 26,86 L26,22 C26,16 30,12 36,12 Z" />
+        android:pathData="M38,18 L70,18 C75,18 78,21 78,26 L78,82 C78,87 75,90 70,90 L38,90 C33,90 30,87 30,82 L30,26 C30,21 33,18 38,18 Z" />
 
     <!-- Earpiece and status light -->
     <path
         android:fillColor="#8BEA67"
-        android:pathData="M44,20 L61,20 C63,20 64,21 64,23 C64,25 63,26 61,26 L44,26 C42,26 41,25 41,23 C41,21 42,20 44,20 Z" />
-    <circle
+        android:pathData="M46,23 L59,23 C61,23 62,24 62,25.5 C62,27 61,28 59,28 L46,28 C44,28 43,27 43,25.5 C43,24 44,23 46,23 Z" />
+    <path
         android:fillColor="#8BEA67"
-        android:cx="69"
-        android:cy="23"
-        android:radius="2" />
+        android:pathData="M68,23.5 A1.8,1.8 0,1 0,68.1 23.5 Z" />
 
-    <!-- X-ray scan lens -->
+    <!-- X-ray scan lens and crosshair -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#B6F59D"
-        android:strokeWidth="4"
-        android:pathData="M54,37 A17,17 0,1 0,54.1 37" />
+        android:strokeWidth="3.5"
+        android:pathData="M54,35 A15,15 0,1 0,54.1 35" />
     <path
         android:fillColor="#00000000"
         android:strokeColor="#8BEA67"
-        android:strokeWidth="3"
+        android:strokeWidth="2.7"
         android:strokeLineCap="round"
-        android:pathData="M54,43 L54,65 M43,54 L65,54" />
-    <circle
+        android:pathData="M54,41 L54,59 M45,50 L63,50" />
+    <path
         android:fillColor="#8BEA67"
-        android:cx="54"
-        android:cy="54"
-        android:radius="4" />
+        android:pathData="M54,46 A4,4 0,1 0,54.1 46" />
 
-    <!-- Diagnostic signal -->
+    <!-- Diagnostic signal waveform -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#8BEA67"
-        android:strokeWidth="3"
+        android:strokeWidth="2.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M36,78 L43,78 L47,72 L52,84 L57,74 L61,78 L72,78" />
+        android:pathData="M38,73 L44,73 L48,68 L53,78 L58,70 L62,73 L70,73" />
+
+    <!-- Home indicator -->
     <path
         android:fillColor="#8BEA67"
-        android:pathData="M49,88 L59,88 C60.5,88 61.5,89 61.5,90.5 C61.5,92 60.5,93 59,93 L49,93 C47.5,93 46.5,92 46.5,90.5 C46.5,89 47.5,88 49,88 Z" />
+        android:pathData="M49,83 L59,83 C60.5,83 61.5,84 61.5,85.5 C61.5,87 60.5,88 59,88 L49,88 C47.5,88 46.5,87 46.5,85.5 C46.5,84 47.5,83 49,83 Z" />
 </vector>
