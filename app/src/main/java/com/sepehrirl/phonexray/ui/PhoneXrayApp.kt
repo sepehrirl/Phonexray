@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tv
@@ -55,6 +56,7 @@ import com.sepehrirl.phonexray.domain.DiagnosticReport
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplaySnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
+import com.sepehrirl.phonexray.data.SystemSnapshot
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.SensorValueFormatter
 import android.hardware.Sensor
@@ -77,6 +79,7 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
     val display by viewModel.display.collectAsState()
     val battery by viewModel.battery.collectAsState()
     val report by viewModel.report.collectAsState()
+    val system by viewModel.system.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
 
     Scaffold(
@@ -127,6 +130,12 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                     icon = { Icon(Icons.Default.Description, contentDescription = null) },
                     label = { Text("Report") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 5,
+                    onClick = { selectedTab = 5 },
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                    label = { Text("System") }
+                )
             }
         },
         containerColor = Color(0xFF080B09)
@@ -148,8 +157,10 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                 ?: LoadingPanel("Reading display specifications…", Modifier.padding(padding))
             3 -> battery?.let { BatteryDiagnosticsScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
-            else -> report?.let { DiagnosticReportScreen(it, Modifier.padding(padding)) }
+            4 -> report?.let { DiagnosticReportScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
+            else -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
+                ?: LoadingPanel("Inspecting Android build information…", Modifier.padding(padding))
         }
     }
 }
@@ -247,6 +258,88 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, modifier: Modifier 
                 color = Color(0xFF738177), fontSize = 11.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
+        }
+    }
+}
+
+
+@Composable
+private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, modifier: Modifier = Modifier) {
+    val readings = listOf(
+        "Device codename" to snapshot.deviceCodename,
+        "Product" to snapshot.product,
+        "Hardware platform" to snapshot.hardwarePlatform,
+        "Bootloader" to snapshot.bootloader,
+        "Build fingerprint" to snapshot.buildFingerprint,
+        "Build type" to snapshot.buildType,
+        "Build tags" to snapshot.buildTags,
+        "Incremental build" to snapshot.incrementalBuild,
+        "Android security patch" to snapshot.securityPatch,
+        "Kernel version" to snapshot.kernelVersion,
+        "Supported ABIs" to snapshot.supportedAbis,
+        "Process architecture" to snapshot.processArchitecture,
+        "System uptime" to snapshot.uptime
+    )
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
+                    .padding(18.dp)
+            ) {
+                Text("SYSTEM INTELLIGENCE", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Text("Android build & platform", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Read-only system properties exposed by Android. Values are not inferred or modified.",
+                    color = Color(0xFFA8B5AA), fontSize = 12.sp
+                )
+            }
+        }
+        items(readings, key = { it.first }) { (title, reading) ->
+            SystemReadingCard(title, reading)
+        }
+        item {
+            Text(
+                "Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification.",
+                color = Color(0xFF738177), fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(
+                    reading.status.name.replace('_', ' '),
+                    color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
+                        Color(0xFF8BEA67) else Color(0xFFB6A16B),
+                    fontSize = 10.sp
+                )
+            }
+            Text(
+                reading.value ?: "Not reported",
+                color = Color(0xFFEAF2EB), fontSize = 15.sp, fontWeight = FontWeight.SemiBold
+            )
+            Text(reading.source, color = Color(0xFF738177), fontSize = 10.sp)
+            reading.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
 }
