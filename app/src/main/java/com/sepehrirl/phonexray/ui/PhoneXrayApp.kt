@@ -130,7 +130,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 title = {
                     Column {
                         Text("PhoneXray", fontWeight = FontWeight.Bold)
-                        Text(if (preferences.language == AppLanguage.PERSIAN) "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس." else "Know your phone. Down to its core.", fontSize = 12.sp, color = Color(0xFFA8B5AA))
+                        Text(if (preferences.language == AppLanguage.PERSIAN) "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس." else "Know your phone. Down to its core.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 actions = {
@@ -183,7 +183,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(tr("Scanning device…", fa), color = Color(0xFFEAF2EB))
+                    Text(tr("Scanning device…", fa), color = MaterialTheme.colorScheme.onSurface)
                 }
             } else {
                 Dashboard(snapshot!!, fa, Modifier.padding(padding))
@@ -502,25 +502,25 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(tr("ANDROID SYSTEM FEATURES", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("ANDROID SYSTEM FEATURES", fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 val features = snapshot.systemFeatures.value
                 if (features.isNullOrEmpty()) {
                     Text(
                         snapshot.systemFeatures.note?.let { tr(it, fa) } ?: tr("No feature list was reported.", fa),
-                        color = Color(0xFFA8B5AA), fontSize = 12.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                     )
                 } else {
                     features.forEach { feature ->
-                        Text("• $feature", color = Color(0xFFEAF2EB), fontSize = 12.sp)
+                        Text("• $feature", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
                     }
                 }
                 Text(
                     tr("These are Android package-manager feature declarations, not a complete physical inventory. GPU model and exact chipset details may not be exposed.", fa),
-                    color = Color(0xFF738177), fontSize = 12.sp
+                    color = MaterialTheme.colorScheme.outline, fontSize = 12.sp
                 )
             }
         }
@@ -582,7 +582,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
         item {
             Text(
                 tr("Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification.", fa),
-                color = Color(0xFF738177), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -608,7 +608,7 @@ private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(message, color = Color(0xFFEAF2EB))
+        Text(message, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -645,7 +645,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
         item {
             Text(
                 tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa),
-                color = Color(0xFF738177), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -676,7 +676,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
         item {
             Text(
                 tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa),
-                color = Color(0xFF738177), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -733,13 +733,13 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                 ) {
                     Text(
                         tr("DEVICE OVERVIEW", fa),
-                        color = Color(0xFF9BE879),
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         tr("LOCAL DIAGNOSTICS", fa),
-                        color = Color(0xFFB6C8B7),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -748,7 +748,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                     listOfNotNull(snapshot.manufacturer.value, snapshot.model.value)
                         .joinToString(" ")
                         .ifBlank { tr("Unknown device", fa) },
-                    color = Color(0xFFF1F7F0),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -756,12 +756,12 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                     (if (fa) "اندروید " else "Android ") +
                         (snapshot.androidVersion.value ?: tr("Unavailable", fa)) +
                         "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
-                    color = Color(0xFFB7C5B8),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp
                 )
                 Text(
                     tr("Private, on-device readings. No root access required.", fa),
-                    color = Color(0xFF8FA493),
+                    color = MaterialTheme.colorScheme.outline,
                     fontSize = 11.sp
                 )
             }
@@ -774,13 +774,13 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
             ) {
                 Text(
                     tr("Live diagnostics", fa),
-                    color = Color(0xFFEAF2EB),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     if (fa) "${cards.size} شاخص" else "${cards.size} metrics",
-                    color = Color(0xFF8FA493),
+                    color = MaterialTheme.colorScheme.outline,
                     fontSize = 11.sp
                 )
             }
@@ -804,7 +804,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
         item {
             Text(
                 tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa),
-                color = Color(0xFF8D9B90),
+                color = MaterialTheme.colorScheme.outline,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 4.dp)
             )
@@ -830,7 +830,7 @@ private fun DashboardMetricCard(
     Card(
         modifier = modifier.heightIn(min = 126.dp),
         shape = RoundedCornerShape(21.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF141C16))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -843,14 +843,14 @@ private fun DashboardMetricCard(
             ) {
                 Text(
                     title,
-                    color = Color(0xFFAFBDB1),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     if (available) "●" else "○",
-                    color = if (available) Color(0xFF9BE879) else Color(0xFFB6A16B),
+                    color = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                     fontSize = 12.sp
                 )
             }
@@ -862,7 +862,7 @@ private fun DashboardMetricCard(
             )
             Text(
                 tr(reading.source, isPersian),
-                color = Color(0xFF829287),
+                color = MaterialTheme.colorScheme.outline,
                 fontSize = 10.sp
             )
         }
@@ -900,12 +900,12 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                 onValueChange = { query = it },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                     .padding(horizontal = 16.dp, vertical = 15.dp)
                     .semantics { contentDescription = if (fa) "جست‌وجوی حسگرها یا سازندگان" else "Search sensors or vendors" },
-                textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFEAF2EB), fontSize = 14.sp),
+                textStyle = androidx.compose.ui.text.TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
                 decorationBox = { inner ->
-                    if (query.isEmpty()) Text(tr("Search sensors or vendors…", fa), color = Color(0xFF738177), fontSize = 14.sp)
+                    if (query.isEmpty()) Text(tr("Search sensors or vendors…", fa), color = MaterialTheme.colorScheme.outline, fontSize = 14.sp)
                     inner()
                 }
             )
@@ -938,7 +938,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         item {
             Text(
                 tr("Tap a sensor to start a live sample. Sampling stops automatically when the detail view closes.", fa),
-                color = Color(0xFF738177), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -954,12 +954,12 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
     Card(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(sensor.typeLabel.uppercase(Locale.US), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(sensor.vendor, color = Color(0xFFA8B5AA), fontSize = 12.sp)
+            Text(sensor.typeLabel.uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(sensor.vendor, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Range", formatSensorNumber(sensor.maximumRange), fa)
                 SensorMetric("Resolution", formatSensorNumber(sensor.resolution), fa)
@@ -972,7 +972,7 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
             }
             Text(
                 if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor",
-                color = Color(0xFF738177), fontSize = 12.sp
+                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp
             )
         }
     }
@@ -1025,36 +1025,36 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF111713),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Column {
-                Text(tr(sensor.typeLabel, fa), color = Color(0xFF8BEA67), fontSize = 12.sp)
-                Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(tr(sensor.typeLabel, fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                Text(sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(tr("LIVE SENSOR SAMPLE", fa), color = Color(0xFFA8B5AA), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("LIVE SENSOR SAMPLE", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (hasSample) SensorValueFormatter.format(sample) else tr("Waiting for sensor events…", fa),
-                    color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     (if (fa) "مقادیر خام با واحدهای تعریف‌شده در اندروید. دقت: " else "Raw values in Android-defined sensor units. Accuracy: ") +
                         (accuracy?.toString() ?: if (fa) "گزارش نشده" else "not reported"),
-                    color = Color(0xFF738177), fontSize = 12.sp
+                    color = MaterialTheme.colorScheme.outline, fontSize = 12.sp
                 )
                 if (hardwareSensor == null) {
-                    Text(tr("This sensor is no longer available.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
+                    Text(tr("This sensor is no longer available.", fa), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
                 }
                 if (accessRestricted) {
-                    Text(tr("Android restricts access to this sensor without an additional permission. No permission was requested.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
+                    Text(tr("Android restricts access to this sensor without an additional permission. No permission was requested.", fa), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(tr("Close", fa), color = Color(0xFF8BEA67))
+                Text(tr("Close", fa), color = MaterialTheme.colorScheme.primary)
             }
         }
     )
@@ -1064,8 +1064,8 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
 private fun SensorMetric(label: String, value: String, isPersian: Boolean) {
     val fa = isPersian
     Column(modifier = Modifier.padding(top = 4.dp)) {
-        Text(tr(label, fa), color = Color(0xFF738177), fontSize = 12.sp)
-        Text(value, color = Color(0xFFEAF2EB), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text(tr(label, fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
+        Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -1085,24 +1085,24 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(tr(title, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
-                Text(displayValue, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 12.sp)
+                Text(displayValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr(reading.source, fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                 reading.note?.let {
-                    Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
+                    Text(tr(it, fa), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
                 }
             }
             Text(
                 if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) "●" else "○",
-                color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) Color(0xFF8BEA67) else Color(0xFFB6A16B),
+                color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                 fontSize = 18.sp
             )
         }
@@ -1397,11 +1397,11 @@ For questions or issue reports, use the developer contact shown on the PhoneXray
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF111713),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 if (isPersian) "سیاست حریم خصوصی" else "Privacy policy",
-                color = Color(0xFFEAF2EB),
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -1409,12 +1409,12 @@ For questions or issue reports, use the developer contact shown on the PhoneXray
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState())
             ) {
-                Text(policyText, color = Color(0xFFA8B5AA), fontSize = 13.sp, lineHeight = 20.sp)
+                Text(policyText, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(if (isPersian) "متوجه شدم" else "Close", color = Color(0xFF8BEA67))
+                Text(if (isPersian) "متوجه شدم" else "Close", color = MaterialTheme.colorScheme.primary)
             }
         }
     )
