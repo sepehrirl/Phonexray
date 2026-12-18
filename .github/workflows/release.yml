@@ -53,6 +53,47 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD"
           gradle testReleaseUnitTest lintRelease assembleRelease --no-daemon
 
+      - name: Verify merged release manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          MERGED_MANIFEST="$(find app/build/intermediates/merged_manifest/release -type f -name AndroidManifest.xml -print -quit)"
+          if [ -z "$MERGED_MANIFEST" ]; then
+            echo "Merged release manifest was not found."
+            exit 1
+          fi
+          python3 - "$MERGED_MANIFEST" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(sys.argv[1]).getroot()
+          permission_tags = {
+              "uses-permission",
+              "uses-permission-sdk-23",
+              "uses-permission-sdk-m",
+          }
+          found = [element.tag for element in root if element.tag in permission_tags]
+          if found:
+              print("Unexpected permissions in release manifest:", ", ".join(found))
+              raise SystemExit(1)
+
+          app = root.find("application")
+          if app is None or app.get(android + "allowBackup") != "false":
+              print("Release manifest must keep application allowBackup=false.")
+              raise SystemExit(1)
+
+          providers = [
+              provider for provider in app.findall("provider")
+              if provider.get(android + "name") == "androidx.core.content.FileProvider"
+          ]
+          if len(providers) != 1 or providers[0].get(android + "exported") != "false":
+              print("Release FileProvider must exist exactly once and remain non-exported.")
+              raise SystemExit(1)
+
+          print("Release manifest verified: no permissions, backup disabled, FileProvider non-exported.")
+          PY
+
       - name: Verify APK signature
         shell: bash
         run: |
