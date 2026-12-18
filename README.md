@@ -44,7 +44,8 @@ The debug APK is for testing only; a separately signed release build is required
 - Local PDF export and Android share sheet; report data is not automatically uploaded
 - System build information: device codename, product, hardware, bootloader string, build fingerprint, build type/tags, security patch, kernel version, supported ABIs, process bitness, and uptime
 - Public Android thermal status and power-save mode when available
-- Persistent app preferences using DataStore: English/Persian selection, RTL layout direction, and dark/light/system theme mode
+- Persistent app preferences using DataStore: English/Persian selection, RTL layout direction, and dark/light/system Material theme mode (custom diagnostic panels retain the dark brand palette)
+- Settings screen and navigation shell support Persian labels; deeper diagnostic copy remains English in this MVP
 - Settings screen with local privacy information, temporary PDF-cache cleanup, and app version
 
 ## Known platform limits
