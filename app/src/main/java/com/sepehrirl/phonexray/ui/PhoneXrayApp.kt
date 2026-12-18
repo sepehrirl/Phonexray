@@ -69,6 +69,7 @@ import com.sepehrirl.phonexray.domain.DiagnosticReportComparison
 import com.sepehrirl.phonexray.domain.DiagnosticValueChange
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplaySnapshot
+import com.sepehrirl.phonexray.data.HardwareSnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.data.SystemSnapshot
 import com.sepehrirl.phonexray.domain.DiagnosticReading
@@ -103,6 +104,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val report by viewModel.report.collectAsState()
     val reportHistory by historyViewModel.history.collectAsState()
     val system by viewModel.system.collectAsState()
+    val hardware by viewModel.hardware.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
 
     Scaffold(
@@ -163,6 +165,12 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 NavigationBarItem(
                     selected = selectedTab == 6,
                     onClick = { selectedTab = 6 },
+                    icon = { Icon(Icons.Default.Memory, contentDescription = null) },
+                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "سخت‌افزار" else "Hardware") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 7,
+                    onClick = { selectedTab = 7 },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     label = { Text(if (preferences.language == AppLanguage.PERSIAN) "تنظیمات" else "Settings") }
                 )
@@ -191,6 +199,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
             5 -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Inspecting Android build information…", Modifier.padding(padding))
+            6 -> hardware?.let { HardwareDiagnosticsScreen(it, Modifier.padding(padding)) }
+                ?: LoadingPanel("Inspecting hardware capabilities…", Modifier.padding(padding))
             else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
     }
@@ -402,6 +412,103 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
 }
 
+
+@Composable
+private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, modifier: Modifier = Modifier) {
+    val readings = listOf(
+        "System-on-chip model" to snapshot.socModel,
+        "Board" to snapshot.board,
+        "Hardware platform" to snapshot.hardware,
+        "Device codename" to snapshot.device,
+        "Product identifier" to snapshot.product,
+        "Supported ABIs" to snapshot.supportedAbis,
+        "App process architecture" to snapshot.processArchitecture,
+        "OpenGL ES version" to snapshot.glEsVersion,
+        "Reported system feature count" to snapshot.featureCount
+    )
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
+                    .padding(18.dp)
+            ) {
+                Text("HARDWARE EXPLORER", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Text("Inside your device", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.",
+                    color = Color(0xFFA8B5AA), fontSize = 12.sp
+                )
+            }
+        }
+        items(readings, key = { it.first }) { (title, reading) ->
+            HardwareReadingCard(title, reading.value?.toString(), reading.status.name, reading.source, reading.note)
+        }
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("ANDROID SYSTEM FEATURES", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                val features = snapshot.systemFeatures.value
+                if (features.isNullOrEmpty()) {
+                    Text(
+                        snapshot.systemFeatures.note ?: "No feature list was reported.",
+                        color = Color(0xFFA8B5AA), fontSize = 12.sp
+                    )
+                } else {
+                    features.forEach { feature ->
+                        Text("• $feature", color = Color(0xFFEAF2EB), fontSize = 12.sp)
+                    }
+                }
+                Text(
+                    "These are Android package-manager feature declarations, not a complete physical inventory. GPU model and exact chipset details may not be exposed.",
+                    color = Color(0xFF738177), fontSize = 11.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HardwareReadingCard(
+    title: String,
+    value: String?,
+    status: String,
+    source: String,
+    note: String?
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(
+                    status.replace('_', ' '),
+                    color = if (status == "AVAILABLE") Color(0xFF8BEA67) else Color(0xFFB6A16B),
+                    fontSize = 10.sp
+                )
+            }
+            Text(value ?: "Not exposed by Android", color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(source, color = Color(0xFF738177), fontSize = 10.sp)
+            note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
+        }
+    }
+}
 
 @Composable
 private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, modifier: Modifier = Modifier) {
