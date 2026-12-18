@@ -3,6 +3,9 @@ package com.sepehrirl.phonexray.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sepehrirl.phonexray.data.AdvancedDiagnosticsRepository
+import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
+import com.sepehrirl.phonexray.data.AdvancedMetric
 import com.sepehrirl.phonexray.data.BatteryDiagnosticsRepository
 import com.sepehrirl.phonexray.data.BatterySnapshot
 import com.sepehrirl.phonexray.data.DeviceDiagnosticsRepository
@@ -33,6 +36,7 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
     private val displayRepository = DisplayDiagnosticsRepository(appContext)
     private val systemRepository = SystemDiagnosticsRepository()
     private val hardwareRepository = HardwareDiagnosticsRepository(appContext)
+    private val advancedRepository = AdvancedDiagnosticsRepository(appContext)
 
     private val _snapshot = MutableStateFlow<DeviceSnapshot?>(null)
     val snapshot: StateFlow<DeviceSnapshot?> = _snapshot.asStateFlow()
@@ -52,6 +56,12 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
     private val _hardware = MutableStateFlow<HardwareSnapshot?>(null)
     val hardware: StateFlow<HardwareSnapshot?> = _hardware.asStateFlow()
 
+    private val _advanced = MutableStateFlow<AdvancedDiagnosticsSnapshot?>(null)
+    val advanced: StateFlow<AdvancedDiagnosticsSnapshot?> = _advanced.asStateFlow()
+
+    private val _storageBenchmark = MutableStateFlow<AdvancedMetric?>(null)
+    val storageBenchmark: StateFlow<AdvancedMetric?> = _storageBenchmark.asStateFlow()
+
     private val _report = MutableStateFlow<DiagnosticReport?>(null)
     val report: StateFlow<DiagnosticReport?> = _report.asStateFlow()
 
@@ -67,6 +77,7 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
             val batteryInfo = runCatching { batteryRepository.collect() }.getOrNull()
             val systemInfo = runCatching { systemRepository.collect() }.getOrNull()
             val hardwareInfo = runCatching { hardwareRepository.collect() }.getOrNull()
+            val advancedInfo = runCatching { advancedRepository.collect() }.getOrNull()
 
             _snapshot.value = device
             _sensors.value = sensorList
@@ -74,8 +85,14 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
             _battery.value = batteryInfo
             _system.value = systemInfo
             _hardware.value = hardwareInfo
+            _advanced.value = advancedInfo
+            _storageBenchmark.value = null
             _report.value = buildReport(device, sensorList, displayInfo, batteryInfo, systemInfo, hardwareInfo)
         }
+    }
+
+    fun runStorageBenchmark() {
+        viewModelScope.launch(Dispatchers.IO) { _storageBenchmark.value = advancedRepository.benchmarkStorage() }
     }
 
     private fun buildReport(
