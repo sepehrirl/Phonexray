@@ -46,6 +46,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,11 +58,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.data.BatterySnapshot
+import com.sepehrirl.phonexray.data.SavedDiagnosticReport
 import com.sepehrirl.phonexray.domain.AppPreferences
 import com.sepehrirl.phonexray.domain.AppLanguage
 import com.sepehrirl.phonexray.domain.AppThemeMode
 import com.sepehrirl.phonexray.data.DiagnosticReportPdfExporter
 import com.sepehrirl.phonexray.domain.DiagnosticReport
+import com.sepehrirl.phonexray.domain.DiagnosticReportComparison
+import com.sepehrirl.phonexray.domain.DiagnosticValueChange
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplaySnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
@@ -82,20 +86,21 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences) {
+fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel) {
     CompositionLocalProvider(LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        PhoneXrayContent(viewModel, preferencesViewModel, preferences)
+        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences) {
+private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel) {
     val snapshot by viewModel.snapshot.collectAsState()
     val sensors by viewModel.sensors.collectAsState()
     val display by viewModel.display.collectAsState()
     val battery by viewModel.battery.collectAsState()
     val report by viewModel.report.collectAsState()
+    val reportHistory by historyViewModel.history.collectAsState()
     val system by viewModel.system.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
 
@@ -181,7 +186,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 ?: LoadingPanel("Reading display specifications…", Modifier.padding(padding))
             3 -> battery?.let { BatteryDiagnosticsScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
-            4 -> report?.let { DiagnosticReportScreen(it, Modifier.padding(padding)) }
+            4 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, Modifier.padding(padding)) }
                 ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
             5 -> system?.let { SystemIntelligenceScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Inspecting Android build information…", Modifier.padding(padding))
@@ -193,10 +198,13 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 
 
 @Composable
-private fun DiagnosticReportScreen(report: DiagnosticReport, modifier: Modifier = Modifier) {
+private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    var saveMessage by remember { mutableStateOf<String?>(null) }
+    val selectedHistoryIds = remember { mutableStateListOf<Long>() }
+    var comparison by remember { mutableStateOf<List<DiagnosticValueChange>?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -223,6 +231,12 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, modifier: Modifier 
                     color = Color(0xFF738177), fontSize = 11.sp
                 )
                 Spacer(Modifier.height(8.dp))
+                TextButton(onClick = {
+                    historyViewModel.save(report) { saveMessage = "Report saved to on-device history." }
+                }) {
+                    Text("Save to history", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
+                }
+                saveMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
                 TextButton(
                     onClick = {
                         scope.launch {
@@ -277,6 +291,58 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, modifier: Modifier 
                 }
             }
         }
+
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(18.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("REPORT HISTORY", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Saved locally on this device", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                Text("Select two reports to compare their readings.", color = Color(0xFF738177), fontSize = 11.sp)
+                TextButton(
+                    enabled = selectedHistoryIds.size == 2,
+                    onClick = {
+                        val older = history.firstOrNull { it.id == selectedHistoryIds[0] }
+                        val newer = history.firstOrNull { it.id == selectedHistoryIds[1] }
+                        if (older != null && newer != null) {
+                            val ordered = listOf(older.report, newer.report).sortedBy { it.generatedAtEpochMs }
+                            comparison = DiagnosticReportComparison.compare(ordered[0], ordered[1])
+                        }
+                    }
+                ) { Text("Compare selected reports", color = Color(0xFF8BEA67)) }
+                if (history.isEmpty()) {
+                    Text("No saved reports yet. Use “Save to history” above after a scan.", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                }
+            }
+        }
+        items(history, key = { "history-${it.id}" }) { saved ->
+            val selected = saved.id in selectedHistoryIds
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable {
+                    if (selected) selectedHistoryIds.remove(saved.id)
+                    else {
+                        if (selectedHistoryIds.size == 2) selectedHistoryIds.removeAt(0)
+                        selectedHistoryIds.add(saved.id)
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+            ) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(saved.report.deviceLabel, color = Color(0xFFEAF2EB), fontWeight = FontWeight.SemiBold)
+                        Text(if (selected) "● Selected" else "○ Select", color = if (selected) Color(0xFF8BEA67) else Color(0xFF738177), fontSize = 11.sp)
+                    }
+                    Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = Color(0xFFA8B5AA), fontSize = 11.sp)
+                    Text("${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = Color(0xFFA8B5AA), fontSize = 11.sp)
+                    TextButton(onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }) {
+                        Text("Delete report", color = Color(0xFFB6A16B))
+                    }
+                }
+            }
+        }
+
         item {
             Text(
                 "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.",
@@ -285,6 +351,34 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, modifier: Modifier 
             )
         }
     }
+
+    comparison?.let { changes ->
+        AlertDialog(
+            onDismissRequest = { comparison = null },
+            containerColor = Color(0xFF111713),
+            title = { Text("Report comparison", color = Color(0xFFEAF2EB)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (changes.isEmpty()) {
+                        Text("No changed readings were found between these reports.", color = Color(0xFFA8B5AA))
+                    } else {
+                        Text("${changes.size} changed reading(s)", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
+                        LazyColumn(modifier = Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(changes, key = { it.title }) { change ->
+                                Column {
+                                    Text(change.title, color = Color(0xFFEAF2EB), fontWeight = FontWeight.SemiBold)
+                                    Text("Older: ${change.olderValue ?: change.olderStatus.name}", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                                    Text("Newer: ${change.newerValue ?: change.newerStatus.name}", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { comparison = null }) { Text("Close", color = Color(0xFF8BEA67)) } }
+        )
+    }
+
 }
 
 
