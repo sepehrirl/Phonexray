@@ -27,7 +27,7 @@ class HardwareDiagnosticsRepository(private val context: Context) {
         val features = runCatching {
             packageManager.systemAvailableFeatures
                 .orEmpty()
-                .mapNotNull(FeatureInfo::name)
+                .mapNotNull { feature -> feature.name }
                 .let(HardwareFeatureFormatter::normalize)
         }.getOrNull()
 
