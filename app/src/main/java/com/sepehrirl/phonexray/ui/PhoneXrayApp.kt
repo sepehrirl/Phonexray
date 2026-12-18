@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +62,8 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.Date
 import android.content.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -233,6 +236,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, modifier: Modifier 
                     }
                     Text(entry.value ?: "No value reported", color = Color(0xFFA8B5AA), fontSize = 13.sp)
                     Text("Source: ${entry.source}", color = Color(0xFF738177), fontSize = 10.sp)
+                    Text("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), color = Color(0xFF738177), fontSize = 10.sp)
                     entry.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
                 }
             }
