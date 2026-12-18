@@ -226,7 +226,7 @@ private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) 
         }
         item {
             Text(
-                "Sensor inventory is read locally. Live sampling will be added with per-sensor start/stop controls.",
+                "Tap a sensor to start a live sample. Sampling stops automatically when the detail view closes.",
                 color = Color(0xFF738177), fontSize = 11.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -281,6 +281,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
     var sample by remember(sensor) { mutableStateOf(emptyList<Float>()) }
     var hasSample by remember(sensor) { mutableStateOf(false) }
     var accuracy by remember(sensor) { mutableStateOf<Int?>(null) }
+    var accessRestricted by remember(sensor) { mutableStateOf(false) }
 
     val listener = remember(sensor) {
         object : SensorEventListener {
@@ -296,9 +297,14 @@ private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
     }
 
     DisposableEffect(hardwareSensor, listener) {
-        val registered = hardwareSensor?.let {
-            sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI)
-        } ?: false
+        val registered = try {
+            hardwareSensor?.let {
+                sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI)
+            } ?: false
+        } catch (_: SecurityException) {
+            accessRestricted = true
+            false
+        }
         onDispose {
             if (registered) sensorManager.unregisterListener(listener)
         }
@@ -327,6 +333,9 @@ private fun SensorLiveDialog(sensor: SensorInfo, onDismiss: () -> Unit) {
                 )
                 if (hardwareSensor == null) {
                     Text("This sensor is no longer available.", color = Color(0xFFB6A16B), fontSize = 12.sp)
+                }
+                if (accessRestricted) {
+                    Text("Android restricts access to this sensor without an additional permission. No permission was requested.", color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
             }
         },
