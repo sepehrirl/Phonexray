@@ -4,11 +4,11 @@ import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
-import android.net.Uri
 import androidx.core.content.FileProvider
 import com.sepehrirl.phonexray.domain.DiagnosticReport
 import java.io.File
@@ -31,7 +31,11 @@ class DiagnosticReportPdfExporter(private val context: Context) {
         var pageNumber = 0
         var y = margin
 
-        fun startPage() {
+        lateinit var startPage: () -> Unit
+        lateinit var finishPage: () -> Unit
+        lateinit var drawBlock: (String, Float, Float, Boolean, Float) -> Unit
+
+        startPage = {
             pageNumber += 1
             page = document.startPage(
                 PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
@@ -50,13 +54,13 @@ class DiagnosticReportPdfExporter(private val context: Context) {
             y += 14f
         }
 
-        fun finishPage() {
+        finishPage = {
             page?.let { document.finishPage(it) }
             page = null
             canvas = null
         }
 
-        fun drawBlock(text: String, indent: Float, size: Float, bold: Boolean, gapAfter: Float) {
+        drawBlock = { text, indent, size, bold, gapAfter ->
             textPaint.textSize = size
             textPaint.color = android.graphics.Color.rgb(35, 42, 37)
             textPaint.typeface = Typeface.create(
