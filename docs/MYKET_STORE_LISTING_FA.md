@@ -5,7 +5,7 @@
 ## Proposed metadata
 
 - **English title:** PhoneXray
-- **Persian title:** PhoneXray
+- **Persian title:** فون‌اکس‌ری
 - **Category suggestion:** Tools / Device information (choose the closest available category in Myket's current panel)
 - **App type:** Application
 - **Pricing suggestion:** Free (confirm carefully; Myket's publishing guide says a free app cannot later be changed to paid)
