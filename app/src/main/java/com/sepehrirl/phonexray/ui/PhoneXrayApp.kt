@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -821,7 +822,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
 }
 
 @Composable
-private fun SettingsGroup(title: String, content: @Composable Column.() -> Unit) {
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(Color(0xFF111713), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         content()
