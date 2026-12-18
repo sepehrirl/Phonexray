@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sepehrirl.phonexray.data.DeviceDiagnosticsRepository
 import com.sepehrirl.phonexray.data.DeviceSnapshot
+import com.sepehrirl.phonexray.data.SensorDiagnosticsRepository
+import com.sepehrirl.phonexray.data.SensorInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,9 +14,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class DiagnosticsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = DeviceDiagnosticsRepository(application.applicationContext)
+    private val appContext = application.applicationContext
+    private val repository = DeviceDiagnosticsRepository(appContext)
+    private val sensorRepository = SensorDiagnosticsRepository(appContext)
+
     private val _snapshot = MutableStateFlow<DeviceSnapshot?>(null)
     val snapshot: StateFlow<DeviceSnapshot?> = _snapshot.asStateFlow()
+
+    private val _sensors = MutableStateFlow<List<SensorInfo>>(emptyList())
+    val sensors: StateFlow<List<SensorInfo>> = _sensors.asStateFlow()
 
     init {
         refresh()
@@ -23,6 +31,7 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
             _snapshot.value = runCatching { repository.collect() }.getOrNull()
+            _sensors.value = runCatching { sensorRepository.getSensors() }.getOrDefault(emptyList())
         }
     }
 }
