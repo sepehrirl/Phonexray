@@ -1114,6 +1114,17 @@ private fun tr(text: String, isPersian: Boolean): String {
     if (!isPersian) return text
     val translations = listOf(
         "Scanning device…" to "در حال بررسی دستگاه…",
+        "Reading display specifications…" to "در حال خواندن مشخصات نمایشگر…",
+        "Preparing Xray report…" to "در حال آماده‌سازی گزارش تشخیصی…",
+        "Inspecting Android build information…" to "در حال بررسی اطلاعات ساخت اندروید…",
+        "Inspecting hardware capabilities…" to "در حال بررسی قابلیت‌های سخت‌افزاری…",
+        "No changed readings were found between these reports." to "بین این دو گزارش تغییری در مقادیر پیدا نشد.",
+        "No feature list was reported." to "فهرستی از قابلیت‌ها گزارش نشده است.",
+        "LOCAL DIAGNOSTICS" to "بررسی محلی دستگاه",
+        "Unavailable" to "ناموجود",
+        "Private, on-device readings. No root access required." to "اطلاعات خصوصی و محلی دستگاه؛ بدون نیاز به دسترسی روت.",
+        "Search sensors or vendors…" to "جست‌وجوی حسگر یا سازنده…",
+        "Clear search" to "پاک‌کردن جست‌وجو",
         "XRAY REPORT" to "گزارش تشخیصی",
         "Complete device report" to "گزارش کامل دستگاه",
         "Save to history" to "ذخیره در تاریخچه",
