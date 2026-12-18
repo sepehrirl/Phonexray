@@ -28,14 +28,14 @@ This is an engineering readiness checklist based on the official Myket developer
 | Package identifier | Set | `com.sepehrirl.phonexray`; do not change after listing creation |
 | Target SDK | Meets published floor | Target SDK 35; Myket's published notice requires at least API 34 for new releases from 1405-08-01 |
 | Minimum Android version | Set | minSdk 26 |
-| Permissions | No app permissions declared | CI now checks the source manifest for permission declarations; review again if any permission is ever added |
+| Permissions | No app permissions declared | CI checks both the source and merged debug manifest for permissions, verifies backup is disabled and FileProvider is non-exported; repeat for the final release variant |
 | Privacy policy | In-app policy exists | Accessible in Settings; re-check every statement against actual code before release |
 | Offline/local processing | Implemented by current architecture | No account/backend; DataStore and Room local storage; report sharing is user-initiated |
 | Diagnostics accuracy | Designed to avoid fabricated values | Unavailable/restricted readings are labelled; limitations are explained in the UI |
 | Main app features | Implemented in source | Device overview, sensors, display, battery, hardware, system, report, history and settings |
 | Persian and English UI | In progress / partial | Navigation and major diagnostic surfaces localized; perform a complete device-level language audit |
 | Accessibility | In progress | Sensor cards expose button semantics; settings choices expose selected radio semantics; search has a screen-reader label |
-| Automated quality checks | In progress | Unit tests, Android Lint and a no-permission manifest check are part of CI; verify the latest workflow run |
+| Automated quality checks | In progress | Unit tests, Android Lint, debug APK assembly, source-manifest checks and merged-manifest privacy/provider checks are part of CI; verify the latest workflow run |
 | APK upload format | Required by current publishing guide | Myket's step-by-step guide describes uploading an APK |
 | Release signing | Not configured | Produce a signed release APK using a privately held keystore; never commit keystore/passwords |
 | Real-device testing | Not yet verified | Test install, launch, every navigation item, refresh, sensor sampling, history, PDF share, settings and back navigation on physical devices |
