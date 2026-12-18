@@ -9,6 +9,8 @@ import com.sepehrirl.phonexray.data.DeviceDiagnosticsRepository
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplayDiagnosticsRepository
 import com.sepehrirl.phonexray.data.DisplaySnapshot
+import com.sepehrirl.phonexray.data.HardwareDiagnosticsRepository
+import com.sepehrirl.phonexray.data.HardwareSnapshot
 import com.sepehrirl.phonexray.data.SensorDiagnosticsRepository
 import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.data.SystemDiagnosticsRepository
@@ -30,6 +32,7 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
     private val sensorRepository = SensorDiagnosticsRepository(appContext)
     private val displayRepository = DisplayDiagnosticsRepository(appContext)
     private val systemRepository = SystemDiagnosticsRepository()
+    private val hardwareRepository = HardwareDiagnosticsRepository(appContext)
 
     private val _snapshot = MutableStateFlow<DeviceSnapshot?>(null)
     val snapshot: StateFlow<DeviceSnapshot?> = _snapshot.asStateFlow()
@@ -46,6 +49,9 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
     private val _system = MutableStateFlow<SystemSnapshot?>(null)
     val system: StateFlow<SystemSnapshot?> = _system.asStateFlow()
 
+    private val _hardware = MutableStateFlow<HardwareSnapshot?>(null)
+    val hardware: StateFlow<HardwareSnapshot?> = _hardware.asStateFlow()
+
     private val _report = MutableStateFlow<DiagnosticReport?>(null)
     val report: StateFlow<DiagnosticReport?> = _report.asStateFlow()
 
@@ -60,13 +66,15 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
             val displayInfo = runCatching { displayRepository.collect() }.getOrNull()
             val batteryInfo = runCatching { batteryRepository.collect() }.getOrNull()
             val systemInfo = runCatching { systemRepository.collect() }.getOrNull()
+            val hardwareInfo = runCatching { hardwareRepository.collect() }.getOrNull()
 
             _snapshot.value = device
             _sensors.value = sensorList
             _display.value = displayInfo
             _battery.value = batteryInfo
             _system.value = systemInfo
-            _report.value = buildReport(device, sensorList, displayInfo, batteryInfo, systemInfo)
+            _hardware.value = hardwareInfo
+            _report.value = buildReport(device, sensorList, displayInfo, batteryInfo, systemInfo, hardwareInfo)
         }
     }
 
@@ -75,7 +83,8 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
         sensors: List<SensorInfo>,
         display: DisplaySnapshot?,
         battery: BatterySnapshot?,
-        system: SystemSnapshot?
+        system: SystemSnapshot?,
+        hardware: HardwareSnapshot?
     ): DiagnosticReport? {
         if (device == null || display == null || battery == null) return null
         val label = listOfNotNull(device.manufacturer.value, device.model.value)
@@ -125,6 +134,19 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
         add("Battery charge counter", battery.chargeCounter)
         add("Battery thermal status", battery.thermalStatus)
         add("Power saving mode", battery.powerSaveMode)
+
+        hardware?.let {
+            add("SoC model", it.socModel)
+            add("Hardware board", it.board)
+            add("Hardware identifier", it.hardware)
+            add("Device identifier", it.device)
+            add("Product identifier", it.product)
+            add("Supported hardware ABIs", it.supportedAbis)
+            add("Process architecture", it.processArchitecture)
+            add("OpenGL ES version", it.glEsVersion)
+            add("Android system feature count", it.featureCount)
+            add("Android system features", it.systemFeatures)
+        }
 
         system?.let {
             add("Device codename", it.deviceCodename)
