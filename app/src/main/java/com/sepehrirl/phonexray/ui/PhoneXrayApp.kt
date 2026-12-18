@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tv
@@ -48,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.data.BatterySnapshot
+import com.sepehrirl.phonexray.data.DiagnosticReportPdfExporter
+import com.sepehrirl.phonexray.domain.DiagnosticReport
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.data.DisplaySnapshot
 import com.sepehrirl.phonexray.data.SensorInfo
@@ -58,6 +61,10 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import java.util.Locale
+import android.content.Intent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +73,7 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
     val sensors by viewModel.sensors.collectAsState()
     val display by viewModel.display.collectAsState()
     val battery by viewModel.battery.collectAsState()
+    val report by viewModel.report.collectAsState()
     var selectedTab by remember { mutableStateOf(0) }
 
     Scaffold(
@@ -110,6 +118,12 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                     icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) },
                     label = { Text("Battery") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 4,
+                    onClick = { selectedTab = 4 },
+                    icon = { Icon(Icons.Default.Description, contentDescription = null) },
+                    label = { Text("Report") }
+                )
             }
         },
         containerColor = Color(0xFF080B09)
@@ -129,13 +143,109 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
             1 -> SensorLab(sensors, Modifier.padding(padding))
             2 -> display?.let { DisplayDiagnosticsScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Reading display specifications…", Modifier.padding(padding))
-            else -> battery?.let { BatteryDiagnosticsScreen(it, Modifier.padding(padding)) }
+            3 -> battery?.let { BatteryDiagnosticsScreen(it, Modifier.padding(padding)) }
                 ?: LoadingPanel("Reading battery and thermal status…", Modifier.padding(padding))
+            else -> report?.let { DiagnosticReportScreen(it, Modifier.padding(padding)) }
+                ?: LoadingPanel("Preparing Xray report…", Modifier.padding(padding))
         }
     }
 }
 
 
+
+@Composable
+private fun DiagnosticReportScreen(report: DiagnosticReport, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var exportMessage by remember { mutableStateOf<String?>(null) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
+                    .padding(18.dp)
+            ) {
+                Text("XRAY REPORT", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Text("Complete device report", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(report.deviceLabel, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "${report.availableCount} of ${report.entries.size} readings available • ${report.coveragePercent}% coverage",
+                    color = Color(0xFF8BEA67), fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Coverage describes API data availability only. It is not a device quality, safety, or battery-health score.",
+                    color = Color(0xFF738177), fontSize = 11.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    DiagnosticReportPdfExporter(context).export(report)
+                                }
+                            }
+                            result.onSuccess { uri ->
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/pdf"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Share PhoneXray report"))
+                                exportMessage = "PDF report created."
+                            }.onFailure {
+                                exportMessage = "Could not create the PDF report: ${it.localizedMessage ?: "unknown error"}"
+                            }
+                        }
+                    }
+                ) {
+                    Text("Export and share PDF", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
+                }
+                exportMessage?.let { Text(it, color = Color(0xFFA8B5AA), fontSize = 11.sp) }
+            }
+        }
+        items(report.entries, key = { it.title }) { entry ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+            ) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(entry.title, color = Color(0xFFEAF2EB), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            entry.status.name.replace('_', ' '),
+                            color = if (entry.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
+                                Color(0xFF8BEA67) else Color(0xFFB6A16B),
+                            fontSize = 10.sp
+                        )
+                    }
+                    Text(entry.value ?: "No value reported", color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                    Text("Source: ${entry.source}", color = Color(0xFF738177), fontSize = 10.sp)
+                    entry.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
+                }
+            }
+        }
+        item {
+            Text(
+                "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.",
+                color = Color(0xFF738177), fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+    }
+}
 
 @Composable
 private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
