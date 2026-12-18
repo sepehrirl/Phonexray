@@ -13,19 +13,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.data.DeviceSnapshot
+import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import java.util.Locale
 
@@ -40,6 +49,9 @@ import java.util.Locale
 @Composable
 fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
     val snapshot by viewModel.snapshot.collectAsState()
+    val sensors by viewModel.sensors.collectAsState()
+    var selectedTab by remember { mutableStateOf(0) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -56,18 +68,37 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel) {
                 }
             )
         },
+        bottomBar = {
+            NavigationBar(containerColor = Color(0xFF111713)) {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                    label = { Text("Overview") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = { Icon(Icons.Default.Memory, contentDescription = null) },
+                    label = { Text("Sensor Lab") }
+                )
+            }
+        },
         containerColor = Color(0xFF080B09)
     ) { padding ->
-        if (snapshot == null) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("Scanning device…", color = Color(0xFFEAF2EB))
+        when (selectedTab) {
+            0 -> if (snapshot == null) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("Scanning device…", color = Color(0xFFEAF2EB))
+                }
+            } else {
+                Dashboard(snapshot!!, Modifier.padding(padding))
             }
-        } else {
-            Dashboard(snapshot!!, Modifier.padding(padding))
+            else -> SensorLab(sensors, Modifier.padding(padding))
         }
     }
 }
@@ -123,6 +154,114 @@ private fun Dashboard(snapshot: DeviceSnapshot, modifier: Modifier = Modifier) {
         }
     }
 }
+
+@Composable
+private fun SensorLab(sensors: List<SensorInfo>, modifier: Modifier = Modifier) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(sensors, query) {
+        sensors.filter {
+            it.name.contains(query, ignoreCase = true) ||
+                it.vendor.contains(query, ignoreCase = true) ||
+                it.typeLabel.contains(query, ignoreCase = true)
+        }
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
+                    .padding(18.dp)
+            ) {
+                Text("SENSOR LAB", color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(7.dp))
+                Text(sensors.size.toString() + " sensors detected", color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Hardware sensors exposed by Android on this device.",
+                    color = Color(0xFFA8B5AA), fontSize = 12.sp
+                )
+            }
+        }
+        item {
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFF111713), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 16.dp, vertical = 15.dp),
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color(0xFFEAF2EB), fontSize = 14.sp),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) Text("Search sensors or vendors…", color = Color(0xFF738177), fontSize = 14.sp)
+                    inner()
+                }
+            )
+        }
+        if (filtered.isEmpty()) {
+            item {
+                Text(
+                    if (sensors.isEmpty()) "No sensors were reported by Android." else "No matching sensors.",
+                    color = Color(0xFFA8B5AA), modifier = Modifier.padding(12.dp)
+                )
+            }
+        } else {
+            items(filtered, key = { it.type.toString() + "-" + it.name + "-" + it.vendor }) { sensor ->
+                SensorInfoCard(sensor)
+            }
+        }
+        item {
+            Text(
+                "Sensor inventory is read locally. Live sampling will be added with per-sensor start/stop controls.",
+                color = Color(0xFF738177), fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SensorInfoCard(sensor: SensorInfo) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(sensor.typeLabel.uppercase(Locale.US), color = Color(0xFF8BEA67), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(sensor.vendor, color = Color(0xFFA8B5AA), fontSize = 12.sp)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SensorMetric("Range", formatSensorNumber(sensor.maximumRange))
+                SensorMetric("Resolution", formatSensorNumber(sensor.resolution))
+                SensorMetric("Power", formatSensorNumber(sensor.powerMilliAmps) + " mA")
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SensorMetric("Version", sensor.version.toString())
+                SensorMetric("Mode", sensor.reportingMode)
+                SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event")
+            }
+            Text(
+                if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor",
+                color = Color(0xFF738177), fontSize = 10.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun SensorMetric(label: String, value: String) {
+    Column(modifier = Modifier.padding(top = 4.dp)) {
+        Text(label, color = Color(0xFF738177), fontSize = 10.sp)
+        Text(value, color = Color(0xFFEAF2EB), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+private fun formatSensorNumber(value: Float): String =
+    if (!value.isFinite()) "—" else String.format(Locale.US, "%.3f", value)
 
 @Composable
 private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>) {
