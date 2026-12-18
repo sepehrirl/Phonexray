@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import com.sepehrirl.phonexray.data.BatterySnapshot
+import com.sepehrirl.phonexray.ui.components.DiagnosticScreenHeader
 import com.sepehrirl.phonexray.ui.components.DiagnosticValueCard
 import com.sepehrirl.phonexray.data.SavedDiagnosticReport
 import com.sepehrirl.phonexray.domain.AppPreferences
@@ -108,13 +109,13 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPrefe
 @Composable
 private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
-    val sensors by viewModel.sensors.collectAsState()
-    val display by viewModel.display.collectAsState()
-    val battery by viewModel.battery.collectAsState()
-    val report by viewModel.report.collectAsState()
-    val reportHistory by historyViewModel.history.collectAsState()
-    val system by viewModel.system.collectAsState()
-    val hardware by viewModel.hardware.collectAsState()
+    val sensors by viewModel.sensors.collectAsStateWithLifecycle()
+    val display by viewModel.display.collectAsStateWithLifecycle()
+    val battery by viewModel.battery.collectAsStateWithLifecycle()
+    val report by viewModel.report.collectAsStateWithLifecycle()
+    val reportHistory by historyViewModel.history.collectAsStateWithLifecycle()
+    val system by viewModel.system.collectAsStateWithLifecycle()
+    val hardware by viewModel.hardware.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val fa = preferences.language == AppLanguage.PERSIAN
 
@@ -476,19 +477,11 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
-                    .padding(18.dp)
-            ) {
-                Text(tr("HARDWARE EXPLORER", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Inside your device", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    tr("Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.", fa),
-                    color = Color(0xFFA8B5AA), fontSize = 12.sp
-                )
-            }
+            DiagnosticScreenHeader(
+                eyebrow = tr("HARDWARE EXPLORER", fa),
+                title = tr("Inside your device", fa),
+                description = tr("Hardware identifiers and capabilities reported by Android. No root access or extra permissions required.", fa)
+            )
         }
         items(readings, key = { it.first }) { (title, reading) ->
             HardwareReadingCard(tr(title, fa), fa, reading.value?.toString(), reading.status.name, reading.source, reading.note)
@@ -564,19 +557,11 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
-                    .padding(18.dp)
-            ) {
-                Text(tr("SYSTEM INTELLIGENCE", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Android build & platform", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    tr("Read-only system properties exposed by Android. Values are not inferred or modified.", fa),
-                    color = Color(0xFFA8B5AA), fontSize = 12.sp
-                )
-            }
+            DiagnosticScreenHeader(
+                eyebrow = tr("SYSTEM INTELLIGENCE", fa),
+                title = tr("Android build & platform", fa),
+                description = tr("Read-only system properties exposed by Android. Values are not inferred or modified.", fa)
+            )
         }
         items(readings, key = { it.first }) { (title, reading) ->
             SystemReadingCard(tr(title, fa), reading, fa)
@@ -635,19 +620,11 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
-                    .padding(18.dp)
-            ) {
-                Text(tr("BATTERY & THERMAL LAB", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Power diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa),
-                    color = Color(0xFFA8B5AA), fontSize = 12.sp
-                )
-            }
+            DiagnosticScreenHeader(
+                eyebrow = tr("BATTERY & THERMAL LAB", fa),
+                title = tr("Power diagnostics", fa),
+                description = tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa)
+            )
         }
         items(readings) { (title, reading) ->
             DisplayReadingCard(tr(title, fa), reading, fa)
@@ -671,19 +648,11 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
-                    .padding(18.dp)
-            ) {
-                Text(tr("DISPLAY DIAGNOSTICS", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Screen specifications", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    tr("Read from the active Android display and app resource configuration.", fa),
-                    color = Color(0xFFA8B5AA), fontSize = 12.sp
-                )
-            }
+            DiagnosticScreenHeader(
+                eyebrow = tr("DISPLAY DIAGNOSTICS", fa),
+                title = tr("Screen specifications", fa),
+                description = tr("Read from the active Android display and app resource configuration.", fa)
+            )
         }
         item { DisplayReadingCard("Physical display mode", snapshot.resolution, fa) }
         item { DisplayReadingCard("Current refresh rate", snapshot.refreshRate, fa) }
