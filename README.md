@@ -6,7 +6,7 @@ PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpa
 
 ## Project status
 
-Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, source-aware readings, and CI packaging. Additional labs, reporting, persistence, localization, and release signing remain in progress.
+Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, source-aware readings, and CI packaging. Additional labs, reporting, persistence, localization, and release signing remain in progress.
 
 ## Principles
 
@@ -39,7 +39,8 @@ The debug APK is for testing only; a separately signed release build is required
 - Sensor inventory with name, vendor, type, range, resolution, reporting mode, and wake-up metadata
 - Opt-in live sensor sampling that stops when its detail view closes
 - Display resolution, current and supported refresh rates, pixel density, density scale, and font scale
-- Public Android thermal status when available
+- Battery status, Android-reported health state, charging source, voltage, temperature, current, and charge counter when exposed
+- Public Android thermal status and power-save mode when available
 
 ## Known platform limits
 
