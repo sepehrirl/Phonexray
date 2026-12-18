@@ -30,7 +30,7 @@ class SensorDiagnosticsRepository(context: Context) {
             .sortedWith(compareBy<SensorInfo>({ it.type }, { it.name.lowercase() }))
 
     private fun Sensor.toSensorInfo() = SensorInfo(
-        id = type,
+        id = id,
         type = type,
         typeLabel = SensorTypeLabels.label(type),
         name = name.ifBlank { SensorTypeLabels.label(type) },
