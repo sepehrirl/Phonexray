@@ -77,8 +77,17 @@ jobs:
               for element in root
               if element.tag in permission_tags
           ]
-          if found:
+          package_name = root.get("package", "")
+          expected_permission = f"{package_name}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          declared_permissions = {
+              element.get(android + "name"): element.get(android + "protectionLevel")
+              for element in root.findall("permission")
+          }
+          if found not in ([], [expected_permission]):
               print("Unexpected permissions in merged manifest:", ", ".join(found))
+              raise SystemExit(1)
+          if found and declared_permissions.get(expected_permission) != "signature":
+              print("AndroidX receiver permission must be declared with signature protection.")
               raise SystemExit(1)
 
           app = root.find("application")
