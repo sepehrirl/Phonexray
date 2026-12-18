@@ -48,12 +48,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import com.sepehrirl.phonexray.data.BatterySnapshot
+import com.sepehrirl.phonexray.ui.components.DiagnosticValueCard
 import com.sepehrirl.phonexray.data.SavedDiagnosticReport
 import com.sepehrirl.phonexray.domain.AppPreferences
 import com.sepehrirl.phonexray.domain.AppLanguage
@@ -105,7 +107,7 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPrefe
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel) {
-    val snapshot by viewModel.snapshot.collectAsState()
+    val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val sensors by viewModel.sensors.collectAsState()
     val display by viewModel.display.collectAsState()
     val battery by viewModel.battery.collectAsState()
@@ -113,7 +115,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val reportHistory by historyViewModel.history.collectAsState()
     val system by viewModel.system.collectAsState()
     val hardware by viewModel.hardware.collectAsState()
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
     val fa = preferences.language == AppLanguage.PERSIAN
 
     Scaffold(
@@ -528,30 +530,14 @@ private fun HardwareReadingCard(
     source: String,
     note: String?
 ) {
-    val fa = isPersian
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
-                Text(
-                    localizedStatus(status, fa),
-                    color = if (status == "AVAILABLE") Color(0xFF8BEA67) else Color(0xFFB6A16B),
-                    fontSize = 12.sp
-                )
-            }
-            Text(value ?: tr("Not exposed by Android", fa), color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(tr(source, fa), color = Color(0xFF738177), fontSize = 12.sp)
-            note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
-        }
-    }
+    DiagnosticValueCard(
+        title = tr(title, isPersian),
+        value = value ?: tr("Not exposed by Android", isPersian),
+        statusLabel = localizedStatus(status, isPersian),
+        isAvailable = status == "AVAILABLE",
+        source = tr(source, isPersian),
+        note = note?.let { tr(it, isPersian) }
+    )
 }
 
 @Composable
@@ -607,34 +593,14 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
 
 @Composable
 private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
-    val fa = isPersian
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
-                Text(
-                    localizedStatus(reading.status.name, fa),
-                    color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
-                        Color(0xFF8BEA67) else Color(0xFFB6A16B),
-                    fontSize = 12.sp
-                )
-            }
-            Text(
-                reading.value ?: tr("Not reported", fa),
-                color = Color(0xFFEAF2EB), fontSize = 15.sp, fontWeight = FontWeight.SemiBold
-            )
-            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 12.sp)
-            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
-        }
-    }
+    DiagnosticValueCard(
+        title = title,
+        value = reading.value ?: tr("Not reported", isPersian),
+        statusLabel = localizedStatus(reading.status.name, isPersian),
+        isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+        source = tr(reading.source, isPersian),
+        note = reading.note?.let { tr(it, isPersian) }
+    )
 }
 
 @Composable
@@ -737,34 +703,15 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
 
 @Composable
 private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
-    val fa = isPersian
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111713))
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
-                Text(
-                    if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) "●" else "○",
-                    color = if (reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE) Color(0xFF8BEA67) else Color(0xFFB6A16B)
-                )
-            }
-            Text(
-                reading.value ?: localizedStatus(reading.status.name, fa),
-                color = Color(0xFFEAF2EB), fontSize = 20.sp, fontWeight = FontWeight.SemiBold
-            )
-            Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 12.sp)
-            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 12.sp) }
-        }
-    }
+    DiagnosticValueCard(
+        title = tr(title, isPersian),
+        value = reading.value ?: localizedStatus(reading.status.name, isPersian),
+        statusLabel = localizedStatus(reading.status.name, isPersian),
+        isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+        source = tr(reading.source, isPersian),
+        note = reading.note?.let { tr(it, isPersian) }
+    )
 }
-
 
 @Composable
 private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
