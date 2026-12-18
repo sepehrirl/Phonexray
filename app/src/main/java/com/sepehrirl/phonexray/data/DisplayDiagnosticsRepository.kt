@@ -40,41 +40,24 @@ class DisplayDiagnosticsRepository(context: Context) {
         val mode = display.mode
         val rates = display.supportedModes.map { it.refreshRate }
         return DisplaySnapshot(
-            resolution = available(
-                DisplayValueFormatter.resolution(mode.physicalWidth, mode.physicalHeight),
-                "Display.getMode.physicalWidth/physicalHeight",
-                now
-            ),
-            refreshRate = available(
-                DisplayValueFormatter.refreshRate(display.refreshRate),
-                "Display.refreshRate",
-                now
-            ),
-            supportedRefreshRates = available(
-                DisplayValueFormatter.refreshRates(rates),
-                "Display.supportedModes.refreshRate",
-                now
-            ),
-            density = available(
-                DisplayValueFormatter.density(metrics.densityDpi),
-                "Resources.displayMetrics.densityDpi",
-                now
-            ),
-            densityScale = available(
-                String.format(java.util.Locale.US, "%.2fx", metrics.density),
-                "Resources.displayMetrics.density",
-                now
-            ),
-            fontScale = available(
-                String.format(java.util.Locale.US, "%.2fx", configuration.fontScale),
-                "Resources.configuration.fontScale",
-                now
-            )
+            resolution = DisplayValueFormatter.resolution(mode.physicalWidth, mode.physicalHeight)
+                .toReading("Display.getMode.physicalWidth/physicalHeight", now),
+            refreshRate = DisplayValueFormatter.refreshRate(display.refreshRate)
+                .toReading("Display.refreshRate", now),
+            supportedRefreshRates = DisplayValueFormatter.refreshRates(rates)
+                .toReading("Display.supportedModes.refreshRate", now),
+            density = DisplayValueFormatter.density(metrics.densityDpi)
+                .toReading("Resources.displayMetrics.densityDpi", now),
+            densityScale = DisplayValueFormatter.scale(metrics.density)
+                .toReading("Resources.displayMetrics.density", now),
+            fontScale = DisplayValueFormatter.scale(configuration.fontScale)
+                .toReading("Resources.configuration.fontScale", now)
         )
     }
 
-    private fun <T> available(value: T, source: String, timestamp: Long) =
-        DiagnosticReading(value, ReadingStatus.AVAILABLE, source, 1f, timestamp)
+    private fun String.toReading(source: String, timestamp: Long): DiagnosticReading<String> =
+        if (this == "Unavailable") unavailable(source, timestamp, "Android did not report a valid display measurement.")
+        else DiagnosticReading(this, ReadingStatus.AVAILABLE, source, 1f, timestamp)
 
     private fun <T> unavailable(source: String, timestamp: Long, note: String) =
         DiagnosticReading<T>(null, ReadingStatus.UNAVAILABLE, source, 0f, timestamp, note)
