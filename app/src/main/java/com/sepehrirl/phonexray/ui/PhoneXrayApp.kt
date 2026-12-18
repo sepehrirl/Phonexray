@@ -402,7 +402,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     if (changes.isEmpty()) {
                         Text(tr("No changed readings were found between these reports.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        Text("${changes.size} " + if (fa) "مورد تغییرکرده" else "changed reading(s)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(if (fa) "${changes.size} مورد تغییرکرده" else "${changes.size} changed reading(s)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         LazyColumn(modifier = Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(changes, key = { it.title }) { change ->
                                 Column {
@@ -433,10 +433,10 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
         )
     } else {
         listOf(
-            Triple("گزارش تشخیصی", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
-            Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
-            Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های اعلام‌شده سخت‌افزار", 7),
-            Triple("تنظیمات", "زبان، ظاهر و حریم خصوصی", 8)
+            Triple("Xray Report", "View, save and compare diagnostic reports", 5),
+            Triple("System Intelligence", "Android build and kernel information", 6),
+            Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
+            Triple("Settings", "Language, appearance and privacy", 8)
         )
     }
     LazyColumn(
@@ -958,8 +958,8 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text(sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(sensor.vendor, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(if (sensor.name == sensor.typeLabel) tr(sensor.name, fa) else sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr(sensor.vendor, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Range", formatSensorNumber(sensor.maximumRange), fa)
                 SensorMetric("Resolution", formatSensorNumber(sensor.resolution), fa)
@@ -1131,6 +1131,16 @@ private fun tr(text: String, isPersian: Boolean): String {
     if (!isPersian) return text
     val translations = listOf(
         "Scanning device…" to "در حال بررسی دستگاه…",
+        "No sensors were reported by Android." to "اندروید هیچ حسگری گزارش نکرد.",
+        "No matching sensors." to "حسگری با این عبارت پیدا نشد.",
+        "Event" to "رویداد",
+        "No value reported" to "مقداری گزارش نشده است",
+        "Reading battery and thermal status…" to "در حال خواندن وضعیت باتری و دما…",
+        "More" to "بیشتر",
+        "Overview" to "نمای کلی",
+        "Sensor Lab" to "آزمایشگر حسگر",
+        "Display" to "نمایشگر",
+        "Battery" to "باتری",
         "MORE TOOLS" to "ابزارهای بیشتر",
         "Explore PhoneXray" to "بخش‌های تخصصی PhoneXray",
         "Charging" to "در حال شارژ",
