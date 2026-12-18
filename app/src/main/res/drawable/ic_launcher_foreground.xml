@@ -4,22 +4,53 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Precision phone frame -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#8BEA67"
         android:strokeWidth="5"
         android:strokeLineCap="round"
-        android:pathData="M54,18 A30,30 0,1 0,54.1 18" />
+        android:strokeLineJoin="round"
+        android:pathData="M36,12 L72,12 C78,12 82,16 82,22 L82,86 C82,92 78,96 72,96 L36,96 C30,96 26,92 26,86 L26,22 C26,16 30,12 36,12 Z" />
+
+    <!-- Earpiece and status light -->
+    <path
+        android:fillColor="#8BEA67"
+        android:pathData="M44,20 L61,20 C63,20 64,21 64,23 C64,25 63,26 61,26 L44,26 C42,26 41,25 41,23 C41,21 42,20 44,20 Z" />
+    <circle
+        android:fillColor="#8BEA67"
+        android:cx="69"
+        android:cy="23"
+        android:radius="2" />
+
+    <!-- X-ray scan lens -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#B6F59D"
+        android:strokeWidth="4"
+        android:pathData="M54,37 A17,17 0,1 0,54.1 37" />
     <path
         android:fillColor="#00000000"
         android:strokeColor="#8BEA67"
-        android:strokeWidth="6"
+        android:strokeWidth="3"
         android:strokeLineCap="round"
-        android:pathData="M75,76 L91,92" />
+        android:pathData="M54,43 L54,65 M43,54 L65,54" />
+    <circle
+        android:fillColor="#8BEA67"
+        android:cx="54"
+        android:cy="54"
+        android:radius="4" />
+
+    <!-- Diagnostic signal -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#8BEA67"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M36,78 L43,78 L47,72 L52,84 L57,74 L61,78 L72,78" />
     <path
         android:fillColor="#8BEA67"
-        android:pathData="M54,33 L58,47 L72,51 L58,55 L54,69 L50,55 L36,51 L50,47 Z" />
-    <path
-        android:fillColor="#8BEA67"
-        android:pathData="M25,22 L31,28 L25,34 L19,28 Z" />
+        android:pathData="M49,88 L59,88 C60.5,88 61.5,89 61.5,90.5 C61.5,92 60.5,93 59,93 L49,93 C47.5,93 46.5,92 46.5,90.5 C46.5,89 47.5,88 49,88 Z" />
 </vector>
