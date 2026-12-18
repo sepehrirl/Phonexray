@@ -859,7 +859,7 @@ private fun DashboardMetricCard(
 @Composable
 private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: Modifier = Modifier) {
     val fa = isPersian
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var selectedSensor by remember { mutableStateOf<SensorInfo?>(null) }
     val filtered = remember(sensors, query) {
         sensors.filter {
@@ -875,19 +875,11 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF111713), RoundedCornerShape(22.dp))
-                    .padding(18.dp)
-            ) {
-                Text(tr("SENSOR LAB", fa), color = Color(0xFF8BEA67), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(sensors.size.toString() + (if (fa) " حسگر شناسایی شد" else " sensors detected"), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    tr("Hardware sensors exposed by Android on this device.", fa),
-                    color = Color(0xFFA8B5AA), fontSize = 12.sp
-                )
-            }
+            DiagnosticScreenHeader(
+                eyebrow = tr("SENSOR LAB", fa),
+                title = sensors.size.toString() + (if (fa) " حسگر شناسایی شد" else " sensors detected"),
+                description = tr("Hardware sensors exposed by Android on this device.", fa)
+            )
         }
         item {
             BasicTextField(
@@ -907,10 +899,23 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         }
         if (filtered.isEmpty()) {
             item {
-                Text(
-                    tr(if (sensors.isEmpty()) "No sensors were reported by Android." else "No matching sensors.", fa),
-                    color = Color(0xFFA8B5AA), modifier = Modifier.padding(12.dp)
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        tr(if (sensors.isEmpty()) "No sensors were reported by Android." else "No matching sensors.", fa),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    if (query.isNotBlank()) {
+                        TextButton(onClick = { query = "" }) {
+                            Text(tr("Clear search", fa))
+                        }
+                    }
+                }
             }
         } else {
             items(filtered, key = { it.type.toString() + "-" + it.name + "-" + it.vendor }) { sensor ->
