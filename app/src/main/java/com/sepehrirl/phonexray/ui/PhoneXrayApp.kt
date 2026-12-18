@@ -315,7 +315,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             fontSize = 12.sp
                         )
                     }
-                    Text(entry.value ?: tr("No value reported", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text(localizedReadingValue(entry.title, entry.value ?: tr("No value reported", fa), fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     Text(tr("Source: ${entry.source}", fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                     Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                     entry.note?.let { Text(tr(it, fa), color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp) }
