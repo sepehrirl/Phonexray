@@ -59,6 +59,11 @@ class AdvancedDiagnosticsRepository(context: Context) {
                 "/sys/devices/platform/host1x/57000000.gpu/devfreq/57000000.gpu/name",
                 "/sys/class/misc/mali0/device/name")), "GPU sysfs",
                 "نام GPU از رابط عمومی اندروید قابل دریافت نبود."),
+            metric("فرکانس لحظه‌ای GPU", read(listOf("/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq",
+                "/sys/class/kgsl/kgsl-3d0/gpuclk", "/sys/class/devfreq/gpufreq/cur_freq",
+                "/sys/class/devfreq/57000000.gpu/cur_freq"))?.toLongOrNull()?.let { hz ->
+                    if (hz > 100_000_000) "${hz / 1_000_000} MHz" else if (hz > 100_000) "${hz / 1000} MHz" else "${hz} (واحد گزارش‌شده)"
+                }, "GPU devfreq sysfs", "فرکانس لحظه‌ای GPU توسط کرنل در دسترس برنامه نیست."),
             metric("نسخه OpenGL ES", runCatching {
                 app.packageManager.systemAvailableFeatures.firstOrNull { it.name == null }?.reqGlEsVersion
                     ?.takeIf { it > 0 }?.let { "${it shr 16}.${it and 0xffff}" }
