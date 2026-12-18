@@ -586,7 +586,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Android build & platform", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr(tr("Read-only system properties exposed by Android. Values are not inferred or modified.", fa), fa),
+                    tr("Read-only system properties exposed by Android. Values are not inferred or modified.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -677,7 +677,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Power diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr(tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa), fa),
+                    tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
@@ -713,7 +713,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
                 Spacer(Modifier.height(7.dp))
                 Text(tr("Screen specifications", fa), color = Color(0xFFEAF2EB), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    tr(tr("Read from the active Android display and app resource configuration.", fa), fa),
+                    tr("Read from the active Android display and app resource configuration.", fa),
                     color = Color(0xFFA8B5AA), fontSize = 12.sp
                 )
             }
