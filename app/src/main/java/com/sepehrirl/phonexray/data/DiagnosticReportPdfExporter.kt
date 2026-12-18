@@ -57,7 +57,7 @@ class DiagnosticReportPdfExporter(private val context: Context) {
             startPage()
             report.entries.forEach { entry ->
                 if (y > pageHeight - 100f) {
-                    document.finishPage(page)
+                    document.finishPage(page!!)
                     startPage()
                 }
                 paint.color = android.graphics.Color.rgb(25, 35, 28)
@@ -72,6 +72,8 @@ class DiagnosticReportPdfExporter(private val context: Context) {
                 canvas!!.drawText("Status: " + entry.status.name + " | Confidence: " + (entry.confidence * 100).toInt() + "%", margin + 8f, y, paint)
                 y += 15f
                 canvas!!.drawText("Source: " + entry.source.take(90), margin + 8f, y, paint)
+                y += 15f
+                canvas!!.drawText("Captured: " + dateFormat.format(Date(entry.capturedAtEpochMs)), margin + 8f, y, paint)
                 y += 15f
                 entry.note?.takeIf { it.isNotBlank() }?.let {
                     canvas!!.drawText("Note: " + it.take(90), margin + 8f, y, paint)
