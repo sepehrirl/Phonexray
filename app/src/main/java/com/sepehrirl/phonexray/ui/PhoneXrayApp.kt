@@ -433,10 +433,10 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
         )
     } else {
         listOf(
-            Triple("Xray Report", "View, save and compare diagnostic reports", 5),
-            Triple("System Intelligence", "Android build and kernel information", 6),
-            Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
-            Triple("Settings", "Language, appearance and privacy", 8)
+            Triple("گزارش تشخیصی", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
+            Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
+            Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های اعلام‌شده سخت‌افزار", 7),
+            Triple("تنظیمات", "زبان، ظاهر و حریم خصوصی", 8)
         )
     }
     LazyColumn(
