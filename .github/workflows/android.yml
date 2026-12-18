@@ -51,7 +51,7 @@ jobs:
       - name: Verify merged Android manifest
         shell: bash
         run: |
-          merged_manifest="$(find app/build/intermediates/merged_manifest/debug -type f -name AndroidManifest.xml -print -quit)"
+          merged_manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -print | grep -E '/merged_manifest(s)?/' | head -n 1 || true)"
           if [ -z "$merged_manifest" ]; then
             echo "Merged debug manifest was not found."
             exit 1
