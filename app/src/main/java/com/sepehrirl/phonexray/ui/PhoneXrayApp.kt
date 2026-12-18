@@ -1,5 +1,12 @@
 package com.sepehrirl.phonexray.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
+import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -120,6 +127,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val reportHistory by historyViewModel.history.collectAsStateWithLifecycle()
     val system by viewModel.system.collectAsStateWithLifecycle()
     val hardware by viewModel.hardware.collectAsStateWithLifecycle()
+    val advanced by viewModel.advanced.collectAsStateWithLifecycle()
+    val storageBenchmark by viewModel.storageBenchmark.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val fa = preferences.language == AppLanguage.PERSIAN
 
@@ -200,6 +209,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
             7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
                 ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
+            9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, viewModel::refresh, Modifier.padding(padding)) }
+                ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
             else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
     }
@@ -429,6 +440,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("گزارش اشعه ایکس", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
             Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
             Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
+            Triple("آزمایش‌های پیشرفته", "CPU، GPU، باتری، دوربین، حافظه و شبکه", 9),
             Triple("تنظیمات", "زبان، پوسته و حریم خصوصی", 8)
         )
     } else {
@@ -436,6 +448,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("Xray Report", "View, save and compare diagnostic reports", 5),
             Triple("System Intelligence", "Android build and kernel information", 6),
             Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
+            Triple("Advanced Diagnostics", "CPU, GPU, battery, cameras, storage and network", 9),
             Triple("Settings", "Language, appearance and privacy", 8)
         )
     }
@@ -465,6 +478,77 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                     Text(tool.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text(tool.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AdvancedDiagnosticsScreen(
+    snapshot: AdvancedDiagnosticsSnapshot,
+    benchmark: AdvancedMetric?,
+    isPersian: Boolean,
+    onRunBenchmark: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val phonePermission = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) onRefresh()
+    }
+    val sections = listOf(
+        (if (isPersian) "پردازنده (CPU)" else "CPU") to snapshot.cpu,
+        (if (isPersian) "پردازنده گرافیکی (GPU)" else "GPU") to snapshot.gpu,
+        (if (isPersian) "باتری" else "Battery") to snapshot.battery,
+        (if (isPersian) "نمایشگر" else "Display") to snapshot.display,
+        (if (isPersian) "دوربین‌ها" else "Cameras") to snapshot.cameras,
+        (if (isPersian) "شبکه" else "Network") to snapshot.network,
+        (if (isPersian) "حافظه ذخیره‌سازی" else "Storage") to snapshot.storage
+    )
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            DiagnosticScreenHeader(
+                eyebrow = if (isPersian) "آزمایشگاه سخت‌افزار" else "ADVANCED HARDWARE LAB",
+                title = if (isPersian) "اندازه‌گیری‌های عمیق دستگاه" else "Deep device measurements",
+                description = if (isPersian) "مقادیر از رابط‌های سیستم خوانده می‌شوند؛ داده‌های محدود یا پشتیبانی‌نشده حدس زده نمی‌شوند." else "Measurements come from system interfaces. Restricted or unsupported values are never guessed."
+            )
+        }
+        if (!phonePermission) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (isPersian) "برای خواندن قدرت سیگنال شبکه موبایل، مجوز تلفن لازم است." else "Phone permission is needed to read cellular signal strength.", color = MaterialTheme.colorScheme.onSurface)
+                        TextButton(onClick = { permissionLauncher.launch(Manifest.permission.READ_PHONE_STATE) }) {
+                            Text(if (isPersian) "دادن مجوز تلفن" else "Grant phone permission")
+                        }
+                    }
+                }
+            }
+        }
+        items(sections, key = { it.first }) { (title, metrics) ->
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                metrics.forEach { metric ->
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(metric.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(metric.reading.value ?: if (isPersian) "در دسترس نیست" else "Unavailable",
+                            color = if (metric.reading.value == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                            fontSize = 13.sp)
+                        Text("${if (isPersian) "وضعیت" else "Status"}: ${localizedStatus(metric.reading.status.name, isPersian)}  •  ${metric.reading.source}",
+                            color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+                        metric.reading.note?.let { Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 11.sp) }
+                    }
+                }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (isPersian) "آزمون سرعت حافظه" else "Storage speed test", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(if (isPersian) "یک فایل موقت ۴ مگابایتی در حافظه خصوصی برنامه نوشته و خوانده می‌شود و سپس حذف می‌شود." else "A temporary 4 MB file is written and read in app-private storage, then deleted.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                TextButton(onClick = onRunBenchmark) { Text(if (isPersian) "اجرای آزمون خواندن و نوشتن" else "Run read/write benchmark") }
+                benchmark?.let { Text(it.reading.value ?: it.reading.note.orEmpty(), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp) }
             }
         }
     }
