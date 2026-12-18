@@ -11,6 +11,10 @@ import com.sepehrirl.phonexray.data.DisplayDiagnosticsRepository
 import com.sepehrirl.phonexray.data.DisplaySnapshot
 import com.sepehrirl.phonexray.data.SensorDiagnosticsRepository
 import com.sepehrirl.phonexray.data.SensorInfo
+import com.sepehrirl.phonexray.domain.DiagnosticReading
+import com.sepehrirl.phonexray.domain.DiagnosticReport
+import com.sepehrirl.phonexray.domain.DiagnosticReportEntry
+import com.sepehrirl.phonexray.domain.DiagnosticReportFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,16 +40,83 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
     private val _battery = MutableStateFlow<BatterySnapshot?>(null)
     val battery: StateFlow<BatterySnapshot?> = _battery.asStateFlow()
 
+    private val _report = MutableStateFlow<DiagnosticReport?>(null)
+    val report: StateFlow<DiagnosticReport?> = _report.asStateFlow()
+
     init {
         refresh()
     }
 
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
-            _snapshot.value = runCatching { repository.collect() }.getOrNull()
-            _sensors.value = runCatching { sensorRepository.getSensors() }.getOrDefault(emptyList())
-            _display.value = runCatching { displayRepository.collect() }.getOrNull()
-            _battery.value = runCatching { batteryRepository.collect() }.getOrNull()
+            val device = runCatching { repository.collect() }.getOrNull()
+            val sensorList = runCatching { sensorRepository.getSensors() }.getOrDefault(emptyList())
+            val displayInfo = runCatching { displayRepository.collect() }.getOrNull()
+            val batteryInfo = runCatching { batteryRepository.collect() }.getOrNull()
+
+            _snapshot.value = device
+            _sensors.value = sensorList
+            _display.value = displayInfo
+            _battery.value = batteryInfo
+            _report.value = buildReport(device, sensorList, displayInfo, batteryInfo)
         }
+    }
+
+    private fun buildReport(
+        device: DeviceSnapshot?,
+        sensors: List<SensorInfo>,
+        display: DisplaySnapshot?,
+        battery: BatterySnapshot?
+    ): DiagnosticReport? {
+        if (device == null || display == null || battery == null) return null
+        val label = listOfNotNull(device.manufacturer.value, device.model.value)
+            .joinToString(" ").ifBlank { "Unknown Android device" }
+        val entries = mutableListOf<DiagnosticReportEntry>()
+
+        fun <T> add(title: String, reading: DiagnosticReading<T>) {
+            entries += DiagnosticReportEntry(
+                title = title,
+                value = reading.value?.toString(),
+                status = reading.status,
+                source = reading.source,
+                confidence = reading.confidence,
+                capturedAtEpochMs = reading.capturedAtEpochMs,
+                note = reading.note
+            )
+        }
+
+        add("Manufacturer", device.manufacturer)
+        add("Model", device.model)
+        add("Android version", device.androidVersion)
+        add("API level", device.apiLevel)
+        add("Processor cores", device.processorCores)
+        add("Total memory (bytes)", device.totalMemoryBytes)
+        add("Available memory (bytes)", device.availableMemoryBytes)
+        add("Total storage (bytes)", device.storageTotalBytes)
+        add("Free storage (bytes)", device.storageFreeBytes)
+        add("Battery level", device.batteryPercent)
+        add("Battery temperature", device.batteryTemperatureCelsius)
+        add("Sensor count", device.sensorCount)
+        add("System thermal status", device.thermalStatus)
+
+        add("Display resolution", display.resolution)
+        add("Current refresh rate", display.refreshRate)
+        add("Supported refresh rates", display.supportedRefreshRates)
+        add("Display density", display.density)
+        add("Density scale", display.densityScale)
+        add("Font scale", display.fontScale)
+
+        add("Battery charge level", battery.level)
+        add("Battery status", battery.status)
+        add("Android-reported battery health", battery.health)
+        add("Charging source", battery.chargingSource)
+        add("Battery voltage", battery.voltage)
+        add("Battery temperature", battery.temperature)
+        add("Instantaneous battery current", battery.current)
+        add("Battery charge counter", battery.chargeCounter)
+        add("Battery thermal status", battery.thermalStatus)
+        add("Power saving mode", battery.powerSaveMode)
+
+        return DiagnosticReportFactory.create(label, System.currentTimeMillis(), entries)
     }
 }
