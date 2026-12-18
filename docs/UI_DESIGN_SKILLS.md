@@ -45,3 +45,29 @@ This project uses a small, curated set of public agent-skill references as desig
 - https://github.com/ivan-magda/mobile-design-skills
 - https://github.com/krutikJain/android-agent-skills
 - https://github.com/JeremyFaubert/Mobile-UI-UX-skill-for-agents
+
+
+## Additional skills reviewed and applied (2026-12-18)
+
+The following public skills were reviewed for the current implementation. Their guidance is applied selectively; upstream skill files are referenced rather than copied into this repository.
+
+- [Material Design 3 UI/UX](https://github.com/skydashnet/material-design-3-ui-skill): semantic color roles, task-first hierarchy, responsive layouts, explicit UI states, accessibility, and anti-pattern checks.
+- [Modern Jetpack Compose](https://github.com/anhvt52/jetpack-compose-skills): lifecycle-aware state collection, UDF/MVVM boundaries, stable state handling, semantics, and LazyList performance.
+- [Mobile Design](https://github.com/RubenGlez/mobile-design): small-screen-first design, 48dp touch targets, readable contrast, localization, honest states, and resilient empty/error handling.
+
+### Applied in this milestone
+
+- Added semantic app tokens in `ui/theme/PhoneXrayTokens.kt`.
+- Added shared Material 3 diagnostic header and reading-card components in `ui/components/DiagnosticComponents.kt`.
+- Reused the shared reading component in display, hardware, and system diagnostic details.
+- Reused the shared screen header in Sensor, Display, Battery, Hardware, and System screens.
+- Changed screen state collection to `collectAsStateWithLifecycle()`.
+- Preserved the selected bottom-navigation destination with `rememberSaveable`.
+- Preserved Sensor Lab search text across configuration changes and added a clear-search recovery action for no-results state.
+
+### Still required before design approval
+
+- Verify contrast ratios for both themes with rendered screens.
+- Test large font scaling, narrow width, and TalkBack on a real device.
+- Review all icon-only actions and custom clickable surfaces.
+- Inspect final screenshots from the actual app build; code review alone is not visual verification.
