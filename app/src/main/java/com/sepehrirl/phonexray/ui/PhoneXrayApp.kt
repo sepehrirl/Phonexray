@@ -1,10 +1,5 @@
 package com.sepehrirl.phonexray.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
@@ -494,10 +489,6 @@ private fun AdvancedDiagnosticsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val phonePermission = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) onRefresh()
-    }
     val sections = listOf(
         (if (isPersian) "پردازنده (CPU)" else "CPU") to snapshot.cpu,
         (if (isPersian) "پردازنده گرافیکی (GPU)" else "GPU") to snapshot.gpu,
@@ -514,18 +505,6 @@ private fun AdvancedDiagnosticsScreen(
                 title = if (isPersian) "اندازه‌گیری‌های عمیق دستگاه" else "Deep device measurements",
                 description = if (isPersian) "مقادیر از رابط‌های سیستم خوانده می‌شوند؛ داده‌های محدود یا پشتیبانی‌نشده حدس زده نمی‌شوند." else "Measurements come from system interfaces. Restricted or unsupported values are never guessed."
             )
-        }
-        if (!phonePermission) {
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (isPersian) "برای خواندن قدرت سیگنال شبکه موبایل، مجوز تلفن لازم است." else "Phone permission is needed to read cellular signal strength.", color = MaterialTheme.colorScheme.onSurface)
-                        TextButton(onClick = { permissionLauncher.launch(Manifest.permission.READ_PHONE_STATE) }) {
-                            Text(if (isPersian) "دادن مجوز تلفن" else "Grant phone permission")
-                        }
-                    }
-                }
-            }
         }
         items(sections, key = { it.first }) { (title, metrics) ->
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
