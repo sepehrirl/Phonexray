@@ -7,6 +7,8 @@ object SensorValueFormatter {
         if (values.isEmpty()) {
             "No sample yet"
         } else {
-            values.joinToString(" · ") { String.format(Locale.US, "%.3f", it) }
+            values.joinToString(" · ") {
+                if (it.isFinite()) String.format(Locale.US, "%.3f", it) else "Unavailable"
+            }
         }
 }
