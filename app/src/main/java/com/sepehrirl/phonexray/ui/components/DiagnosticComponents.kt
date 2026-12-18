@@ -67,9 +67,9 @@ fun DiagnosticValueCard(
     modifier: Modifier = Modifier
 ) {
     val statusColor = if (isAvailable) {
-        PhoneXrayTokens.StatusAvailable
+        MaterialTheme.colorScheme.primary
     } else {
-        PhoneXrayTokens.StatusUnavailable
+        MaterialTheme.colorScheme.tertiary
     }
 
     Column(
@@ -94,19 +94,12 @@ fun DiagnosticValueCard(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "●",
-                color = statusColor,
-                style = MaterialTheme.typography.labelMedium
-            )
-            Text(
-                text = statusLabel,
-                color = statusColor,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+        Text(
+            text = statusLabel,
+            color = statusColor,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold
+        )
         Text(
             text = source,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -116,7 +109,7 @@ fun DiagnosticValueCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = note,
-                color = PhoneXrayTokens.StatusUnavailable,
+                color = MaterialTheme.colorScheme.tertiary,
                 style = MaterialTheme.typography.bodySmall
             )
         }
