@@ -240,17 +240,17 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             report,
                             onSaved = {
                                 isSavingReport = false
-                                saveMessage = "Report saved to on-device history."
+                                saveMessage = tr("Report saved to on-device history.", fa)
                             },
                             onError = { error ->
                                 isSavingReport = false
-                                saveMessage = "Could not save report: ${error.localizedMessage ?: "unknown error"}"
+                                saveMessage = (if (fa) "ذخیره گزارش ناموفق بود: " else "Could not save report: ") + (error.localizedMessage ?: if (fa) "خطای نامشخص" else "unknown error")
                             }
                         )
                     }
                 ) {
                     Text(
-                        if (isSavingReport) "Saving…" else "Save to history",
+                        if (isSavingReport) tr("Saving…", fa) else tr("Save to history", fa),
                         color = Color(0xFF8BEA67),
                         fontWeight = FontWeight.Bold
                     )
@@ -270,10 +270,10 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, "Share PhoneXray report"))
-                                exportMessage = "PDF report created."
+                                context.startActivity(Intent.createChooser(shareIntent, tr("Share PhoneXray report", fa)))
+                                exportMessage = tr("PDF report created.", fa)
                             }.onFailure {
-                                exportMessage = "Could not create the PDF report: ${it.localizedMessage ?: "unknown error"}"
+                                exportMessage = (if (fa) "ساخت فایل PDF ناموفق بود: " else "Could not create the PDF report: ") + (it.localizedMessage ?: if (fa) "خطای نامشخص" else "unknown error")
                             }
                         }
                     }
@@ -351,10 +351,10 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(saved.report.deviceLabel, color = Color(0xFFEAF2EB), fontWeight = FontWeight.SemiBold)
-                        Text(if (selected) "● Selected" else "○ Select", color = if (selected) Color(0xFF8BEA67) else Color(0xFF738177), fontSize = 11.sp)
+                        Text(if (fa) { if (selected) "● انتخاب‌شده" else "○ انتخاب" } else { if (selected) "● Selected" else "○ Select" }, color = if (selected) Color(0xFF8BEA67) else Color(0xFF738177), fontSize = 11.sp)
                     }
                     Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = Color(0xFFA8B5AA), fontSize = 11.sp)
-                    Text("${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = Color(0xFFA8B5AA), fontSize = 11.sp)
+                    Text(if (fa) "${saved.report.availableCount}/${saved.report.entries.size} مقدار در دسترس • ${saved.report.coveragePercent}٪ پوشش" else "${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = Color(0xFFA8B5AA), fontSize = 11.sp)
                     TextButton(onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }) {
                         Text(tr("Delete report", fa), color = Color(0xFFB6A16B))
                     }
@@ -381,13 +381,13 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     if (changes.isEmpty()) {
                         Text(tr("No changed readings were found between these reports.", fa), color = Color(0xFFA8B5AA))
                     } else {
-                        Text("${changes.size} changed reading(s)", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
+                        Text("${changes.size} " + if (fa) "مورد تغییرکرده" else "changed reading(s)", color = Color(0xFF8BEA67), fontWeight = FontWeight.Bold)
                         LazyColumn(modifier = Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(changes, key = { it.title }) { change ->
                                 Column {
                                     Text(change.title, color = Color(0xFFEAF2EB), fontWeight = FontWeight.SemiBold)
-                                    Text("Older: ${change.olderValue ?: change.olderStatus.name}", color = Color(0xFFA8B5AA), fontSize = 12.sp)
-                                    Text("Newer: ${change.newerValue ?: change.newerStatus.name}", color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                                    Text((if (fa) "گزارش قدیمی‌تر: " else "Older: ") + (change.olderValue ?: localizedStatus(change.olderStatus.name, fa)), color = Color(0xFFA8B5AA), fontSize = 12.sp)
+                                    Text((if (fa) "گزارش جدیدتر: " else "Newer: ") + (change.newerValue ?: localizedStatus(change.newerStatus.name, fa)), color = Color(0xFFA8B5AA), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -542,7 +542,7 @@ private fun HardwareReadingCard(
                     fontSize = 10.sp
                 )
             }
-            Text(value ?: "Not exposed by Android", color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(value ?: tr("Not exposed by Android", fa), color = Color(0xFFEAF2EB), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(tr(source, fa), color = Color(0xFF738177), fontSize = 10.sp)
             note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
@@ -751,11 +751,11 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
                 )
             }
             Text(
-                reading.value ?: reading.status.name.lowercase().replace('_', ' '),
+                reading.value ?: localizedStatus(reading.status.name, fa),
                 color = Color(0xFFEAF2EB), fontSize = 20.sp, fontWeight = FontWeight.SemiBold
             )
             Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
-            reading.note?.let { Text(it, color = Color(0xFFB6A16B), fontSize = 10.sp) }
+            reading.note?.let { Text(tr(it, fa), color = Color(0xFFB6A16B), fontSize = 10.sp) }
         }
     }
 }
@@ -789,11 +789,11 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                 Text(tr("DEVICE OVERVIEW", fa), color = Color(0xFF8BEA67), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    listOfNotNull(snapshot.manufacturer.value, snapshot.model.value).joinToString(" ").ifBlank { "Unknown device" },
+                    listOfNotNull(snapshot.manufacturer.value, snapshot.model.value).joinToString(" ").ifBlank { tr("Unknown device", fa) },
                     color = Color(0xFFEAF2EB), fontSize = 24.sp, fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Android " + (snapshot.androidVersion.value ?: "Unavailable") + "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
+                    (if (fa) "اندروید " else "Android ") + (snapshot.androidVersion.value ?: tr("Unavailable", fa)) + "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
                     color = Color(0xFFA8B5AA), fontSize = 13.sp
                 )
             }
@@ -802,7 +802,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
             Text(tr("Live diagnostics", fa), color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         items(cards) { (title, reading) ->
-            ReadingCard(title, reading)
+            ReadingCard(tr(title, fa), reading, fa)
         }
         item {
             Text(
@@ -967,7 +967,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
         containerColor = Color(0xFF111713),
         title = {
             Column {
-                Text(sensor.typeLabel, color = Color(0xFF8BEA67), fontSize = 11.sp)
+                Text(tr(sensor.typeLabel, fa), color = Color(0xFF8BEA67), fontSize = 11.sp)
                 Text(sensor.name, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.Bold)
             }
         },
@@ -979,15 +979,15 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
                     color = Color(0xFFEAF2EB), fontSize = 18.sp, fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "Raw values in Android-defined sensor units. Accuracy: " +
-                        (accuracy?.toString() ?: "not reported"),
+                    (if (fa) "مقادیر خام با واحدهای تعریف‌شده در اندروید. دقت: " else "Raw values in Android-defined sensor units. Accuracy: ") +
+                        (accuracy?.toString() ?: if (fa) "گزارش نشده" else "not reported"),
                     color = Color(0xFF738177), fontSize = 11.sp
                 )
                 if (hardwareSensor == null) {
                     Text(tr("This sensor is no longer available.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
                 if (accessRestricted) {
-                    Text("Android restricts access to this sensor without an additional permission. No permission was requested.", color = Color(0xFFB6A16B), fontSize = 12.sp)
+                    Text(tr("Android restricts access to this sensor without an additional permission. No permission was requested.", fa), color = Color(0xFFB6A16B), fontSize = 12.sp)
                 }
             }
         },
@@ -1031,7 +1031,7 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = Color(0xFFA8B5AA), fontSize = 13.sp)
+                Text(tr(title, fa), color = Color(0xFFA8B5AA), fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(displayValue, color = Color(0xFFEAF2EB), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 Text(tr(reading.source, fa), color = Color(0xFF738177), fontSize = 10.sp)
