@@ -3,8 +3,7 @@ package com.sepehrirl.phonexray
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sepehrirl.phonexray.ui.AppPreferencesViewModel
 import com.sepehrirl.phonexray.ui.DiagnosticsViewModel
@@ -17,7 +16,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val preferencesViewModel: AppPreferencesViewModel = viewModel()
-            val preferences by preferencesViewModel.preferences.collectAsState()
+            val preferences by preferencesViewModel.preferences.collectAsStateWithLifecycle()
             PhoneXrayTheme(themeMode = preferences.themeMode) {
                 val diagnosticsViewModel: DiagnosticsViewModel = viewModel()
                 val reportHistoryViewModel: ReportHistoryViewModel = viewModel()
