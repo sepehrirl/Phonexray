@@ -1,0 +1,103 @@
+# Myket Release Readiness — PhoneXray
+
+Last reviewed: 2026-12-18  
+Official source index: https://myket.ir/kb/
+
+This checklist is based on Myket's official developer knowledge base. It is a pre-submission engineering checklist, not a guarantee of acceptance; Myket makes the final review decision.
+
+## 1. Official requirements reviewed
+
+- [x] Content policy: https://myket.ir/kb/pages/content-fa/
+- [x] App quality: https://myket.ir/kb/pages/app-quality-fa/
+- [x] App performance: https://myket.ir/kb/pages/app-performance-fa/
+- [x] Privacy, security, and access: https://myket.ir/kb/pages/privacy-security-access-info-fa/
+- [x] Copyright and intellectual property: https://myket.ir/kb/pages/content-copyright-fa/
+- [x] App permissions: https://myket.ir/kb/pages/app-authorizations/
+- [x] App listing details: https://myket.ir/kb/pages/app-page-details-fa/
+- [x] Deceptive behavior and inconsistent information: https://myket.ir/kb/pages/deceptive-behavior-and-inconsistent-info-fa/
+- [x] Package/application ID: https://myket.ir/kb/pages/select-package-name/
+- [x] Title: https://myket.ir/kb/pages/choose-app-title-fa/
+- [x] Description: https://myket.ir/kb/pages/choose-descriptions-for-your-app-fa/
+- [x] Tagline: https://myket.ir/kb/pages/choose-tagline-for-your-app/
+- [x] Screenshots: https://myket.ir/kb/pages/choose-screenshots-for-your-app/
+- [x] Step-by-step publishing: https://myket.ir/kb/pages/app-release/
+- [x] Supporting documents: https://myket.ir/kb/pages/submit-documents/
+- [x] Permissions guide: https://myket.ir/kb/pages/permissions/
+- [x] Target SDK notice: https://myket.ir/kb/pages/target-sdk-34/
+
+## 2. Current repository audit
+
+### Verified from source
+
+- [x] Native Android application (Kotlin + Jetpack Compose), not a WebView wrapper.
+- [x] Application ID is currently `com.sepehrirl.phonexray`.
+- [x] `targetSdk = 35`; this is above Myket's published minimum API 34 requirement.
+- [x] `minSdk = 26`.
+- [x] The app manifest currently declares no Android runtime or dangerous permissions.
+- [x] FileProvider is non-exported and grants URI access only for explicit PDF sharing.
+- [x] No account or login flow in the current MVP.
+- [x] Diagnostics and report history are stored locally; the app has no configured backend.
+- [x] PDF export is user-initiated through Android's share sheet.
+- [x] Readings that Android does not expose are marked unavailable/restricted/unsupported rather than fabricated.
+- [x] Hardware and battery UI contains caveats to avoid claiming access to data Android does not expose.
+- [x] An in-app bilingual privacy policy is available from Settings.
+
+### Must be completed before submission
+
+- [ ] Reserve `com.sepehrirl.phonexray` in the Myket developer panel and verify it is available. Do not change the Application ID after first publication.
+- [ ] Confirm the public app title in Persian and English and keep it consistent with the installed app label.
+- [ ] Finish Persian localization of all user-facing diagnostic screens, errors, dialogs, and accessibility descriptions. The current MVP still contains substantial English diagnostic copy.
+- [ ] Produce at least 3 genuine screenshots captured from the final running app. Myket requires at least 3 in-app screenshots.
+- [ ] Prepare a square high-resolution store icon and verify it matches the icon embedded in the APK.
+- [ ] Add the final developer support email to the Myket listing. Myket's publishing guide marks the email contact as required.
+- [ ] Complete the final Persian description, English description, version notes, category, and tagline in the developer panel.
+- [ ] Verify the final package installs, launches, and works on several Android versions and screen sizes.
+- [ ] Run a clean release build and inspect the APK manifest, package ID, version code/name, min/target SDK, icon, and signing certificate.
+- [ ] Configure a private production signing key. Never commit the keystore or passwords to Git.
+- [ ] Upload the signed release APK to Myket, complete the listing, and submit for review.
+- [ ] Review any additional documents or approvals Myket requests in the developer panel.
+
+## 3. Technical release gates
+
+| Check | Current state | Release condition |
+|---|---|---|
+| Target SDK | 35 | Keep at least 34; re-check Myket notice before each release |
+| Package ID | `com.sepehrirl.phonexray` | Reserve and freeze before publication |
+| Version | 1 / 0.1.0 | Increase versionCode for every update |
+| Debug APK | CI artifact only | Never submit debug build as production |
+| Release signing | Not configured | Sign with a developer-controlled private key |
+| Permissions | None declared in app manifest | Re-audit merged manifest after every dependency change |
+| Network access | No INTERNET permission declared | Keep offline-only claim true; audit dependencies |
+| Privacy policy | In-app EN/FA | Keep it synchronized with actual behavior |
+| Screenshots | Not prepared | Minimum 3 authentic screenshots |
+| Localization | Partial | Complete Persian UI before release |
+| Device testing | Not verified on physical device in CI | Manual test on real devices required |
+
+## 4. PhoneXray-specific risk review
+
+- Do not market the app as a hardware repair, malware scanner, security certification, or definitive device-health test.
+- Do not claim exact GPU/SoC, battery lifespan, CPU frequency, or thermal-zone values unless the platform actually exposes them.
+- Make it clear that the report's coverage percentage measures API data availability, not device quality.
+- Make PDF sharing explicit and user-controlled; the PDF may contain device-specific technical information.
+- Keep the live sensor sampler opt-in and stop sampling when its screen closes.
+- Do not add broad package visibility, storage, location, phone, SMS, contacts, camera, microphone, or accessibility permissions unless a documented feature truly needs them.
+- Audit transitive dependencies and the merged release manifest for unexpected permissions, receivers, services, trackers, and network behavior.
+- Keep all icons, screenshots, fonts, and other assets original or properly licensed.
+
+## 5. Listing draft
+
+See [MYKET_STORE_LISTING_FA.md](MYKET_STORE_LISTING_FA.md) for a factual Persian description draft and proposed store metadata.
+
+## 6. Important review notes
+
+- Myket's official guide says every app is reviewed and may be rejected for install/runtime errors.
+- The official listing-details guide requires at least three screenshots taken directly from the app.
+- The official privacy/security guide requires transparent disclosure of data use and easily accessible privacy information when users can use the app without registration.
+- The official target SDK notice states that from 1 Aban 1405, new apps and updates targeting below API 34 are not accepted. PhoneXray currently targets API 35.
+- Myket's listing workflow requires version-change notes. For a first release, use a factual note such as «نسخه اولیه».
+- Myket's guide states the support email is required in the listing.
+- Myket's publishing guide warns that an app published as free cannot later be changed to paid. Confirm the pricing choice in the panel before submission.
+
+## 7. Submission decision
+
+**Not ready to submit yet.** The source currently satisfies several technical baseline checks, but the final signed release, complete Persian UI, store assets, support email, package reservation, and multi-device runtime verification remain open.
