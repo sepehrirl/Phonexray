@@ -27,4 +27,4 @@ AndroidX, Kotlin, Jetpack Compose, Gradle plugins, JUnit, Vitest, TypeScript, an
 
 ## Project branding and screenshots
 
-The PhoneXray name, logo, and app screenshots should be treated as project assets, not as part of the MIT-licensed source grant, unless the maintainers explicitly state otherwise. Obtain permission before reusing them in unrelated products.
+The PhoneXray name, logo, and original app screenshots are original project assets created by the project maintainer. They are not included in the MIT-licensed source grant and remain reserved project branding/assets. Please obtain explicit permission before reusing them in unrelated products.
