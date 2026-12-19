@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +53,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -642,7 +646,19 @@ private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(message, color = MaterialTheme.colorScheme.onSurface)
+        CircularProgressIndicator(
+            modifier = Modifier.size(38.dp),
+            color = MaterialTheme.colorScheme.primary,
+            strokeWidth = 3.dp
+        )
+        Spacer(Modifier.height(18.dp))
+        Text(message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(10.dp))
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth(0.58f).height(3.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     }
 }
 
@@ -662,6 +678,11 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
         "Power saving mode" to snapshot.powerSaveMode
     )
     val level = snapshot.level.value?.toString() ?: "—"
+    val animatedLevel by animateFloatAsState(
+        targetValue = (snapshot.level.value ?: 0).coerceIn(0, 100) / 100f,
+        animationSpec = tween(durationMillis = 650),
+        label = "batteryLevelProgress"
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
@@ -686,6 +707,13 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
                         Text(snapshot.status.value?.let { tr(it, fa) } ?: localizedStatus(snapshot.status.status.name, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
+                LinearProgressIndicator(
+                    progress = animatedLevel,
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
                 Text(tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
             }
         }
@@ -778,6 +806,11 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
     )
     val deviceName = listOfNotNull(snapshot.manufacturer.value, snapshot.model.value).joinToString(" ").ifBlank { tr("Unknown device", fa) }
     val batteryValue = snapshot.batteryPercent.value?.let { "$it%" } ?: "—"
+    val batteryProgress by animateFloatAsState(
+        targetValue = (snapshot.batteryPercent.value ?: 0).coerceIn(0, 100) / 100f,
+        animationSpec = tween(durationMillis = 650),
+        label = "dashboardBatteryProgress"
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
@@ -810,6 +843,13 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                         Text(snapshot.sensorCount.value?.toString() ?: "—", color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+                LinearProgressIndicator(
+                    progress = batteryProgress,
+                    modifier = Modifier.fillMaxWidth().height(7.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
             }
         }
         item {
