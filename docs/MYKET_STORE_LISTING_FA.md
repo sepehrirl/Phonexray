@@ -33,7 +33,7 @@ PhoneXray ابزاری برای مشاهده و بررسی اطلاعات فنی
 - انتخاب زبان فارسی یا انگلیسی و تنظیمات ظاهری
 
 **حریم خصوصی:**
-PhoneXray برای استفاده عادی به حساب کاربری یا اتصال اینترنت نیاز ندارد. اطلاعات تشخیصی و تاریخچه گزارش‌ها به‌صورت محلی روی دستگاه پردازش و ذخیره می‌شوند. فایل PDF فقط با درخواست کاربر ساخته می‌شود و اشتراک‌گذاری آن از طریق پنجره اشتراک‌گذاری اندروید انجام می‌شود.
+قابلیت‌های اصلی تشخیصی، تنظیمات و تاریخچه گزارش‌ها به‌صورت محلی روی دستگاه پردازش و ذخیره می‌شوند و برای آن‌ها حساب کاربری لازم نیست. دستیار هوشمند برنامه آنلاین است و برای پاسخ‌گویی به اینترنت نیاز دارد؛ پیام‌هایی که خودتان برای دستیار ارسال می‌کنید، برای پردازش به سرور PhoneXray روی Cloudflare فرستاده می‌شوند. خلاصه‌ای محدود از مشخصات دستگاه فقط در صورت فعال‌کردن صریح گزینه اشتراک‌گذاری اطلاعات دستگاه ارسال می‌شود. فایل PDF فقط با درخواست شما ساخته می‌شود و از طریق پنجره اشتراک‌گذاری اندروید ارسال می‌شود.
 
 **نکات مهم:**
 - برنامه به روت نیاز ندارد.
@@ -60,7 +60,7 @@ PhoneXray is an Android device information and diagnostics utility. It presents 
 - Persian and English language preferences and appearance settings
 
 **Privacy:**
-Normal use does not require an account or internet connection. Diagnostic readings and saved reports are processed and stored locally. A PDF is created only when requested and is shared only through the Android system share sheet after the user selects a destination.
+Core diagnostics, preferences, and report history are processed and stored locally and do not require an account. The optional AI assistant is online and requires internet access. Chat messages you submit to the assistant are sent to the PhoneXray Cloudflare Worker for inference. A minimized device summary is sent only if you explicitly enable device-context sharing. A PDF is created only when requested and is shared through the Android system share sheet after you select a destination.
 
 **Important limitations:**
 PhoneXray does not require root. Android may restrict or omit certain hardware readings. Exact chipset/GPU details, actual remaining battery lifespan, and some low-level hardware values are not available on every device. PhoneXray is an information utility, not a repair tool or a definitive hardware safety test.
@@ -88,3 +88,8 @@ Use at least 3 screenshots. Do not fabricate values or show mock device data. Av
 - Website/support page if available.
 - Confirmation that the package ID is reserved and available.
 - Final category and pricing selection in the Myket panel.
+
+
+## AI service disclosure
+
+The AI assistant is an optional online feature. Clearly disclose in the listing that submitted messages are sent to the PhoneXray Cloudflare Worker for inference and that device context is optional and user-controlled. Do not describe the entire app as offline. Before publishing, verify that this wording matches the current privacy policy and Cloudflare service terms.
