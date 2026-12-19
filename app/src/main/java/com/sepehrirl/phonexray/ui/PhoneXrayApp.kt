@@ -349,11 +349,10 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 modifier = Modifier.fillMaxWidth()
                     .semantics {
                         role = Role.Button
-                        stateDescription = if (fa) {
-                            if (selected) "برای مقایسه انتخاب شده" else "برای مقایسه انتخاب نشده"
-                        } else {
-                            if (selected) "Selected for comparison" else "Not selected for comparison"
-                        }
+                        stateDescription = tr(
+                            if (selected) "Selected for comparison" else "Not selected for comparison",
+                            fa
+                        )
                     }
                     .clickable(role = Role.Button) {
                         if (selected) selectedHistoryIds.remove(saved.id)
@@ -1060,7 +1059,7 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Version", sensor.version.toString(), fa)
                 SensorMetric("Mode", tr(sensor.reportingMode, fa), fa)
-                SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event", fa)
+                SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else tr("Event", fa), fa)
             }
             Text(tr(if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor", fa), color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
         }
