@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +78,10 @@ fun PhoneXrayAiScreen(
     val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
     val fa = isPersian
+
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.setIncludeDiagnostics(false) }
+    }
 
     val statusLabel = when (status) {
         AiServiceStatus.CHECKING -> if (fa) "در حال بررسی" else "Checking"
