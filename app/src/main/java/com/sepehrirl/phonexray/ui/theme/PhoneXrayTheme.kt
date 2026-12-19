@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.R
 import com.sepehrirl.phonexray.domain.AppThemeMode
 
@@ -40,12 +41,12 @@ private val XrayTypography = Typography().let { base ->
         titleLarge = base.titleLarge.copy(fontFamily = EstedadFontFamily),
         titleMedium = base.titleMedium.copy(fontFamily = EstedadFontFamily),
         titleSmall = base.titleSmall.copy(fontFamily = EstedadFontFamily),
-        bodyLarge = base.bodyLarge.copy(fontFamily = EstedadFontFamily),
-        bodyMedium = base.bodyMedium.copy(fontFamily = EstedadFontFamily),
-        bodySmall = base.bodySmall.copy(fontFamily = EstedadFontFamily),
-        labelLarge = base.labelLarge.copy(fontFamily = EstedadFontFamily),
-        labelMedium = base.labelMedium.copy(fontFamily = EstedadFontFamily),
-        labelSmall = base.labelSmall.copy(fontFamily = EstedadFontFamily)
+        bodyLarge = base.bodyLarge.copy(fontFamily = EstedadFontFamily, fontSize = 16.sp, lineHeight = 24.sp),
+        bodyMedium = base.bodyMedium.copy(fontFamily = EstedadFontFamily, fontSize = 16.sp, lineHeight = 23.sp),
+        bodySmall = base.bodySmall.copy(fontFamily = EstedadFontFamily, fontSize = 14.sp, lineHeight = 21.sp),
+        labelLarge = base.labelLarge.copy(fontFamily = EstedadFontFamily, fontSize = 15.sp, lineHeight = 21.sp),
+        labelMedium = base.labelMedium.copy(fontFamily = EstedadFontFamily, fontSize = 14.sp, lineHeight = 20.sp),
+        labelSmall = base.labelSmall.copy(fontFamily = EstedadFontFamily, fontSize = 14.sp, lineHeight = 20.sp)
     )
 }
 
