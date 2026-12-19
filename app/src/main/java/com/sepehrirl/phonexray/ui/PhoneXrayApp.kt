@@ -144,6 +144,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     BackHandler(enabled = selectedTab != 0) { selectedTab = backTarget }
     Scaffold(
         topBar = {
+            if (selectedTab != 10) {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, titleContentColor = MaterialTheme.colorScheme.onSurface),
                 navigationIcon = {
@@ -170,8 +171,10 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     }
                 }
             )
+            }
         },
         bottomBar = {
+            if (selectedTab != 10) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) {
                 NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text(if (fa) "خانه" else "Home", fontSize = 10.sp) })
                 NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Memory, contentDescription = null) }, label = { Text(if (fa) "حسگرها" else "Sensors", fontSize = 10.sp) })
@@ -179,6 +182,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) }, label = { Text(if (fa) "باتری" else "Battery", fontSize = 10.sp) })
                 NavigationBarItem(selected = selectedTab == 10, onClick = { aiViewModel.refreshStatus(); selectedTab = 10 }, icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) }, label = { Text(if (fa) "هوش مصنوعی" else "AI", fontSize = 10.sp) })
                 NavigationBarItem(selected = selectedTab == 4 || selectedTab in setOf(5, 6, 7, 9), onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 10.sp) })
+            }
             }
         },
         containerColor = MaterialTheme.colorScheme.background
