@@ -74,6 +74,7 @@ fun PhoneXrayAiScreen(
     val messages by viewModel.messages.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val includeDiagnostics by viewModel.includeDiagnostics.collectAsStateWithLifecycle()
+    val hasSeenIntro by viewModel.hasSeenIntro.collectAsStateWithLifecycle()
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
@@ -228,19 +229,21 @@ fun PhoneXrayAiScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (messages.isEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp, bottom = 3.dp)) {
-                        Text(
-                            if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            if (fa) "فقط درباره گوشی، اندروید و گزارش‌های PhoneXray کمک می‌کنم."
-                            else "I help with phones, Android, and PhoneXray reports.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                if (!hasSeenIntro) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp, bottom = 3.dp)) {
+                            Text(
+                                if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                if (fa) "فقط درباره گوشی، اندروید و گزارش‌های PhoneXray کمک می‌کنم."
+                                else "I help with phones, Android, and PhoneXray reports.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
                 item {
@@ -324,7 +327,7 @@ fun PhoneXrayAiScreen(
                 FilledIconButton(
                     onClick = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) draft = ""
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); draft = "" }
                         }
                     },
                     enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
@@ -388,10 +391,10 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
                     }
                 }
                 Text(
-                    message.content,
+                    formatAiMessage(message.content),
                     color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 16.sp,
-                    lineHeight = 23.sp
+                    lineHeight = 24.sp
                 )
             }
         }
