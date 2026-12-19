@@ -2,16 +2,17 @@
 
 **Know your phone. Down to its core.**
 
-PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpack Compose. It is designed to work offline, without root access or an account.
+PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpack Compose. Its core diagnostics are designed to work offline, without root access or an account. The optional AI assistant requires an internet connection.
 
 ## Project status
 
-Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented. Full-screen localization, physical-device validation, and store review remain in progress; the signed release pipeline is configured.
+Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented. Persian and English coverage is implemented across the primary screens; final physical-device localization, accessibility, and store validation remain in progress. The signed release pipeline is configured.
 
 ## Principles
 
 - Native Android; no web wrapper.
-- Offline-first and local-only diagnostics.
+- Core diagnostics, reports, and saved history are processed locally and can be used offline.
+- The optional AI assistant is online and sends submitted chat messages to the PhoneXray Cloudflare Worker.
 - No root access.
 - No fabricated hardware values: unsupported or restricted readings are explicitly labelled.
 - Each diagnostic reading records its source, status, confidence, and capture time.
