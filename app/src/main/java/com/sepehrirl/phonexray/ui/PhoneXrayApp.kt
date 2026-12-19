@@ -1554,6 +1554,19 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             }) { Text(if (fa) "پاک‌کردن فایل‌های موقت گزارش" else "Clear temporary report files", color = MaterialTheme.colorScheme.primary) }
             cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
         } }
+        item { SettingsGroup(if (fa) "پشتیبانی و ارتباط با توسعه‌دهنده" else "SUPPORT & DEVELOPER CONTACT") {
+            Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر با توسعه‌دهنده ارتباط بگیری." else "Contact the developer for questions, suggestions, or issue reports.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:09932883293")))
+            }) {
+                Text(if (fa) "تماس تلفنی: 09932883293" else "Phone: 09932883293", color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:sepehr2sodoury@gmail.com")))
+            }) {
+                Text(if (fa) "ایمیل: sepehr2sodoury@gmail.com" else "Email: sepehr2sodoury@gmail.com", color = MaterialTheme.colorScheme.primary)
+            }
+        } }
         item { SettingsGroup(if (fa) "درباره برنامه" else "ABOUT") {
             Text("PhoneXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -1603,7 +1616,7 @@ PhoneXray اطلاعات شخصی کاربران را برای ایجاد حسا
 در صورت تغییر اساسی در نحوه پردازش داده‌ها، این متن و تاریخ به‌روزرسانی آن اصلاح خواهد شد.
 
 ۱۰. پشتیبانی
-برای پرسش یا گزارش مشکل، از راه ارتباطی توسعه‌دهنده که در صفحه PhoneXray در فروشگاه مایکت درج می‌شود استفاده کنید.
+برای پرسش یا گزارش مشکل می‌توانید با شماره 09932883293 تماس بگیرید یا به sepehr2sodoury@gmail.com ایمیل بزنید.
 """.trimIndent() else """
 PhoneXray Privacy Policy
 Last updated: December 18, 2026
@@ -1638,7 +1651,7 @@ PhoneXray does not request personal information to create an account or serve ad
 If data practices materially change, this policy and its update date will be revised.
 
 10. Support
-For questions or issue reports, use the developer contact shown on the PhoneXray listing in Myket.
+For questions or issue reports, call 09932883293 or email sepehr2sodoury@gmail.com.
 """.trimIndent()
 
     AlertDialog(

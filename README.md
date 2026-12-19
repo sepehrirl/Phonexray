@@ -53,6 +53,13 @@ The debug APK is for testing only; a separately signed release build is required
 
 Android does not expose every chipset, GPU, CPU frequency, battery-health, or thermal-zone detail through stable public APIs on every device. PhoneXray will show these as unavailable, restricted, or unsupported rather than inventing values.
 
-## Privacy
+## Privacy and support
 
-The app does not upload diagnostic data, read private data from other apps, or require an account.
+Core diagnostics and saved reports are processed and stored locally. The optional online AI assistant sends the messages you submit to the PhoneXray Cloudflare Worker for inference. A short hardware summary is sent only when you explicitly enable the device-context sharing option in the AI screen. PhoneXray does not require an account and does not include ads or advertising-ID tracking.
+
+The app uses only the Android internet and network-state permissions. It does not request contacts, SMS, call logs, location, camera, or microphone access.
+
+## Developer support
+
+- Phone: 09932883293
+- Email: sepehr2sodoury@gmail.com
