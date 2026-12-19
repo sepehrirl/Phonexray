@@ -1,6 +1,6 @@
 # Myket Release Compliance Audit
 
-Audit date: 2026-12-18  
+Audit date: 2026-12-19  
 Repository: https://github.com/sepehrirl/Phonexray
 
 This is an engineering readiness checklist based on the official Myket developer knowledge base. It is not a guarantee of acceptance; Myket's review team makes the final decision.
@@ -28,19 +28,19 @@ This is an engineering readiness checklist based on the official Myket developer
 | Package identifier | Set | `com.sepehrirl.phonexray`; do not change after listing creation |
 | Target SDK | Meets published floor | Target SDK 35; Myket's published notice requires at least API 34 for new releases from 1405-08-01 |
 | Minimum Android version | Set | minSdk 26 |
-| Permissions | No app permissions declared | CI checks both the source and merged debug manifest for permissions, verifies backup is disabled and FileProvider is non-exported; repeat for the final release variant |
+| Permissions | INTERNET and ACCESS_NETWORK_STATE declared | Required for connectivity checks and online AI; no broad sensitive permissions observed in the source manifest. Re-audit the merged release manifest |
 | Privacy policy | In-app policy exists | Accessible in Settings; re-check every statement against actual code before release |
-| Offline/local processing | Implemented by current architecture | No account/backend; DataStore and Room local storage; report sharing is user-initiated |
+| Local diagnostics and storage | Implemented for core features | Diagnostics, preferences and report history are local; PDF sharing is user-initiated. The optional AI assistant is online and sends submitted chat messages to the Cloudflare Worker; a minimized device summary is sent only after explicit user opt-in |
 | Diagnostics accuracy | Designed to avoid fabricated values | Unavailable/restricted readings are labelled; limitations are explained in the UI |
 | Main app features | Implemented in source | Device overview, sensors, display, battery, hardware, system, report, history and settings |
 | Persian and English UI | In progress / partial | Navigation and major diagnostic surfaces localized; perform a complete device-level language audit |
 | Accessibility | In progress | Sensor cards expose button semantics; settings choices expose selected radio semantics; search has a screen-reader label |
 | Automated quality checks | In progress | Unit tests, Android Lint, debug APK assembly, source-manifest checks and merged-manifest privacy/provider checks are part of CI; verify the latest workflow run |
 | APK upload format | Required by current publishing guide | Myket's step-by-step guide describes uploading an APK |
-| Release signing | Not configured | Produce a signed release APK using a privately held keystore; release CI must verify the merged release manifest and APK signature; never commit keystore/passwords |
+| Release signing | GitHub signed-release workflow and repository secrets are configured | Verify the exact latest release artifact, package/version metadata and APK signature before uploading; never commit keystore/passwords |
 | Real-device testing | Not yet verified | Test install, launch, every navigation item, refresh, sensor sampling, history, PDF share, settings and back navigation on physical devices |
 | Store screenshots | Not ready | Myket requires at least 3 genuine screenshots taken directly from the app; capture them from the final release build |
-| Store icon asset | Not ready for listing | Prepare a high-resolution square store icon that matches the installed app icon and is original |
+| Store icon asset | Launcher icon exists in source; store asset not confirmed | Verify/export a high-resolution square store icon matching the final APK icon and Myket's current asset specifications |
 | Store metadata | Not ready | Prepare Persian and English title/descriptions, category, developer contact, version notes and pricing |
 | Developer account / review | Not completed | Complete through the official Myket developer panel; final acceptance is decided by Myket |
 
@@ -50,7 +50,7 @@ This is an engineering readiness checklist based on the official Myket developer
 - [ ] Test the app on the target Samsung Galaxy A15 and at least one other Android device/version.
 - [ ] Fix every crash, frozen screen, dead control, misleading message and incomplete loading state.
 - [ ] Verify all Persian and English screens, including dialogs, empty states, errors, PDF text and TalkBack labels.
-- [ ] Reconcile the in-app privacy policy with the final merged manifest and all runtime behavior.
+- [ ] Reconcile the in-app privacy policy and store listing with the final merged manifest and all runtime behavior, including the online Cloudflare AI assistant and optional device-context sharing.
 - [ ] Generate a signed **release APK** with a keystore stored outside GitHub source control.
 - [ ] Verify package ID, versionCode/versionName and release signature.
 - [ ] Capture at least three genuine in-app screenshots from the final build.
@@ -60,3 +60,8 @@ This is an engineering readiness checklist based on the official Myket developer
 ## Accuracy and non-misrepresentation notes
 
 PhoneXray is a diagnostic viewer for information exposed by Android public APIs. It does not physically X-ray a phone, does not claim to inspect private data from other apps, and cannot reliably identify every chipset/GPU or estimate true battery lifespan on every device. Listing copy, screenshots and promotional materials must preserve these limitations and must not imply unsupported capabilities.
+
+
+## Online AI disclosure (added 2026-12-19)
+
+The app is not fully offline. Core diagnostics, preferences, and saved reports are processed/stored locally. The optional AI assistant requires internet access; user-submitted chat messages are sent to the PhoneXray Cloudflare Worker for inference. A minimized device summary is attached only after the user explicitly enables device-context sharing. The Worker does not persist conversations or log prompt contents, but this statement does not make claims about Cloudflare's separate service-level data handling. Keep the public privacy policy and Myket listing aligned with the current Cloudflare terms and implementation.
