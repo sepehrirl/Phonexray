@@ -2,16 +2,17 @@ package com.sepehrirl.phonexray.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -25,25 +26,22 @@ import androidx.compose.material.icons.filled.AddComment
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -82,12 +80,12 @@ fun PhoneXrayAiScreen(
     val fa = isPersian
 
     val statusLabel = when (status) {
-        AiServiceStatus.CHECKING -> if (fa) "در حال بررسی اتصال…" else "Checking connection…"
-        AiServiceStatus.OFFLINE -> if (fa) "اینترنت تأییدشده در دسترس نیست" else "No validated internet connection"
-        AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرور AI پاسخ نمی‌دهد" else "AI server is unreachable"
-        AiServiceStatus.READY -> if (fa) "سرور AI در دسترس است" else "AI server is reachable"
-        AiServiceStatus.SENDING -> if (fa) "در حال دریافت پاسخ…" else "Generating a reply…"
-        AiServiceStatus.ERROR -> if (fa) "درخواست ناموفق بود" else "Request failed"
+        AiServiceStatus.CHECKING -> if (fa) "در حال بررسی" else "Checking"
+        AiServiceStatus.OFFLINE -> if (fa) "بدون اینترنت" else "Offline"
+        AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرور در دسترس نیست" else "Service unavailable"
+        AiServiceStatus.READY -> if (fa) "آماده پاسخ‌گویی" else "Ready"
+        AiServiceStatus.SENDING -> if (fa) "در حال پاسخ…" else "Replying…"
+        AiServiceStatus.ERROR -> if (fa) "خطا در ارسال" else "Request error"
     }
     val statusColor = when (status) {
         AiServiceStatus.READY -> MaterialTheme.colorScheme.primary
@@ -95,103 +93,144 @@ fun PhoneXrayAiScreen(
         else -> MaterialTheme.colorScheme.error
     }
     val prompts = if (fa) listOf(
-        "وضعیت باتری گوشی من را توضیح بده",
-        "چطور دمای گوشی را بررسی کنم؟",
-        "مشخصات پردازنده یعنی چه؟",
-        "برای افزایش عمر باتری چه کنم؟",
-        "نتایج PhoneXray را تحلیل کن"
+        "باتری گوشی زود خالی می‌شود",
+        "چرا گوشی داغ می‌کند؟",
+        "چرا گوشی کند شده؟",
+        "فضای ذخیره‌سازی را بررسی کن",
+        "گزارش PhoneXray را توضیح بده",
+        "چرا حسگر گوشی کار نمی‌کند؟",
+        "مشکل وای‌فای گوشی را حل کنم؟",
+        "چطور عمر باتری را بیشتر کنم؟"
     ) else listOf(
-        "Explain my phone battery status",
-        "How should I check phone temperature?",
-        "What do these CPU specs mean?",
-        "How can I improve battery longevity?",
-        "Help interpret my PhoneXray results"
+        "My phone battery drains quickly",
+        "Why does my phone overheat?",
+        "Why has my phone become slow?",
+        "Check my storage",
+        "Explain my PhoneXray report",
+        "Why is a phone sensor not working?",
+        "How do I fix phone Wi-Fi?",
+        "How can I improve battery life?"
     )
 
     LaunchedEffect(messages.size, status) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem((messages.size - 1) + if (status == AiServiceStatus.SENDING) 1 else 0)
+        if (messages.isNotEmpty()) {
+            val lastIndex = messages.size - 1 + if (status == AiServiceStatus.SENDING) 1 else 0
+            listState.animateScrollToItem(lastIndex)
+        }
     }
 
     Column(
-        modifier = modifier.fillMaxSize().imePadding().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        modifier = modifier.fillMaxSize()
+            .imePadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        // Compact in-screen toolbar. The app-level bars are hidden while this screen is active.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(10.dp).size(25.dp))
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("PhoneXray AI", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(if (fa) "دستیار فنی آنلاین دستگاهت" else "Your online device assistant", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    }
-                    IconButton(onClick = viewModel::refreshStatus) {
-                        Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Check connection")
-                    }
-                    IconButton(onClick = viewModel::clearConversation) {
-                        Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New conversation")
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(
+                    Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(9.dp).size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("PhoneXray AI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     when (status) {
-                        AiServiceStatus.CHECKING, AiServiceStatus.SENDING -> CircularProgressIndicator(Modifier.size(13.dp), strokeWidth = 2.dp)
-                        AiServiceStatus.READY -> Icon(Icons.Default.CheckCircle, contentDescription = null, tint = statusColor, modifier = Modifier.size(15.dp))
-                        AiServiceStatus.OFFLINE -> Icon(Icons.Default.WifiOff, contentDescription = null, tint = statusColor, modifier = Modifier.size(15.dp))
-                        else -> Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = statusColor, modifier = Modifier.size(15.dp))
+                        AiServiceStatus.CHECKING, AiServiceStatus.SENDING ->
+                            CircularProgressIndicator(Modifier.size(10.dp), strokeWidth = 1.5.dp)
+                        AiServiceStatus.READY ->
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
+                        AiServiceStatus.OFFLINE ->
+                            Icon(Icons.Default.WifiOff, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
+                        else ->
+                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
                     }
-                    Text(statusLabel, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
-                    Text(if (fa) "Cloudflare AI" else "Cloudflare AI", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                    Text(statusLabel, color = statusColor, fontSize = 10.sp, maxLines = 1)
                 }
+            }
+            FilterChip(
+                selected = includeDiagnostics,
+                onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
+                label = { Text(if (fa) "تحلیل دستگاه" else "Device data", fontSize = 10.sp) }
+            )
+            IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
+            }
+            IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
             }
         }
 
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (messages.isEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(top = 5.dp)) {
-                        Text(if (fa) "چه کاری از دستم برمیاد؟" else "What can I help with?", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp, bottom = 3.dp)) {
                         Text(
-                            if (fa) "درباره سخت‌افزار، باتری، حسگرها و عیب‌یابی اندروید سؤال بپرس."
-                            else "Ask about hardware, battery, sensors, and Android troubleshooting.",
+                            if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (fa) "فقط درباره گوشی، اندروید و گزارش‌های PhoneXray کمک می‌کنم."
+                            else "I help with phones, Android, and PhoneXray reports.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
-                items(prompts) { prompt ->
-                    Surface(
-                        onClick = { draft = prompt },
-                        shape = RoundedCornerShape(15.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(Modifier.padding(horizontal = 13.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(prompt, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                item {
+                    Text(
+                        if (fa) "سؤال‌های پیشنهادی" else "Suggested questions",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 5.dp)
+                    )
+                }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+                        items(prompts) { prompt ->
+                            Surface(
+                                onClick = { draft = prompt },
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Text(
+                                    prompt,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
             } else {
                 items(messages, key = { it.id }) { message ->
-                    AiMessageBubble(message, fa, onCopy = { clipboard.setText(AnnotatedString(message.content)) })
+                    AiMessageBubble(
+                        message = message,
+                        isPersian = fa,
+                        onCopy = { clipboard.setText(AnnotatedString(message.content)) }
+                    )
                 }
                 if (status == AiServiceStatus.SENDING) {
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Text(if (fa) "در حال فکر کردن…" else "Thinking…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(13.dp), strokeWidth = 1.8.dp)
+                            Text(if (fa) "در حال آماده‌کردن پاسخ…" else "Preparing reply…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         }
                     }
                 }
@@ -199,106 +238,108 @@ fun PhoneXrayAiScreen(
         }
 
         if (error != null) {
-            ElevatedCard(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = RoundedCornerShape(13.dp)
             ) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(aiErrorMessage(error.orEmpty(), fa), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 11.sp)
-                    if (messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        aiErrorMessage(error.orEmpty(), fa),
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontSize = 11.sp
+                    )
+                    if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
                         TextButton(onClick = { viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null) }) {
-                            Text(if (fa) "ارسال دوباره پیام" else "Retry message")
+                            Text(if (fa) "تلاش دوباره" else "Retry")
                         }
                     }
                 }
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(if (fa) "افزودن خلاصه سخت‌افزار" else "Attach hardware summary", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Text(if (fa) "اختیاری؛ فقط هنگام ارسال پیام" else "Optional; sent only with your message", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
-            }
-            Switch(checked = includeDiagnostics, onCheckedChange = viewModel::setIncludeDiagnostics)
-        }
-
         androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                FilledIconButton(
                     onClick = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)
-                            draft = ""
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) draft = ""
                         }
                     },
                     enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
-                    modifier = Modifier.padding(bottom = 5.dp).size(52.dp),
-                    shape = RoundedCornerShape(17.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                    modifier = Modifier.size(50.dp),
+                    shape = RoundedCornerShape(17.dp)
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = if (fa) "ارسال پیام" else "Send message")
+                    Icon(Icons.Default.Send, contentDescription = if (fa) "ارسال پیام" else "Send")
                 }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { if (it.length <= 4_000) draft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (fa) "پیامت رو بنویس…" else "Message PhoneXray AI…", fontSize = 12.sp) },
+                    placeholder = { Text(if (fa) "درباره گوشی یا اندروید بپرس…" else "Ask about your phone or Android…", fontSize = 12.sp) },
                     shape = RoundedCornerShape(18.dp),
                     maxLines = 4,
                     textStyle = androidx.compose.ui.text.TextStyle(
-                        textAlign = if (fa) TextAlign.Right else TextAlign.Left
+                        textAlign = if (fa) TextAlign.Right else TextAlign.Left,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)
-                            draft = ""
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) draft = ""
                         }
                     })
                 )
             }
         }
-        Text(
-            if (fa) "پاسخ‌ها با هوش مصنوعی آنلاین تولید می‌شوند؛ اطلاعات حساس را ارسال نکن."
-            else "Replies are generated online. Do not send sensitive information.",
-            color = MaterialTheme.colorScheme.outline,
-            fontSize = 9.sp,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
     }
 }
 
 @Composable
 private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: () -> Unit) {
     val user = message.role == "user"
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.End else Arrangement.Start) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (user) Arrangement.End else Arrangement.Start
+    ) {
         Surface(
-            color = if (user) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(19.dp),
-            modifier = Modifier.fillMaxWidth(0.94f)
+            color = if (user) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(if (user) 18.dp else 18.dp),
+            modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 560.dp)
         ) {
-            Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(
+                modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (user) (if (isPersian) "شما" else "You") else "PhoneXray AI",
                         modifier = Modifier.weight(1f),
                         color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
-                        fontSize = 10.sp,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (!user) {
-                        IconButton(onClick = onCopy, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = if (isPersian) "کپی پاسخ" else "Copy reply", modifier = Modifier.size(16.dp))
+                        IconButton(onClick = onCopy, modifier = Modifier.size(27.dp)) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = if (isPersian) "کپی پاسخ" else "Copy reply", modifier = Modifier.size(14.dp))
                         }
                     }
                 }
                 Text(
                     message.content,
-                    color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
-                    lineHeight = 21.sp
+                    lineHeight = 18.sp
                 )
             }
         }
@@ -306,6 +347,7 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
 }
 
 private fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
+    "out_of_scope" -> if (fa) "من فقط درباره PhoneXray، گوشی‌ها و اندروید کمک می‌کنم. یک سؤال مرتبط بپرس." else "I can only help with PhoneXray, phones, and Android. Ask a related question."
     "rate_limited" -> if (fa) "درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره امتحان کن." else "Too many requests. Try again shortly."
     "message_too_long" -> if (fa) "پیامت بیش از حد طولانی است." else "Your message is too long."
     "empty_message" -> if (fa) "اول یک پیام بنویس." else "Write a message first."
