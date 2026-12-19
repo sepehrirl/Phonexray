@@ -10,6 +10,7 @@ import com.sepehrirl.phonexray.ui.AppPreferencesViewModel
 import com.sepehrirl.phonexray.ui.DiagnosticsViewModel
 import com.sepehrirl.phonexray.ui.PhoneXrayApp
 import com.sepehrirl.phonexray.ui.ReportHistoryViewModel
+import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ui.theme.PhoneXrayTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,7 +22,8 @@ class MainActivity : ComponentActivity() {
             PhoneXrayTheme(themeMode = preferences.themeMode) {
                 val diagnosticsViewModel: DiagnosticsViewModel = viewModel()
                 val reportHistoryViewModel: ReportHistoryViewModel = viewModel()
-                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel)
+                val aiViewModel: PhoneXrayAiViewModel = viewModel()
+                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel, aiViewModel)
             }
         }
     }
