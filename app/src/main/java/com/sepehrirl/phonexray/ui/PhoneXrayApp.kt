@@ -1520,6 +1520,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     val context = LocalContext.current
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
+    var showQuickGuide by remember { mutableStateOf(false) }
     val fa = preferences.language == AppLanguage.PERSIAN
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -1538,10 +1539,18 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) }
             SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
         } }
-        item { SettingsGroup(if (fa) "حریم خصوصی و داده‌ها" else "PRIVACY & DATA") {
-            Text(if (fa) "اطلاعات تشخیصی و گزارش‌ها به‌صورت محلی نگهداری می‌شوند. دستیار هوشمند آنلاین است و فقط پیام‌هایی را که ارسال می‌کنید، به Cloudflare می‌فرستد؛ خلاصه سخت‌افزار فقط با فعال‌کردن گزینه اشتراک‌گذاری ارسال می‌شود." else "Diagnostic readings and reports are stored locally. The online AI assistant sends only messages you submit to Cloudflare; a hardware summary is sent only when you enable its sharing option.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        item { SettingsGroup(if (fa) "راهنما، حریم خصوصی و پشتیبانی" else "GUIDE, PRIVACY & SUPPORT") {
+            Text(
+                if (fa) "راهنمای امکانات برنامه، توضیح نحوه پردازش اطلاعات و راه‌های ارتباط با توسعه‌دهنده را از همین بخش پیدا می‌کنی."
+                else "Find the app guide, data-handling details, and developer contact options together in one place.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp
+            )
+            TextButton(onClick = { showQuickGuide = true }) {
+                Text(if (fa) "راهنمای استفاده از برنامه" else "How to use PhoneXray", color = MaterialTheme.colorScheme.primary)
+            }
             TextButton(onClick = { showPrivacyPolicy = true }) {
-                Text(if (fa) "مطالعه سیاست کامل حریم خصوصی" else "Read full privacy policy", color = MaterialTheme.colorScheme.primary)
+                Text(if (fa) "سیاست کامل حریم خصوصی" else "Full privacy policy", color = MaterialTheme.colorScheme.primary)
             }
             TextButton(onClick = {
                 val deleted = context.cacheDir.resolve("reports").deleteRecursively()
@@ -1551,10 +1560,9 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                     if (fa) "فایل موقتی برای حذف وجود نداشت." else "No temporary report files were found."
                 }
             }) { Text(if (fa) "پاک‌کردن فایل‌های موقت گزارش" else "Clear temporary report files", color = MaterialTheme.colorScheme.primary) }
-            cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
-        } }
-        item { SettingsGroup(if (fa) "پشتیبانی و ارتباط با توسعه‌دهنده" else "SUPPORT & DEVELOPER CONTACT") {
-            Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر با توسعه‌دهنده ارتباط بگیری." else "Contact the developer for questions, suggestions, or issue reports.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) }
+            Text(if (fa) "ارتباط با توسعه‌دهنده" else "Contact the developer", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر استفاده کنی." else "For questions, suggestions, or issue reports, use either contact option below.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             TextButton(onClick = {
                 context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:09932883293")))
             }) {
@@ -1571,12 +1579,50 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         } }
     }
+    if (showQuickGuide) {
+        QuickGuideDialog(isPersian = fa, onDismiss = { showQuickGuide = false })
+    }
     if (showPrivacyPolicy) {
         PrivacyPolicyDialog(
             isPersian = fa,
             onDismiss = { showPrivacyPolicy = false }
         )
     }
+}
+
+@Composable
+private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
+    val guide = if (isPersian) """
+راهنمای سریع PhoneXray
+
+۱. صفحه خانه: نمای کلی دستگاه و وضعیت‌های اصلی را ببین.
+۲. ابزارها: گزارش تشخیصی، حسگرها، اطلاعات سیستم و آزمایش‌های سخت‌افزاری را باز کن.
+۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
+۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
+۵. اشتراک‌گذاری اطلاعات دستگاه در صفحه AI اختیاری است و به‌صورت پیش‌فرض خاموش می‌ماند.
+""" .trimIndent() else """
+PhoneXray quick guide
+
+1. Home: review the device overview and key status information.
+2. Tools: open diagnostic reports, sensors, system information, and hardware tests.
+3. Reports: save a report, view it in history, or export a PDF when needed.
+4. AI assistant: connect to the internet to ask about your phone and Android. Submitted messages are sent to the PhoneXray Cloudflare Worker for a reply.
+5. Sharing device context in the AI screen is optional and off by default.
+""" .trimIndent()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isPersian) "راهنمای استفاده" else "Quick guide", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text(guide, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 22.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (isPersian) "متوجه شدم" else "Got it", color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    )
 }
 
 @Composable
