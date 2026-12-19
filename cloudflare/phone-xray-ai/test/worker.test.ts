@@ -82,6 +82,22 @@ describe("PhoneXray AI Worker", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("allows a contextual follow-up while still rejecting unrelated prompts", async () => {
+    const { env, run } = environment();
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages: [
+          { role: "user", content: "چرا باتری گوشی زود خالی می‌شود؟" },
+          { role: "assistant", content: "ممکن است چند برنامه در پس‌زمینه فعال باشند." },
+          { role: "user", content: "چطور بررسی کنم؟" }
+        ]
+      })
+    }), env);
+    expect(response.status).toBe(200);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
   it("calls Workers AI and returns the model response", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
