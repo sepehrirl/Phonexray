@@ -1,0 +1,10 @@
+name = "phone-xray-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[vars]
+MODEL_NAME = "@cf/zai-org/glm-4.7-flash"
