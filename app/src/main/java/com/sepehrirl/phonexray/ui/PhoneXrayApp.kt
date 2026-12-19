@@ -172,7 +172,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         when (selectedTab) {
-            0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), Modifier.padding(padding)) else Dashboard(snapshot!!, fa, { selectedTab = 10 }, aiStatus, Modifier.padding(padding))
+            0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), Modifier.padding(padding)) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, Modifier.padding(padding))
             1 -> SensorLab(sensors, fa, Modifier.padding(padding))
             2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Reading display specifications…", fa), Modifier.padding(padding))
             3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", Modifier.padding(padding))
@@ -410,6 +410,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
             Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
             Triple("آزمایش‌های پیشرفته", "CPU، GPU، باتری، دوربین، حافظه و شبکه", 9),
+            Triple("دستیار هوشمند PhoneXray", "گفت‌وگو و تحلیل هوشمند دستگاه", 10),
             Triple("تنظیمات", "زبان، پوسته و حریم خصوصی", 8)
         )
     } else {
@@ -418,6 +419,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("System Intelligence", "Android build and kernel information", 6),
             Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
             Triple("Advanced Diagnostics", "CPU, GPU, battery, cameras, storage and network", 9),
+            Triple("PhoneXray AI", "Chat and intelligent device analysis", 10),
             Triple("Settings", "Language, appearance and privacy", 8)
         )
     }
@@ -438,6 +440,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                 6 -> Icons.Default.Memory
                 7 -> Icons.Default.Tv
                 9 -> Icons.Default.BatteryChargingFull
+                10 -> Icons.Default.AutoAwesome
                 else -> Icons.Default.Settings
             }
             Row(
