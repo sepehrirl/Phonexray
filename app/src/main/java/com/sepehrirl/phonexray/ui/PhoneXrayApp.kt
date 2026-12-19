@@ -878,7 +878,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
                                 AiServiceStatus.CHECKING -> if (fa) "در حال بررسی اتصال…" else "Checking connection…"
                                 AiServiceStatus.OFFLINE -> if (fa) "اینترنت قطع است" else "Internet unavailable"
                                 AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرویس فعلاً در دسترس نیست" else "Service unavailable"
-                                AiServiceStatus.READY -> if (fa) "آماده گفت‌وگو" else "Ready to chat"
+                                AiServiceStatus.READY -> if (fa) "سرویس متصل است" else "Service reachable"
                                 AiServiceStatus.SENDING -> if (fa) "در حال پاسخ‌گویی…" else "Generating…"
                                 AiServiceStatus.ERROR -> if (fa) "خطای موقت" else "Temporary error"
                             },
