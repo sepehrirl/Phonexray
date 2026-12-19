@@ -30,6 +30,7 @@ class PhoneXrayAiScopeGuardTest {
     @Test
     fun rejectsUnrelatedQuestionsBeforeNetworkSubmission() {
         assertFalse(PhoneXrayAiScopeGuard.isAllowed("قیمت دلار امروز چنده؟"))
+        assertFalse(PhoneXrayAiScopeGuard.isAllowed("سلام، قیمت دلار امروز چنده؟"))
         assertFalse(PhoneXrayAiScopeGuard.isAllowed("یه داستان ترسناک تعریف کن"))
         assertFalse(PhoneXrayAiScopeGuard.isAllowed("برای امتحان ریاضی کمکم کن"))
     }
