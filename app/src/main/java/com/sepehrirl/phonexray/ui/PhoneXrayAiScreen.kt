@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -74,9 +73,9 @@ fun PhoneXrayAiScreen(
     modifier: Modifier = Modifier
 ) {
     val status by viewModel.status.collectAsStateWithLifecycle()
-    val messages by viewModel.messages.collectAsState()
-    val error by viewModel.error.collectAsState()
-    val includeDiagnostics by viewModel.includeDiagnostics.collectAsState()
+    val messages by viewModel.messages.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    val includeDiagnostics by viewModel.includeDiagnostics.collectAsStateWithLifecycle()
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
