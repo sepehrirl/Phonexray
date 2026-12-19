@@ -40,7 +40,7 @@ describe("PhoneXray AI Worker", () => {
   it("rejects oversized payloads", async () => {
     const { env } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
-      method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(17_000) }] })
+      method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(70_000) }] })
     }), env);
     expect(response.status).toBe(413);
   });
