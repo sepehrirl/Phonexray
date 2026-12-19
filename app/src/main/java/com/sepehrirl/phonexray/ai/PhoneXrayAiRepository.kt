@@ -74,6 +74,9 @@ class PhoneXrayAiRepository(context: Context) {
         require(diagnosticsContext == null || diagnosticsContext.length <= 3_000) {
             "diagnostics_context_too_large"
         }
+        if (!PhoneXrayAiScopeGuard.isAllowed(messages.last().content, messages.dropLast(1))) {
+            throw AiServiceException("out_of_scope")
+        }
 
         if (!hasValidatedInternet()) throw AiServiceException("offline")
 
