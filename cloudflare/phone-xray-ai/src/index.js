@@ -136,7 +136,13 @@ export default {
 
     try {
       const model = env.MODEL_NAME || "@cf/zai-org/glm-4.7-flash";
-      const result = await env.AI.run(model, { messages, max_tokens: MAX_OUTPUT_TOKENS });
+      const result = await env.AI.run(model, {
+        messages,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        // GLM-4.7 Flash can spend the entire output budget on reasoning and return null content.
+        // Disable reasoning so the token budget is reserved for the user-visible answer.
+        chat_template_kwargs: { enable_thinking: false }
+      });
       const choiceContent = result?.choices?.[0]?.message?.content;
       const reply = typeof result?.response === "string" ? result.response.trim() : typeof choiceContent === "string" ? choiceContent.trim() : "";
       if (!reply) return error("empty_model_response", "The AI service returned an empty response.", 502);
