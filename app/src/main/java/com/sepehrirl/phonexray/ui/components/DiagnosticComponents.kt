@@ -30,30 +30,29 @@ fun DiagnosticScreenHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(22.dp)
-            )
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(PhoneXrayTokens.HeroCornerRadius))
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = eyebrow,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
+            letterSpacing = 1.1.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
             text = title,
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.semantics { heading() }
         )
         Text(
             text = description,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
+            lineHeight = 18.sp
         )
     }
 }
@@ -68,52 +67,24 @@ fun DiagnosticValueCard(
     note: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val statusColor = if (isAvailable) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.tertiary
-    }
-
+    val statusColor = if (isAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
     Column(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .background(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(PhoneXrayTokens.CardCornerRadius)
-            )
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(PhoneXrayTokens.CardCornerRadius))
             .padding(PhoneXrayTokens.CardPadding),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = title,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelLarge
-        )
-        Text(
-            text = value,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = statusLabel,
-            color = statusColor,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = source,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
-        )
+        Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+        Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(statusLabel, color = statusColor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text(source, color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.labelSmall)
+        }
         if (!note.isNullOrBlank()) {
             Spacer(Modifier.height(2.dp))
-            Text(
-                text = note,
-                color = MaterialTheme.colorScheme.tertiary,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text(note, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
