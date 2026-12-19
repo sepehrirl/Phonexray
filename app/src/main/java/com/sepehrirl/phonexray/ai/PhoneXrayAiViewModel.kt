@@ -24,6 +24,16 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     private val _includeDiagnostics = MutableStateFlow(false)
     val includeDiagnostics: StateFlow<Boolean> = _includeDiagnostics.asStateFlow()
 
+    private val introPreferences = application.getSharedPreferences("phone_xray_ai", Application.MODE_PRIVATE)
+    private val _hasSeenIntro = MutableStateFlow(introPreferences.getBoolean("intro_seen", false))
+    val hasSeenIntro: StateFlow<Boolean> = _hasSeenIntro.asStateFlow()
+
+    fun markIntroSeen() {
+        if (_hasSeenIntro.value) return
+        _hasSeenIntro.value = true
+        introPreferences.edit().putBoolean("intro_seen", true).apply()
+    }
+
     init {
         refreshStatus()
     }
