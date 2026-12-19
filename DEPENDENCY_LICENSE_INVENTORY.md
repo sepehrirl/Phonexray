@@ -4,6 +4,8 @@ Last reviewed: 2026-12-19
 
 This is a source-declared dependency inventory based on `app/build.gradle.kts` and the Cloudflare Worker package manifest. It is **not yet a complete transitive license report**. Versions inherited from BOMs or Gradle plugin management, and all transitive artifacts, must be resolved from the actual release dependency graph before making a complete redistribution statement.
 
+An automated audit workflow now resolves the Android `releaseRuntimeClasspath`, scans Gradle build-script/plugin dependencies, creates JSON/HTML license reports, resolves the Worker npm graph, and runs a license metadata scan. See `.github/workflows/dependency-license-audit.yml`. The report remains preliminary until the latest workflow completes, generated outputs are reviewed for unknown/custom licenses, and the npm lockfile is checked in for reproducibility.
+
 ## Android application — direct dependencies
 
 | Dependency | Declared version | Scope | Expected upstream license | Verification status |
