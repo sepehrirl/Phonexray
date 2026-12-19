@@ -36,4 +36,4 @@ The Worker uses a Workers AI binding named `AI`. Ensure Workers AI is enabled fo
 npx wrangler deploy
 ```
 
-The resulting workers.dev URL is the Android app's API base URL. Never place Cloudflare API tokens or account credentials in the Android app. Configure production rate limiting at the Cloudflare edge before public release; the Worker also enforces request-size, message-count, and message-length bounds.
+The deployed Worker URL is `https://phone-xray-ai.sepehr2sodoury.workers.dev`; it is the Android app's API base URL. Never place Cloudflare API tokens or account credentials in the Android app. The Worker has a best-effort per-isolate in-memory throttle plus request-size, message-count, and message-length bounds. This throttle is not a substitute for Cloudflare edge-level rate limiting; configure an edge rule before public release.
