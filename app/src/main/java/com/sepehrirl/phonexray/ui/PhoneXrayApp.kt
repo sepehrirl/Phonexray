@@ -785,7 +785,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
                     Text(if (fa) "نمای کلی سخت‌افزار" else "HARDWARE OVERVIEW", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text(if (fa) "شاخص‌های زنده" else "Live metrics", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(if (fa) "\${cards.size} شاخص" else "\${cards.size} metrics", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text(if (fa) "${cards.size} شاخص" else "${cards.size} metrics", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
         }
         items(cards.chunked(2)) { pair ->
