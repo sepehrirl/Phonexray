@@ -80,5 +80,8 @@ describe("PhoneXray AI Worker", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ reply: "سلام! چطور می‌تونم کمک کنم؟", model: "test-model" });
     expect(run).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledWith("test-model", expect.objectContaining({
+      chat_template_kwargs: { enable_thinking: false }
+    }));
   });
 });
