@@ -110,7 +110,7 @@ fun PhoneXrayAiScreen(
     )
 
     LaunchedEffect(messages.size, status) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
+        if (messages.isNotEmpty()) listState.animateScrollToItem((messages.size - 1) + if (status == AiServiceStatus.SENDING) 1 else 0)
     }
 
     Column(
@@ -315,6 +315,7 @@ private fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "ai_unavailable" -> if (fa) "مدل هوش مصنوعی موقتاً پاسخ‌گو نیست. کمی بعد تلاش کن." else "The AI model is temporarily unavailable. Try again shortly."
     "empty_model_response" -> if (fa) "مدل پاسخ خالی برگرداند. دوباره امتحان کن." else "The model returned an empty reply. Try again."
     "network_error" -> if (fa) "ارتباط با سرور قطع شد. اینترنت را بررسی و دوباره ارسال کن." else "Connection to the server failed. Check your network and retry."
+    "timeout" -> if (fa) "پاسخ‌گویی سرور بیش از حد طول کشید. دوباره تلاش کن." else "The server took too long to reply. Please retry."
     "invalid_response" -> if (fa) "پاسخ سرور قابل‌خواندن نبود. لطفاً دوباره تلاش کن." else "The server response could not be read. Please retry."
     "request_too_large", "invalid_request" -> if (fa) "درخواست معتبر نیست یا بیش از حد بزرگ است." else "The request is invalid or too large."
     else -> if (fa) "ارسال پیام ناموفق بود ($code). اتصال را بررسی و دوباره امتحان کن." else "Message failed ($code). Check the connection and retry."
