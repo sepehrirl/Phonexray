@@ -29,11 +29,11 @@ This is an engineering readiness checklist based on the official Myket developer
 | Target SDK | Meets published floor | Target SDK 35; Myket's published notice requires at least API 34 for new releases from 1405-08-01 |
 | Minimum Android version | Set | minSdk 26 |
 | Permissions | INTERNET and ACCESS_NETWORK_STATE declared | Required for connectivity checks and online AI; no broad sensitive permissions observed in the source manifest. Re-audit the merged release manifest |
-| Privacy policy | In-app policy exists | Accessible in Settings; re-check every statement against actual code before release |
+| Privacy policy and AI notice | Updated in source | Bilingual policy includes transient IP rate-limit processing; AI screen discloses Cloudflare message transmission and clearly labels optional device-summary sharing. Physical review still required |
 | Local diagnostics and storage | Implemented for core features | Diagnostics, preferences and report history are local; PDF sharing is user-initiated. The optional AI assistant is online and sends submitted chat messages to the Cloudflare Worker; a minimized device summary is sent only after explicit user opt-in |
 | Diagnostics accuracy | Designed to avoid fabricated values | Unavailable/restricted readings are labelled; limitations are explained in the UI |
 | Main app features | Implemented in source | Device overview, sensors, display, battery, hardware, system, report, history and settings |
-| Persian and English UI | Source audit completed; device verification pending | Audited navigation, diagnostics, reports, settings, sensor labels, dynamic status/error strings and AI states. Known AI fallback errors now use localized generic messages instead of exposing backend codes. Verify the full flow on-device in both languages |
+| Persian and English UI | Source audit and typography pass updated; device verification pending | Main-screen and AI-screen explicit small text styles were raised; shared diagnostic headers were enlarged; AI toolbar icon buttons use 48dp. Verify all screens, clipping, system font scaling, PDF and TalkBack on physical devices |
 | Accessibility | Source-level review completed; TalkBack verification pending | Diagnostic headings and cards expose semantics; selectable controls and sensor cards expose roles/state; verify reading order, labels, focus and touch targets with TalkBack on physical devices |
 | Automated quality checks | In progress | Unit tests, Android Lint, debug APK assembly, source-manifest checks and merged-manifest privacy/provider checks are part of CI; verify the latest workflow run |
 | APK upload format | Required by current publishing guide | Myket's step-by-step guide describes uploading an APK |
@@ -50,7 +50,8 @@ This is an engineering readiness checklist based on the official Myket developer
 - [ ] Test the app on the target Samsung Galaxy A15 and at least one other Android device/version.
 - [ ] Fix every crash, frozen screen, dead control, misleading message and incomplete loading state.
 - [ ] Verify all Persian and English screens, including dialogs, empty states, errors, PDF text and TalkBack labels.
-- [ ] Reconcile the in-app privacy policy and store listing with the final merged manifest and all runtime behavior, including the online Cloudflare AI assistant and optional device-context sharing.
+- [x] Align the in-app policy, AI-screen notice, README and store listing with online AI, optional device-context sharing and transient IP rate limiting.
+- [ ] Verify wording against the final deployed Worker and Cloudflare's current terms.
 - [ ] Generate a signed **release APK** with a keystore stored outside GitHub source control.
 - [ ] Verify package ID, versionCode/versionName and release signature.
 - [ ] Capture at least three genuine in-app screenshots from the final build.
@@ -64,4 +65,4 @@ PhoneXray is a diagnostic viewer for information exposed by Android public APIs.
 
 ## Online AI disclosure (added 2026-12-19)
 
-The app is not fully offline. Core diagnostics, preferences, and saved reports are processed/stored locally. The optional AI assistant requires internet access; user-submitted chat messages are sent to the PhoneXray Cloudflare Worker for inference. A minimized device summary is attached only after the user explicitly enables device-context sharing. The Worker does not persist conversations or log prompt contents, but this statement does not make claims about Cloudflare's separate service-level data handling. Keep the public privacy policy and Myket listing aligned with the current Cloudflare terms and implementation.
+The app is not fully offline. Core diagnostics, preferences, and saved reports are processed/stored locally. The optional AI assistant requires internet access; user-submitted chat messages are sent to the PhoneXray Cloudflare Worker for inference. The AI screen now explains this before chat use. A minimized device summary is attached only after the user explicitly enables the clearly named, off-by-default device-summary option. The Worker temporarily uses request IP metadata as an in-memory rate-limit key; the app database does not store it. The Worker does not store conversations in the app database or log prompt contents in application logs, but this statement does not make claims about Cloudflare's separate service-level data handling. Keep the public privacy policy, AI notice, README and Myket listing aligned with the deployed implementation.
