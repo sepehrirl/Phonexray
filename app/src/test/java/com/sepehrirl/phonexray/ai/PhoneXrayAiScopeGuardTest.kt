@@ -1,0 +1,29 @@
+package com.sepehrirl.phonexray.ai
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PhoneXrayAiScopeGuardTest {
+    @Test
+    fun allowsPhoneAndAndroidSupportQuestions() {
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("چرا باتری گوشی من زود خالی می‌شود؟"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("چطور دمای CPU را بررسی کنم؟"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("Android keeps restarting after an update"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("نتایج گزارش PhoneXray را ساده توضیح بده"))
+    }
+
+    @Test
+    fun allowsGreetingAndAssistantIntroduction() {
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("سلام"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("خودت رو معرفی کن"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("Who are you?"))
+    }
+
+    @Test
+    fun rejectsUnrelatedQuestionsBeforeNetworkSubmission() {
+        assertFalse(PhoneXrayAiScopeGuard.isAllowed("قیمت دلار امروز چنده؟"))
+        assertFalse(PhoneXrayAiScopeGuard.isAllowed("یه داستان ترسناک تعریف کن"))
+        assertFalse(PhoneXrayAiScopeGuard.isAllowed("برای امتحان ریاضی کمکم کن"))
+    }
+}
