@@ -1,6 +1,7 @@
 package com.sepehrirl.phonexray.ui
 
 import com.sepehrirl.phonexray.ai.AiServiceStatus
+import androidx.activity.compose.BackHandler
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
@@ -30,6 +31,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Description
@@ -138,10 +140,19 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val fa = preferences.language == AppLanguage.PERSIAN
+    val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
+    BackHandler(enabled = selectedTab != 0) { selectedTab = backTarget }
     Scaffold(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, titleContentColor = MaterialTheme.colorScheme.onSurface),
+                navigationIcon = {
+                    if (selectedTab != 0) {
+                        IconButton(onClick = { selectedTab = backTarget }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = if (fa) "بازگشت" else "Back")
+                        }
+                    }
+                },
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                         Column(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(13.dp)).padding(9.dp)) {
@@ -166,7 +177,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Memory, contentDescription = null) }, label = { Text(if (fa) "حسگرها" else "Sensors", fontSize = 10.sp) })
                 NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Tv, contentDescription = null) }, label = { Text(if (fa) "نمایشگر" else "Display", fontSize = 10.sp) })
                 NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) }, label = { Text(if (fa) "باتری" else "Battery", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab >= 4, onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 10, onClick = { aiViewModel.refreshStatus(); selectedTab = 10 }, icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) }, label = { Text(if (fa) "هوش مصنوعی" else "AI", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 4 || selectedTab in setOf(5, 6, 7, 9), onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 10.sp) })
             }
         },
         containerColor = MaterialTheme.colorScheme.background
