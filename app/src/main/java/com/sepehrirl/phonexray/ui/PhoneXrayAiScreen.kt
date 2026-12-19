@@ -361,7 +361,7 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
     }
 }
 
-private fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
+internal fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "out_of_scope" -> if (fa) "من فقط درباره PhoneXray، گوشی‌ها و اندروید کمک می‌کنم. یک سؤال مرتبط بپرس." else "I can only help with PhoneXray, phones, and Android. Ask a related question."
     "rate_limited" -> if (fa) "درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره امتحان کن." else "Too many requests. Try again shortly."
     "message_too_long" -> if (fa) "پیامت بیش از حد طولانی است." else "Your message is too long."
@@ -374,5 +374,5 @@ private fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "timeout" -> if (fa) "پاسخ‌گویی سرور بیش از حد طول کشید. دوباره تلاش کن." else "The server took too long to reply. Please retry."
     "invalid_response" -> if (fa) "پاسخ سرور قابل‌خواندن نبود. لطفاً دوباره تلاش کن." else "The server response could not be read. Please retry."
     "request_too_large", "invalid_request" -> if (fa) "درخواست معتبر نیست یا بیش از حد بزرگ است." else "The request is invalid or too large."
-    else -> if (fa) "ارسال پیام ناموفق بود ($code). اتصال را بررسی و دوباره امتحان کن." else "Message failed ($code). Check the connection and retry."
+    else -> if (fa) "ارسال پیام انجام نشد. کمی بعد دوباره تلاش کن." else "Message could not be sent. Please try again later."
 }
