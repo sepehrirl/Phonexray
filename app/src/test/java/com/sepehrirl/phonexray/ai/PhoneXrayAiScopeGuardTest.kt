@@ -11,6 +11,8 @@ class PhoneXrayAiScopeGuardTest {
         assertTrue(PhoneXrayAiScopeGuard.isAllowed("چطور دمای CPU را بررسی کنم؟"))
         assertTrue(PhoneXrayAiScopeGuard.isAllowed("Android keeps restarting after an update"))
         assertTrue(PhoneXrayAiScopeGuard.isAllowed("نتایج گزارش PhoneXray را ساده توضیح بده"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("گوشیم چرا اینقدر داغ می‌کنه؟"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("باتریم زود خالی می‌شه"))
     }
 
     @Test
