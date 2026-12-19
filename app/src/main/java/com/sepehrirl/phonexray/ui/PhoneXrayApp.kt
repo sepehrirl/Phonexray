@@ -412,37 +412,45 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("Settings", "Language, appearance and privacy", 8)
         )
     }
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp))
-                    .padding(18.dp)
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Text(tr("MORE TOOLS", isPersian), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Explore PhoneXray", isPersian), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(if (isPersian) "مرکز ابزارها" else "TOOL CENTER", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(if (isPersian) "امکانات بیشتر PhoneXray" else "Explore PhoneXray", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (isPersian) "گزارش‌ها، اطلاعات عمیق سیستم و تنظیمات برنامه در یکجا." else "Reports, deep system insights and app preferences in one place.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         items(tools, key = { it.third }) { tool ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onSelect(tool.third) },
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            val icon = when (tool.third) {
+                5 -> Icons.Default.Description
+                6 -> Icons.Default.Memory
+                7 -> Icons.Default.Tv
+                9 -> Icons.Default.BatteryChargingFull
+                else -> Icons.Default.Settings
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
+                    .clickable(role = Role.Button) { onSelect(tool.third) }
+                    .padding(horizontal = 15.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(13.dp)
             ) {
-                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(tool.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(tool.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tool.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(tool.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+                Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             }
         }
     }
 }
-
 
 @Composable
 private fun AdvancedDiagnosticsScreen(
