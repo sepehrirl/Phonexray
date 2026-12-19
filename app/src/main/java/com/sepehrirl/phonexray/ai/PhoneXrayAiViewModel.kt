@@ -70,5 +70,28 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun retryLast(diagnosticsContext: String? = null) {
+        val history = _messages.value
+        if (history.isEmpty() || history.last().role != "user" || _status.value == AiServiceStatus.SENDING) return
+        _error.value = null
+        _status.value = AiServiceStatus.SENDING
+        viewModelScope.launch {
+            try {
+                val result = repository.sendMessage(history.takeLast(PhoneXrayAiRepository.MAX_HISTORY), diagnosticsContext)
+                _messages.value = _messages.value + AiChatMessage("assistant", result.reply)
+                _status.value = AiServiceStatus.READY
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                _error.value = when ((failure as? AiServiceException)?.errorCode) {
+                    "rate_limited" -> "rate_limited"
+                    "request_too_large", "invalid_request" -> "invalid_request"
+                    else -> "request_failed"
+                }
+                _status.value = AiServiceStatus.ERROR
+            }
+        }
+    }
+
     fun clearError() { _error.value = null }
 }
