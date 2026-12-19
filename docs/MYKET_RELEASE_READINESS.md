@@ -40,7 +40,8 @@ This checklist is based on Myket's official developer knowledge base. It is a pr
 - [x] PDF export is user-initiated through Android's share sheet.
 - [x] Readings that Android does not expose are marked unavailable/restricted/unsupported rather than fabricated.
 - [x] Hardware and battery UI contains caveats to avoid claiming access to data Android does not expose.
-- [x] An in-app bilingual privacy policy is available from Settings.
+- [x] An in-app bilingual privacy policy is available from Settings; the AI screen also presents a persistent notice that chat messages go to the Cloudflare Worker and that request IP metadata is used transiently for rate limiting.
+- [x] Device-summary sharing is clearly labelled, optional, and off by default; normal chat does not require enabling it.
 - [x] Launcher app name is localized: PhoneXray (English) / فون‌اکس‌ری (Persian).
 
 ### Must be completed before submission
@@ -53,7 +54,8 @@ This checklist is based on Myket's official developer knowledge base. It is a pr
 - [ ] Add the final developer support email to the Myket listing. Myket's publishing guide marks the email contact as required.
 - [ ] Complete the final Persian description, English description, version notes, category, and tagline in the developer panel.
 - [ ] Verify the final package installs, launches, and works on several Android versions and screen sizes. Myket tests on one or more Android devices and expects no crash, freeze, stuck loading, or non-functional controls.
-- [ ] Review all text sizes and touch targets against Myket's UI guidance (minimum 11pt text, readable contrast, and comfortable touch areas).
+- [x] Source-level typography pass raises explicit small text styles on the main screen and AI screen, improves shared diagnostic headers, and standardizes minimum icon-button targets at 48dp in the AI toolbar.
+- [ ] Measure rendered text against Myket's 11pt requirement and verify clipping, line wrapping, touch spacing, and font scaling on physical devices; source changes alone do not prove physical-size compliance.
 - [ ] Ensure the submitted app is the complete final product, not a demo or trial build. Myket's content-quality rules say demo/trial versions are not accepted.
 - [ ] Run a clean release build and inspect the APK manifest, package ID, version code/name, min/target SDK, icon, and signing certificate.
 - [x] GitHub signed-release workflow and repository signing secrets are configured; before submission, verify the exact APK artifact and signature. Never commit the keystore or passwords to Git.
@@ -103,9 +105,9 @@ See [MYKET_STORE_LISTING_FA.md](MYKET_STORE_LISTING_FA.md) for a factual Persian
 
 ## 7. Submission decision
 
-**Not ready to submit yet.** The signed-release pipeline is configured, but the exact release APK still needs artifact/signature verification. Complete Persian UI, store assets, listing email, package reservation, dependency-license inventory, and multi-device runtime verification remain open.
+**Not ready to submit yet.** The signed-release pipeline is configured, but a signed APK built from this PR head still needs to be generated and verified. Complete Persian UI, store assets, listing email, package reservation, dependency-license inventory, and multi-device runtime verification remain open.
 
 
 ## 8. Online AI and privacy disclosure (reviewed 2026-12-19)
 
-PhoneXray is not an entirely offline app. Core diagnostics and report history are local. The optional AI assistant sends user-submitted chat messages to the PhoneXray Cloudflare Worker for inference. Device context is optional and must only be sent after an explicit user choice. The Worker does not persist conversation history or log prompt contents; do not extend that claim to Cloudflare's separate service-level processing or retention policies. The store listing and privacy policy must clearly distinguish local diagnostics from online AI.
+PhoneXray is not an entirely offline app. Core diagnostics and report history are local. The AI screen discloses that user-submitted messages are sent to the PhoneXray Cloudflare Worker. The Worker temporarily uses request IP metadata as an in-memory rate-limit key; the app database does not store that key. Device context is optional, off by default, and sent only after an explicit user choice. The Worker does not store conversations in the app database or log prompt contents in application logs; do not extend that claim to Cloudflare's separate service-level processing or retention policies. The store listing, README, AI screen, and privacy policy must remain aligned.
