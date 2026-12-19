@@ -82,6 +82,16 @@ describe("PhoneXray AI Worker", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("does not allow unrelated prompts just because they start with a greeting", async () => {
+    const { env, run } = environment();
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "سلام، قیمت دلار امروز چنده؟" }] })
+    }), env);
+    expect(response.status).toBe(422);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("allows a contextual follow-up while still rejecting unrelated prompts", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
