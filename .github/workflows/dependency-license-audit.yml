@@ -1,0 +1,65 @@
+name: Dependency License Audit
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - "cloudflare/phone-xray-ai/**"
+      - ".github/workflows/dependency-license-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-license-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Generate resolved Android dependency license report
+        run: gradle generateLicenseReport --no-daemon --no-parallel
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve Worker dependencies and generate license inventory
+        working-directory: cloudflare/phone-xray-ai
+        run: |
+          set -euo pipefail
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --yes license-checker --json --out worker-all-licenses.json
+          npx --yes license-checker --production --json --out worker-production-licenses.json
+          npm test
+          npm run typecheck
+
+      - name: Upload resolved dependency and license reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneXray-dependency-license-audit
+          path: |
+            build/reports/dependency-license/**
+            cloudflare/phone-xray-ai/package-lock.json
+            cloudflare/phone-xray-ai/worker-all-licenses.json
+            cloudflare/phone-xray-ai/worker-production-licenses.json
+          if-no-files-found: error
+          retention-days: 14
