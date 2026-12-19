@@ -351,7 +351,7 @@ fun PhoneXrayAiScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) draft = ""
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); draft = "" }
                         }
                     })
                 )
