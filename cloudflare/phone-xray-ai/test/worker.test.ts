@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from "vitest";
+import worker, { type Env } from "../src/index";
+
+function makeRequest(path: string, init?: RequestInit): Request {
+  return new Request("https://example.test" + path, init);
+}
+
+function environment() {
+  const run = vi.fn(async () => ({ response: "سلام! چطور می‌تونم کمک کنم؟" }));
+  return { env: { AI: { run }, MODEL_NAME: "test-model" } as unknown as Env, run };
+}
+
+describe("PhoneXray AI Worker", () => {
+  it("reports health without calling the model", async () => {
+    const { env, run } = environment();
+    const response = await worker.fetch(makeRequest("/health"), env);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: "ok", service: "phone-xray-ai" });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("rejects unknown paths and unsupported methods", async () => {
+    const { env } = environment();
+    expect((await worker.fetch(makeRequest("/unknown"), env)).status).toBe(404);
+    expect((await worker.fetch(makeRequest("/v1/chat", { method: "GET" }), env)).status).toBe(405);
+  });
+
+  it("rejects malformed JSON and invalid message roles", async () => {
+    const { env, run } = environment();
+    const malformed = await worker.fetch(makeRequest("/v1/chat", { method: "POST", body: "{" }), env);
+    const invalid = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "system", content: "no" }] })
+    }), env);
+    expect(malformed.status).toBe(400);
+    expect(invalid.status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized payloads", async () => {
+    const { env } = environment();
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(17_000) }] })
+    }), env);
+    expect(response.status).toBe(413);
+  });
+
+  it("calls Workers AI and returns the model response", async () => {
+    const { env, run } = environment();
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "سلام" }] })
+    }), env);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ reply: "سلام! چطور می‌تونم کمک کنم؟", model: "test-model" });
+    expect(run).toHaveBeenCalledOnce();
+  });
+});
