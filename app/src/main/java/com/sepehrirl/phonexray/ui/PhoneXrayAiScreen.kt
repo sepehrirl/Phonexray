@@ -144,7 +144,7 @@ fun PhoneXrayAiScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.ArrowBack, contentDescription = if (fa) "بازگشت" else "Back")
             }
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -168,13 +168,13 @@ fun PhoneXrayAiScreen(
                         else ->
                             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
                     }
-                    Text(statusLabel, color = statusColor, fontSize = 10.sp, maxLines = 1)
+                    Text(statusLabel, color = statusColor, fontSize = 14.sp, maxLines = 1)
                 }
             }
-            IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
             }
-            IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
             }
         }
@@ -247,7 +247,7 @@ fun PhoneXrayAiScreen(
                     Text(
                         if (fa) "سؤال‌های پیشنهادی" else "Suggested questions",
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 11.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 5.dp)
                     )
@@ -263,7 +263,7 @@ fun PhoneXrayAiScreen(
                                 Text(
                                     prompt,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                    fontSize = 11.sp,
+                                    fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -282,7 +282,7 @@ fun PhoneXrayAiScreen(
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(13.dp), strokeWidth = 1.8.dp)
-                            Text(if (fa) "در حال آماده‌کردن پاسخ…" else "Preparing reply…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Text(if (fa) "در حال آماده‌کردن پاسخ…" else "Preparing reply…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                         }
                     }
                 }
@@ -304,7 +304,7 @@ fun PhoneXrayAiScreen(
                         aiErrorMessage(error.orEmpty(), fa),
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onErrorContainer,
-                        fontSize = 11.sp
+                        fontSize = 14.sp
                     )
                     if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
                         TextButton(onClick = { viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null) }) {
@@ -337,13 +337,13 @@ fun PhoneXrayAiScreen(
                     value = draft,
                     onValueChange = { if (it.length <= 4_000) draft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (fa) "درباره گوشی یا اندروید بپرس…" else "Ask about your phone or Android…", fontSize = 12.sp) },
+                    placeholder = { Text(if (fa) "درباره گوشی یا اندروید بپرس…" else "Ask about your phone or Android…", fontSize = 14.sp) },
                     shape = RoundedCornerShape(18.dp),
                     maxLines = 4,
                     textStyle = androidx.compose.ui.text.TextStyle(
                         textAlign = if (fa) TextAlign.Right else TextAlign.Left,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
+                        fontSize = 16.sp,
+                        lineHeight = 23.sp
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
@@ -378,7 +378,7 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
                         if (user) (if (isPersian) "شما" else "You") else "PhoneXray AI",
                         modifier = Modifier.weight(1f),
                         color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
-                        fontSize = 9.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (!user) {
@@ -390,8 +390,8 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
                 Text(
                     message.content,
                     color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
+                    fontSize = 16.sp,
+                    lineHeight = 23.sp
                 )
             }
         }
