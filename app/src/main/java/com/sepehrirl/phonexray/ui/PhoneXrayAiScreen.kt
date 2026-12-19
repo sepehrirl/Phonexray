@@ -171,16 +171,53 @@ fun PhoneXrayAiScreen(
                     Text(statusLabel, color = statusColor, fontSize = 10.sp, maxLines = 1)
                 }
             }
-            FilterChip(
-                selected = includeDiagnostics,
-                onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
-                label = { Text(if (fa) "تحلیل دستگاه" else "Device data", fontSize = 10.sp) }
-            )
             IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
             }
             IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    if (fa) "اطلاع‌رسانی حریم خصوصی دستیار هوشمند" else "AI privacy notice",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Text(
+                    if (fa) "پیام‌هایی که ارسال می‌کنید برای تولید پاسخ به سرور PhoneXray روی Cloudflare فرستاده می‌شوند. برای محدودسازی درخواست‌ها، نشانی IP درخواست نیز به‌صورت موقت در حافظه Worker استفاده می‌شود و در پایگاه داده برنامه ذخیره نمی‌شود."
+                    else "Messages you send are transmitted to the PhoneXray Cloudflare Worker to generate a reply. The Worker also uses the request IP temporarily in memory for rate limiting; it is not stored in the app database.",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+                FilterChip(
+                    selected = includeDiagnostics,
+                    onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
+                    label = {
+                        Text(
+                            if (fa) "ارسال خلاصه اطلاعات دستگاه" else "Share device summary",
+                            fontSize = 14.sp
+                        )
+                    }
+                )
+                Text(
+                    if (fa) "این گزینه اختیاری و در حالت عادی خاموش است. فقط با فعال‌کردن آن، خلاصه محدودی از مشخصات دستگاه همراه پیام ارسال می‌شود؛ برای گفت‌وگو لازم نیست آن را روشن کنید."
+                    else "This option is optional and off by default. Only when enabled, a limited device summary is sent with your message. You can use the chat without enabling it.",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
             }
         }
 
