@@ -48,8 +48,11 @@ const FOLLOW_UPS = [
   "چرا", "چطور", "چجوری", "بیشتر توضیح بده", "یعنی چی", "مثال بزن",
   "راه حلش چیه", "چیکار کنم", "چه کار کنم", "بعدش چی", "این یعنی چی",
   "کدوم بهتره", "چقدر", "ادامه بده", "متوجه نشدم", "واضح تر", "خلاصه کن",
-  "why", "how so", "explain more", "what does that mean", "give an example",
-  "what should i do", "which is better", "continue", "summarize", "more detail"
+  "چطور بررسی کنم", "چطور تست کنم", "چطور درستش کنم", "چطور حلش کنم",
+  "چطور بفهمم", "چطور انجام بدم", "باید چیکار کنم", "میشه بیشتر توضیح بدی",
+  "ساده تر بگو", "why", "how so", "explain more", "what does that mean",
+  "give an example", "what should i do", "which is better", "how do i check",
+  "how do i test", "how can i fix it", "what next", "continue", "summarize", "more detail"
 ];
 
 function normalizeScopeText(value) {
@@ -79,11 +82,7 @@ function isInScope(question, previousMessages = []) {
     return normalized === candidate || (candidate.length > 5 && normalized.includes(candidate));
   });
   if (matchesPhoneXrayScope(question) || isGreeting || isIntroduction) return true;
-  const wordCount = normalized.split(" ").length;
-  const followUp = FOLLOW_UPS.some(term =>
-    normalized === normalizeScopeText(term) ||
-    (wordCount <= 4 && normalized.startsWith(normalizeScopeText(term) + " "))
-  );
+  const followUp = FOLLOW_UPS.some(term => normalized === normalizeScopeText(term));
   return followUp && previousMessages.some(message => message.role === "user" && matchesPhoneXrayScope(message.content));
 }
 
