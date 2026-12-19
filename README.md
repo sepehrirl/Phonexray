@@ -17,6 +17,15 @@ Active MVP development. The app currently includes a native device overview, a s
 - Each diagnostic reading records its source, status, confidence, and capture time.
 - Permissions are requested only when a future feature genuinely requires them.
 
+
+## Open source
+
+PhoneXray is open-source under the MIT License. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party assets and notices. Contributions are welcome; please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues should be reported privately using [SECURITY.md](SECURITY.md).
+
+## Online AI service
+
+The core diagnostics, reports, and saved history work locally. The optional AI assistant requires an internet connection and sends the chat messages you submit to the PhoneXray Cloudflare Worker for model inference. A minimized device summary is sent only after you explicitly enable device-context sharing. The Worker does not persist conversations or log prompt contents. The service endpoint is public and subject to availability, usage limits, and Cloudflare's service terms. Do not send passwords, account credentials, or other sensitive information to the assistant.
+
 ## Build
 
 Requirements: JDK 17, Android SDK 35, and Gradle 8.11.1.
