@@ -679,7 +679,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
     )
     val level = snapshot.level.value?.toString() ?: "—"
     val animatedLevel by animateFloatAsState(
-        targetValue = (snapshot.level.value ?: 0).coerceIn(0, 100) / 100f,
+        targetValue = ((snapshot.level.value?.removeSuffix("%")?.toIntOrNull() ?: 0).coerceIn(0, 100)) / 100f,
         animationSpec = tween(durationMillis = 650),
         label = "batteryLevelProgress"
     )
