@@ -45,12 +45,16 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
         if (_status.value == AiServiceStatus.ERROR) refreshStatus()
     }
 
-    fun send(text: String, diagnosticsContext: String? = null) {
+    fun send(text: String, diagnosticsContext: String? = null): Boolean {
         val clean = text.trim()
-        if (_status.value == AiServiceStatus.SENDING) return
+        if (_status.value == AiServiceStatus.SENDING) return false
         if (clean.isBlank() || clean.length > PhoneXrayAiRepository.MAX_MESSAGE_CHARS) {
             _error.value = if (clean.isBlank()) "empty_message" else "message_too_long"
-            return
+            return false
+        }
+        if (!PhoneXrayAiScopeGuard.isAllowed(clean, _messages.value)) {
+            _error.value = "out_of_scope"
+            return false
         }
 
         val next = _messages.value + AiChatMessage("user", clean)
@@ -72,11 +76,16 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
                 _status.value = AiServiceStatus.ERROR
             }
         }
+        return true
     }
 
     fun retryLast(diagnosticsContext: String? = null) {
         val history = _messages.value
         if (history.isEmpty() || history.last().role != "user" || _status.value == AiServiceStatus.SENDING) return
+        if (!PhoneXrayAiScopeGuard.isAllowed(history.last().content, history.dropLast(1))) {
+            _error.value = "out_of_scope"
+            return
+        }
         _error.value = null
         _status.value = AiServiceStatus.SENDING
         viewModelScope.launch {
