@@ -2,11 +2,52 @@ package com.sepehrirl.phonexray.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.sepehrirl.phonexray.R
 import com.sepehrirl.phonexray.domain.AppThemeMode
+
+/**
+ * Estedad variable font, bundled locally so Persian typography works offline.
+ * Repeated weight entries let Compose select the matching variable-font weight.
+ */
+private val EstedadFontFamily = FontFamily(
+    Font(R.font.estedad_variable, weight = FontWeight.Thin),
+    Font(R.font.estedad_variable, weight = FontWeight.ExtraLight),
+    Font(R.font.estedad_variable, weight = FontWeight.Light),
+    Font(R.font.estedad_variable, weight = FontWeight.Normal),
+    Font(R.font.estedad_variable, weight = FontWeight.Medium),
+    Font(R.font.estedad_variable, weight = FontWeight.SemiBold),
+    Font(R.font.estedad_variable, weight = FontWeight.Bold),
+    Font(R.font.estedad_variable, weight = FontWeight.ExtraBold),
+    Font(R.font.estedad_variable, weight = FontWeight.Black)
+)
+
+private val XrayTypography = Typography().let { base ->
+    base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = EstedadFontFamily),
+        displayMedium = base.displayMedium.copy(fontFamily = EstedadFontFamily),
+        displaySmall = base.displaySmall.copy(fontFamily = EstedadFontFamily),
+        headlineLarge = base.headlineLarge.copy(fontFamily = EstedadFontFamily),
+        headlineMedium = base.headlineMedium.copy(fontFamily = EstedadFontFamily),
+        headlineSmall = base.headlineSmall.copy(fontFamily = EstedadFontFamily),
+        titleLarge = base.titleLarge.copy(fontFamily = EstedadFontFamily),
+        titleMedium = base.titleMedium.copy(fontFamily = EstedadFontFamily),
+        titleSmall = base.titleSmall.copy(fontFamily = EstedadFontFamily),
+        bodyLarge = base.bodyLarge.copy(fontFamily = EstedadFontFamily),
+        bodyMedium = base.bodyMedium.copy(fontFamily = EstedadFontFamily),
+        bodySmall = base.bodySmall.copy(fontFamily = EstedadFontFamily),
+        labelLarge = base.labelLarge.copy(fontFamily = EstedadFontFamily),
+        labelMedium = base.labelMedium.copy(fontFamily = EstedadFontFamily),
+        labelSmall = base.labelSmall.copy(fontFamily = EstedadFontFamily)
+    )
+}
 
 private val XrayDarkColors = darkColorScheme(
     primary = Color(0xFF9BEA70),
@@ -55,7 +96,7 @@ fun PhoneXrayTheme(themeMode: AppThemeMode = AppThemeMode.DARK, content: @Compos
     }
     MaterialTheme(
         colorScheme = if (dark) XrayDarkColors else XrayLightColors,
-        typography = MaterialTheme.typography,
+        typography = XrayTypography,
         content = content
     )
 }
