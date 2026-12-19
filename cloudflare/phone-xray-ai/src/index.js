@@ -137,7 +137,8 @@ export default {
     try {
       const model = env.MODEL_NAME || "@cf/zai-org/glm-4.7-flash";
       const result = await env.AI.run(model, { messages, max_tokens: MAX_OUTPUT_TOKENS });
-      const reply = typeof result?.response === "string" ? result.response.trim() : "";
+      const choiceContent = result?.choices?.[0]?.message?.content;
+      const reply = typeof result?.response === "string" ? result.response.trim() : typeof choiceContent === "string" ? choiceContent.trim() : "";
       if (!reply) return error("empty_model_response", "The AI service returned an empty response.", 502);
       return json({ reply, model, apiVersion: API_VERSION });
     } catch {
