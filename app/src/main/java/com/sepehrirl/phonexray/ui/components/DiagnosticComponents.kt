@@ -37,7 +37,7 @@ fun DiagnosticScreenHeader(
         Text(
             text = eyebrow,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 10.sp,
+            fontSize = 14.sp,
             letterSpacing = 1.1.sp,
             fontWeight = FontWeight.Bold
         )
@@ -51,8 +51,8 @@ fun DiagnosticScreenHeader(
         Text(
             text = description,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            lineHeight = 18.sp
+            style = MaterialTheme.typography.bodyMedium,
+            lineHeight = 21.sp
         )
     }
 }
