@@ -6,7 +6,7 @@ PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpa
 
 ## Project status
 
-Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented; full-screen localization, physical-device validation, and release signing remain in progress.
+Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented. Full-screen localization, physical-device validation, and store review remain in progress; the signed release pipeline is configured.
 
 ## Principles
 
@@ -17,10 +17,9 @@ Active MVP development. The app currently includes a native device overview, a s
 - Each diagnostic reading records its source, status, confidence, and capture time.
 - Permissions are requested only when a future feature genuinely requires them.
 
+## License and contributions
 
-## Open source
-
-PhoneXray is open-source under the MIT License. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party assets and notices. Contributions are welcome; please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues should be reported privately using [SECURITY.md](SECURITY.md).
+PhoneXray-owned source code is licensed under the MIT License; third-party assets and materials remain subject to their own licenses. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions are welcome; please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues should be reported privately using [SECURITY.md](SECURITY.md).
 
 ## Online AI service
 
