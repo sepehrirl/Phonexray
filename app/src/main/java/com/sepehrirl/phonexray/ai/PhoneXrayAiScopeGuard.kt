@@ -39,9 +39,12 @@ object PhoneXrayAiScopeGuard {
         "چرا", "چطور", "چجوری", "بیشتر توضیح بده", "یعنی چی", "مثال بزن",
         "راه حلش چیه", "چیکار کنم", "چه کار کنم", "بعدش چی", "این یعنی چی",
         "کدوم بهتره", "چقدر", "ادامه بده", "متوجه نشدم", "واضح تر",
-        "خلاصه کن", "why", "how so", "explain more", "what does that mean",
-        "give an example", "what should i do", "which is better",
-        "continue", "summarize", "more detail"
+        "خلاصه کن", "چطور بررسی کنم", "چطور تست کنم", "چطور درستش کنم",
+        "چطور حلش کنم", "چطور بفهمم", "چطور انجام بدم", "باید چیکار کنم",
+        "میشه بیشتر توضیح بدی", "ساده تر بگو", "why", "how so", "explain more",
+        "what does that mean", "give an example", "what should i do",
+        "which is better", "how do i check", "how do i test", "how can i fix it",
+        "what next", "continue", "summarize", "more detail"
     )
 
     fun isAllowed(question: String, previousMessages: List<AiChatMessage> = emptyList()): Boolean {
@@ -54,11 +57,7 @@ object PhoneXrayAiScopeGuard {
             normalized == candidate || (candidate.length > 5 && normalized.contains(candidate))
         }
         if (matchesTopic(normalized) || isGreeting || isIntroduction) return true
-        val wordCount = normalized.split(' ').size
-        val isFollowUp = followUps.any {
-            normalized == normalize(it) ||
-                (wordCount <= 4 && normalized.startsWith(normalize(it) + " "))
-        }
+        val isFollowUp = followUps.any { normalized == normalize(it) }
         return isFollowUp && previousMessages.any { it.role == "user" && matchesTopic(normalize(it.content)) }
     }
 
