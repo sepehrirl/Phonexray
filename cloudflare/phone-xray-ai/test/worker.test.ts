@@ -45,6 +45,19 @@ describe("PhoneXray AI Worker", () => {
     expect(response.status).toBe(413);
   });
 
+  it("rate limits repeated requests from the same client", async () => {
+    const { env } = environment();
+    let last: Response | undefined;
+    for (let index = 0; index < 21; index += 1) {
+      last = await worker.fetch(makeRequest("/v1/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.8" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "سلام" }] })
+      }), env);
+    }
+    expect(last?.status).toBe(429);
+  });
+
   it("calls Workers AI and returns the model response", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
