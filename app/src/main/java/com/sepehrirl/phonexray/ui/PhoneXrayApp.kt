@@ -1604,7 +1604,7 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. متن پیام‌هایی که برای دریافت پاسخ AI ارسال می‌کنید، برای پردازش به Cloudflare Workers AI فرستاده می‌شود و در نسخه فعلی توسط PhoneXray ذخیره نمی‌شود.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. متن پیام‌هایی که برای دریافت پاسخ AI ارسال می‌کنید، برای پردازش به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. در این نسخه، Worker مکالمه‌ها را ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های خود ثبت نمی‌کند. اگر گزینه اشتراک‌گذاری اطلاعات دستگاه را صریحاً فعال کنید، خلاصه‌ای محدود از مشخصات فنی دستگاه نیز همراه درخواست ارسال می‌شود؛ این اشتراک‌گذاری اختیاری است. پردازش سرویس Cloudflare تابع شرایط و سیاست‌های خود Cloudflare است.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
@@ -1639,7 +1639,7 @@ If you choose Export and share PDF, Android opens the system share sheet. The fi
 The app uses internet and network-state access for connectivity checks and its online AI assistant. It does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to Cloudflare Workers AI for inference and are not stored by PhoneXray in this version.
+The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to the PhoneXray Cloudflare Worker for inference. The Worker does not persist conversations or log prompt contents. If you explicitly enable device-context sharing, a minimized technical device summary is also sent with the request; this sharing is optional. Cloudflare's own service-level processing is governed by Cloudflare's applicable terms and policies.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
