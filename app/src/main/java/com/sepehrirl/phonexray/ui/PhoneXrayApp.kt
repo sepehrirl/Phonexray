@@ -5,6 +5,7 @@ import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,11 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -35,9 +38,12 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
@@ -47,6 +53,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -126,92 +134,53 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val storageBenchmark by viewModel.storageBenchmark.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val fa = preferences.language == AppLanguage.PERSIAN
-
     Scaffold(
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface, titleContentColor = MaterialTheme.colorScheme.onSurface),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, titleContentColor = MaterialTheme.colorScheme.onSurface),
                 title = {
-                    Column {
-                        Text("PhoneXray", fontWeight = FontWeight.Bold)
-                        Text(if (preferences.language == AppLanguage.PERSIAN) "گوشی‌ات را تا عمیق‌ترین جزئیات بشناس." else "Know your phone. Down to its core.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Column(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(13.dp)).padding(9.dp)) {
+                            Icon(Icons.Default.Memory, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("PhoneXray", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.4).sp)
+                            Text(if (fa) "آزمایشگاه هوشمند سخت‌افزار" else "HARDWARE INTELLIGENCE", fontSize = 9.sp, letterSpacing = 1.15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 },
                 actions = {
                     IconButton(onClick = viewModel::refresh) {
-                        Icon(Icons.Default.Refresh, contentDescription = tr("Refresh diagnostics", fa))
+                        Icon(Icons.Default.Refresh, contentDescription = tr("Refresh diagnostics", fa), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "نمای کلی" else "Overview") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Memory, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "آزمایشگر حسگر" else "Sensor Lab") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.Tv, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "نمایشگر" else "Display") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "باتری" else "Battery") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab >= 4,
-                    onClick = { selectedTab = 4 },
-                    icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) },
-                    label = { Text(if (preferences.language == AppLanguage.PERSIAN) "بیشتر" else "More") }
-                )
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) {
+                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text(if (fa) "خانه" else "Home", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Memory, contentDescription = null) }, label = { Text(if (fa) "حسگرها" else "Sensors", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Tv, contentDescription = null) }, label = { Text(if (fa) "نمایشگر" else "Display", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) }, label = { Text(if (fa) "باتری" else "Battery", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab >= 4, onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 10.sp) })
             }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         when (selectedTab) {
-            0 -> if (snapshot == null) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(tr("Scanning device…", fa), color = MaterialTheme.colorScheme.onSurface)
-                }
-            } else {
-                Dashboard(snapshot!!, fa, Modifier.padding(padding))
-            }
+            0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), Modifier.padding(padding)) else Dashboard(snapshot!!, fa, Modifier.padding(padding))
             1 -> SensorLab(sensors, fa, Modifier.padding(padding))
-            2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel(tr("Reading display specifications…", fa), Modifier.padding(padding))
-            3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", Modifier.padding(padding))
-            4 -> MoreToolsScreen(preferences.language == AppLanguage.PERSIAN, Modifier.padding(padding)) { selectedTab = it }
-            5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel(tr("Preparing Xray report…", fa), Modifier.padding(padding))
-            6 -> system?.let { SystemIntelligenceScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
-            7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) }
-                ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
-            9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) }
-                ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
+            2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Reading display specifications…", fa), Modifier.padding(padding))
+            3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", Modifier.padding(padding))
+            4 -> MoreToolsScreen(fa, Modifier.padding(padding)) { selectedTab = it }
+            5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Preparing Xray report…", fa), Modifier.padding(padding))
+            6 -> system?.let { SystemIntelligenceScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
+            7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
+            9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
             else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
         }
     }
 }
-
-
 
 @Composable
 private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, isPersian: Boolean, modifier: Modifier = Modifier) {
@@ -232,14 +201,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp))
-                    .padding(18.dp)
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text(tr("XRAY REPORT", fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                Spacer(Modifier.height(12.dp))
+                Text(tr("XRAY REPORT", fa), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     if (fa) "${report.availableCount} از ${report.entries.size} مقدار در دسترس • ${report.coveragePercent}٪ پوشش" else "${report.availableCount} of ${report.entries.size} readings available • ${report.coveragePercent}% coverage",
                     color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
@@ -447,37 +416,45 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("Settings", "Language, appearance and privacy", 8)
         )
     }
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp))
-                    .padding(18.dp)
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Text(tr("MORE TOOLS", isPersian), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Explore PhoneXray", isPersian), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(if (isPersian) "مرکز ابزارها" else "TOOL CENTER", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(if (isPersian) "امکانات بیشتر PhoneXray" else "Explore PhoneXray", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (isPersian) "گزارش‌ها، اطلاعات عمیق سیستم و تنظیمات برنامه در یکجا." else "Reports, deep system insights and app preferences in one place.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         items(tools, key = { it.third }) { tool ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onSelect(tool.third) },
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            val icon = when (tool.third) {
+                5 -> Icons.Default.Description
+                6 -> Icons.Default.Memory
+                7 -> Icons.Default.Tv
+                9 -> Icons.Default.BatteryChargingFull
+                else -> Icons.Default.Settings
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
+                    .clickable(role = Role.Button) { onSelect(tool.third) }
+                    .padding(horizontal = 15.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(13.dp)
             ) {
-                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(tool.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(tool.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tool.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(tool.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+                Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             }
         }
     }
 }
-
 
 @Composable
 private fun AdvancedDiagnosticsScreen(
@@ -669,7 +646,19 @@ private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(message, color = MaterialTheme.colorScheme.onSurface)
+        CircularProgressIndicator(
+            modifier = Modifier.size(38.dp),
+            color = MaterialTheme.colorScheme.primary,
+            strokeWidth = 3.dp
+        )
+        Spacer(Modifier.height(18.dp))
+        Text(message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(10.dp))
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth(0.58f).height(3.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     }
 }
 
@@ -688,27 +677,54 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
         "Thermal status" to snapshot.thermalStatus,
         "Power saving mode" to snapshot.powerSaveMode
     )
+    val level = snapshot.level.value?.toString() ?: "—"
+    val animatedLevel by animateFloatAsState(
+        targetValue = ((snapshot.level.value?.removeSuffix("%")?.toIntOrNull() ?: 0).coerceIn(0, 100)) / 100f,
+        animationSpec = tween(durationMillis = 650),
+        label = "batteryLevelProgress"
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            DiagnosticScreenHeader(
-                eyebrow = tr("BATTERY & THERMAL LAB", fa),
-                title = tr("Power diagnostics", fa),
-                description = tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa)
-            )
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(if (fa) "آزمایشگاه انرژی" else "POWER & THERMAL LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "وضعیت باتری" else "Battery overview", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (fa) "سطح شارژ گزارش‌شده" else "REPORTED CHARGE", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(level, color = MaterialTheme.colorScheme.primary, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (fa) "وضعیت" else "STATUS", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.status.value?.let { tr(it, fa) } ?: localizedStatus(snapshot.status.status.name, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                LinearProgressIndicator(
+                    progress = animatedLevel,
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+                Text(tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
+            }
         }
-        items(readings) { (title, reading) ->
+        item {
+            Text(if (fa) "اندازه‌گیری‌ها" else "MEASUREMENTS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
+        items(readings, key = { it.first }) { (title, reading) ->
             DisplayReadingCard(tr(title, fa), reading, fa)
         }
         item {
-            Text(
-                tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Text(tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }
@@ -716,30 +732,48 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
 @Composable
 private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
     val fa = isPersian
+    val readings = listOf(
+        "Physical display mode" to snapshot.resolution,
+        "Current refresh rate" to snapshot.refreshRate,
+        "Supported refresh rates" to snapshot.supportedRefreshRates,
+        "Logical density" to snapshot.density,
+        "Density scale" to snapshot.densityScale,
+        "Font scale" to snapshot.fontScale
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            DiagnosticScreenHeader(
-                eyebrow = tr("DISPLAY DIAGNOSTICS", fa),
-                title = tr("Screen specifications", fa),
-                description = tr("Read from the active Android display and app resource configuration.", fa)
-            )
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(if (fa) "آزمایشگاه نمایشگر" else "DISPLAY LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "مشخصات صفحه‌نمایش" else "Screen overview", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(snapshot.resolution.value ?: localizedStatus(snapshot.resolution.status.name, fa), color = MaterialTheme.colorScheme.primary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(if (fa) "نرخ نوسازی فعلی" else "CURRENT REFRESH", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.refreshRate.value ?: "—", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(if (fa) "مقیاس تراکم" else "DENSITY SCALE", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.densityScale.value ?: "—", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text(tr("Read from the active Android display and app resource configuration.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
+            }
         }
-        item { DisplayReadingCard("Physical display mode", snapshot.resolution, fa) }
-        item { DisplayReadingCard("Current refresh rate", snapshot.refreshRate, fa) }
-        item { DisplayReadingCard("Supported refresh rates", snapshot.supportedRefreshRates, fa) }
-        item { DisplayReadingCard("Logical density", snapshot.density, fa) }
-        item { DisplayReadingCard("Density scale", snapshot.densityScale, fa) }
-        item { DisplayReadingCard("Font scale", snapshot.fontScale, fa) }
+        item { Text(if (fa) "جزئیات فنی" else "TECHNICAL DETAILS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+        items(readings, key = { it.first }) { (title, reading) ->
+            DisplayReadingCard(tr(title, fa), reading, fa)
+        }
         item {
-            Text(
-                tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Text(tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }
@@ -770,116 +804,82 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, modifier: Mo
         "Sensors" to snapshot.sensorCount,
         "Thermal status" to snapshot.thermalStatus
     )
+    val deviceName = listOfNotNull(snapshot.manufacturer.value, snapshot.model.value).joinToString(" ").ifBlank { tr("Unknown device", fa) }
+    val batteryValue = snapshot.batteryPercent.value?.let { "$it%" } ?: "—"
+    val batteryProgress by animateFloatAsState(
+        targetValue = (snapshot.batteryPercent.value ?: 0).coerceIn(0, 100) / 100f,
+        animationSpec = tween(durationMillis = 650),
+        label = "dashboardBatteryProgress"
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background)
-                        ),
-                        RoundedCornerShape(26.dp)
-                    )
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface)), RoundedCornerShape(28.dp))
                     .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        tr("DEVICE OVERVIEW", fa),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        tr("LOCAL DIAGNOSTICS", fa),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                        Text(if (fa) "وضعیت دستگاه" else "DEVICE STATUS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                    }
+                    Text(if (fa) "تشخیص محلی" else "ON-DEVICE", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                 }
-                Text(
-                    listOfNotNull(snapshot.manufacturer.value, snapshot.model.value)
-                        .joinToString(" ")
-                        .ifBlank { tr("Unknown device", fa) },
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    (if (fa) "اندروید " else "Android ") +
-                        (snapshot.androidVersion.value ?: tr("Unavailable", fa)) +
-                        "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp
-                )
-                Text(
-                    tr("Private, on-device readings. No root access required.", fa),
-                    color = MaterialTheme.colorScheme.outline,
-                    fontSize = 11.sp
+                Text(deviceName, color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text((if (fa) "اندروید " else "Android ") + (snapshot.androidVersion.value ?: tr("Unavailable", fa)) + "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (fa) "شارژ باتری" else "BATTERY LEVEL", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Bold)
+                        Text(batteryValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (fa) "حسگرهای شناسایی‌شده" else "SENSORS DETECTED", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.sensorCount.value?.toString() ?: "—", color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                LinearProgressIndicator(
+                    progress = batteryProgress,
+                    modifier = Modifier.fillMaxWidth().height(7.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                 )
             }
         }
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    tr("Live diagnostics", fa),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    if (fa) "${cards.size} شاخص" else "${cards.size} metrics",
-                    color = MaterialTheme.colorScheme.outline,
-                    fontSize = 11.sp
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(if (fa) "نمای کلی سخت‌افزار" else "HARDWARE OVERVIEW", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(if (fa) "شاخص‌های زنده" else "Live metrics", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(if (fa) "${cards.size} شاخص" else "${cards.size} metrics", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
         }
         items(cards.chunked(2)) { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { (title, reading) ->
-                    DashboardMetricCard(
-                        title = tr(title, fa),
-                        reading = reading,
-                        isPersian = fa,
-                        modifier = Modifier.weight(1f)
-                    )
+                    DashboardMetricCard(title = tr(title, fa), reading = reading, isPersian = fa, modifier = Modifier.weight(1f))
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         item {
-            Text(
-                tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa),
-                color = MaterialTheme.colorScheme.outline,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f))
+            }
         }
     }
 }
 
 @Composable
-private fun DashboardMetricCard(
-    title: String,
-    reading: DiagnosticReading<*>,
-    isPersian: Boolean,
-    modifier: Modifier = Modifier
-) {
+private fun DashboardMetricCard(title: String, reading: DiagnosticReading<*>, isPersian: Boolean, modifier: Modifier = Modifier) {
     val available = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE
     val displayValue = when (val value = reading.value) {
         is Long -> formatBytes(value)
@@ -888,45 +888,17 @@ private fun DashboardMetricCard(
         null -> localizedStatus(reading.status.name, isPersian)
         else -> value.toString()
     }
-    Card(
-        modifier = modifier.heightIn(min = 126.dp),
-        shape = RoundedCornerShape(21.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    Column(
+        modifier = modifier.heightIn(min = 132.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(21.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    title,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    if (available) "●" else "○",
-                    color = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
-                    fontSize = 12.sp
-                )
-            }
-            Text(
-                displayValue,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                tr(reading.source, isPersian),
-                color = MaterialTheme.colorScheme.outline,
-                fontSize = 10.sp
-            )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Box(Modifier.size(7.dp).background(if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, CircleShape))
         }
+        Text(displayValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
+        Text(if (available) (if (isPersian) "در دسترس" else "AVAILABLE") else localizedStatus(reading.status.name, isPersian), color = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(tr(reading.source, isPersian), color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, maxLines = 2)
     }
 }
 
@@ -1014,31 +986,31 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
     val fa = isPersian
     Card(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text(if (sensor.name == sensor.typeLabel) tr(sensor.name, fa) else sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(tr(sensor.vendor, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                Text(if (fa) "مشاهده زنده ←" else "LIVE DETAILS →", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(if (sensor.name == sensor.typeLabel) tr(sensor.name, fa) else sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(tr(sensor.vendor, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Range", formatSensorNumber(sensor.maximumRange), fa)
                 SensorMetric("Resolution", formatSensorNumber(sensor.resolution), fa)
                 SensorMetric("Power", formatSensorNumber(sensor.powerMilliAmps) + " mA", fa)
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Version", sensor.version.toString(), fa)
                 SensorMetric("Mode", tr(sensor.reportingMode, fa), fa)
                 SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event", fa)
             }
-            Text(
-                tr(if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp
-            )
+            Text(tr(if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor", fa), color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
         }
     }
 }
-
 
 @Composable
 private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: () -> Unit) {
@@ -1497,10 +1469,10 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     val fa = preferences.language == AppLanguage.PERSIAN
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp)).padding(18.dp)) {
-                Text(if (fa) "تنظیمات برنامه" else "APP SETTINGS", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text(if (fa) "شخصی‌سازی PhoneXray" else "Make PhoneXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(if (fa) "انتخاب‌ها روی همین دستگاه ذخیره می‌شوند." else "Your preferences are saved on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (fa) "شخصی‌سازی" else "PERSONALIZATION", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "تنظیمات PhoneXray" else "Make PhoneXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (fa) "زبان، ظاهر و کنترل داده‌های محلی برنامه را مدیریت کن." else "Manage language, appearance and local app data.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         item { SettingsGroup(if (fa) "زبان برنامه" else "APP LANGUAGE") {
