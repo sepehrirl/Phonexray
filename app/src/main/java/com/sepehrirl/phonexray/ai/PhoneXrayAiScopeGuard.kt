@@ -47,13 +47,18 @@ object PhoneXrayAiScopeGuard {
     fun isAllowed(question: String, previousMessages: List<AiChatMessage> = emptyList()): Boolean {
         val normalized = normalize(question)
         if (normalized.isBlank()) return false
-        val isIntroduction = introductions.any { term ->
+        val greetings = listOf("سلام", "درود", "صبح بخیر", "عصر بخیر", "شب بخیر")
+        val isGreeting = greetings.any { normalized == normalize(it) }
+        val isIntroduction = introductions.filterNot { it in greetings }.any { term ->
             val candidate = normalize(term)
-            normalized == candidate || normalized.startsWith(candidate + " ") ||
-                (candidate.length > 5 && normalized.contains(candidate))
+            normalized == candidate || (candidate.length > 5 && normalized.contains(candidate))
         }
-        if (matchesTopic(normalized) || isIntroduction) return true
-        val isFollowUp = followUps.any { normalized == normalize(it) || normalized.startsWith(normalize(it) + " ") }
+        if (matchesTopic(normalized) || isGreeting || isIntroduction) return true
+        val wordCount = normalized.split(' ').size
+        val isFollowUp = followUps.any {
+            normalized == normalize(it) ||
+                (wordCount <= 4 && normalized.startsWith(normalize(it) + " "))
+        }
         return isFollowUp && previousMessages.any { it.role == "user" && matchesTopic(normalize(it.content)) }
     }
 
