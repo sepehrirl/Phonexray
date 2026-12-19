@@ -33,8 +33,8 @@ This is an engineering readiness checklist based on the official Myket developer
 | Local diagnostics and storage | Implemented for core features | Diagnostics, preferences and report history are local; PDF sharing is user-initiated. The optional AI assistant is online and sends submitted chat messages to the Cloudflare Worker; a minimized device summary is sent only after explicit user opt-in |
 | Diagnostics accuracy | Designed to avoid fabricated values | Unavailable/restricted readings are labelled; limitations are explained in the UI |
 | Main app features | Implemented in source | Device overview, sensors, display, battery, hardware, system, report, history and settings |
-| Persian and English UI | In progress / partial | Navigation and major diagnostic surfaces localized; perform a complete device-level language audit |
-| Accessibility | In progress | Sensor cards expose button semantics; settings choices expose selected radio semantics; search has a screen-reader label |
+| Persian and English UI | Source audit completed; device verification pending | Audited navigation, diagnostics, reports, settings, sensor labels, dynamic status/error strings and AI states. Known AI fallback errors now use localized generic messages instead of exposing backend codes. Verify the full flow on-device in both languages |
+| Accessibility | Source-level review completed; TalkBack verification pending | Diagnostic headings and cards expose semantics; selectable controls and sensor cards expose roles/state; verify reading order, labels, focus and touch targets with TalkBack on physical devices |
 | Automated quality checks | In progress | Unit tests, Android Lint, debug APK assembly, source-manifest checks and merged-manifest privacy/provider checks are part of CI; verify the latest workflow run |
 | APK upload format | Required by current publishing guide | Myket's step-by-step guide describes uploading an APK |
 | Release signing | GitHub signed-release workflow and repository secrets are configured | Verify the exact latest release artifact, package/version metadata and APK signature before uploading; never commit keystore/passwords |
