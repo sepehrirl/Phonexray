@@ -197,14 +197,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp))
-                    .padding(18.dp)
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text(tr("XRAY REPORT", fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                Spacer(Modifier.height(12.dp))
+                Text(tr("XRAY REPORT", fa), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     if (fa) "${report.availableCount} از ${report.entries.size} مقدار در دسترس • ${report.coveragePercent}٪ پوشش" else "${report.availableCount} of ${report.entries.size} readings available • ${report.coveragePercent}% coverage",
                     color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
@@ -1429,10 +1429,10 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     val fa = preferences.language == AppLanguage.PERSIAN
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(22.dp)).padding(18.dp)) {
-                Text(if (fa) "تنظیمات برنامه" else "APP SETTINGS", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text(if (fa) "شخصی‌سازی PhoneXray" else "Make PhoneXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(if (fa) "انتخاب‌ها روی همین دستگاه ذخیره می‌شوند." else "Your preferences are saved on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (fa) "شخصی‌سازی" else "PERSONALIZATION", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "تنظیمات PhoneXray" else "Make PhoneXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (fa) "زبان، ظاهر و کنترل داده‌های محلی برنامه را مدیریت کن." else "Manage language, appearance and local app data.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         item { SettingsGroup(if (fa) "زبان برنامه" else "APP LANGUAGE") {
