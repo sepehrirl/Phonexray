@@ -1583,7 +1583,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
 private fun PrivacyPolicyDialog(isPersian: Boolean, onDismiss: () -> Unit) {
     val policyText = if (isPersian) """
 سیاست حریم خصوصی PhoneXray
-آخرین به‌روزرسانی: ۱۸ دسامبر ۲۰۲۶
+آخرین به‌روزرسانی: ۱۹ دسامبر ۲۰۲۶
 
 ۱. خلاصه
 PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
@@ -1603,7 +1603,7 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. متن پیام‌هایی که برای دریافت پاسخ AI ارسال می‌کنید، برای پردازش به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. در این نسخه، Worker مکالمه‌ها را ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های خود ثبت نمی‌کند. اگر گزینه اشتراک‌گذاری اطلاعات دستگاه را صریحاً فعال کنید، خلاصه‌ای محدود از مشخصات فنی دستگاه نیز همراه درخواست ارسال می‌شود؛ این اشتراک‌گذاری اختیاری است. پردازش سرویس Cloudflare تابع شرایط و سیاست‌های خود Cloudflare است.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. متن پیام‌هایی که برای دریافت پاسخ AI ارسال می‌کنید، برای پردازش به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. در این نسخه، Worker مکالمه‌ها را در پایگاه داده برنامه ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. اگر گزینه «ارسال خلاصه اطلاعات دستگاه» را صریحاً فعال کنید، خلاصه‌ای محدود از مشخصات فنی دستگاه نیز همراه درخواست ارسال می‌شود؛ این اشتراک‌گذاری اختیاری است و برای استفاده از گفت‌وگو لازم نیست. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
@@ -1618,7 +1618,7 @@ PhoneXray اطلاعات شخصی کاربران را برای ایجاد حسا
 برای پرسش یا گزارش مشکل می‌توانید با شماره 09932883293 تماس بگیرید یا به sepehr2sodoury@gmail.com ایمیل بزنید.
 """.trimIndent() else """
 PhoneXray Privacy Policy
-Last updated: December 18, 2026
+Last updated: December 19, 2026
 
 1. Overview
 PhoneXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
@@ -1638,7 +1638,7 @@ If you choose Export and share PDF, Android opens the system share sheet. The fi
 The app uses internet and network-state access for connectivity checks and its online AI assistant. It does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to the PhoneXray Cloudflare Worker for inference. The Worker does not persist conversations or log prompt contents. If you explicitly enable device-context sharing, a minimized technical device summary is also sent with the request; this sharing is optional. Cloudflare's own service-level processing is governed by Cloudflare's applicable terms and policies.
+The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to the PhoneXray Cloudflare Worker for inference. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. If you explicitly enable the “Share device summary” option, a minimized technical device summary is also sent with the request; this is optional and is not required to use chat. Cloudflare may also process network metadata under its applicable service terms and policies.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
