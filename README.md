@@ -6,7 +6,7 @@ PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpa
 
 ## Project status
 
-Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented; full-screen localization, physical-device validation, and release signing remain in progress.
+Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented. Full-screen localization, physical-device validation, and store review remain in progress; the signed release pipeline is configured.
 
 ## Principles
 
@@ -16,6 +16,14 @@ Active MVP development. The app currently includes a native device overview, a s
 - No fabricated hardware values: unsupported or restricted readings are explicitly labelled.
 - Each diagnostic reading records its source, status, confidence, and capture time.
 - Permissions are requested only when a future feature genuinely requires them.
+
+## License and contributions
+
+PhoneXray-owned source code is licensed under the MIT License; third-party assets and materials remain subject to their own licenses. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions are welcome; please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues should be reported privately using [SECURITY.md](SECURITY.md).
+
+## Online AI service
+
+The core diagnostics, reports, and saved history work locally. The optional AI assistant requires an internet connection and sends the chat messages you submit to the PhoneXray Cloudflare Worker for model inference. A minimized device summary is sent only after you explicitly enable device-context sharing. The Worker does not persist conversations or log prompt contents. The service endpoint is public and subject to availability, usage limits, and Cloudflare's service terms. Do not send passwords, account credentials, or other sensitive information to the assistant.
 
 ## Build
 
