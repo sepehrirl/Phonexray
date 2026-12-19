@@ -108,6 +108,20 @@ describe("PhoneXray AI Worker", () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
+  it("provides explicit Persian-language and readable formatting guidance to the model", async () => {
+    const { env, run } = environment();
+    await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "چرا باتری گوشی داغ می‌کند؟" }] })
+    }), env);
+    const call = run.mock.calls[0];
+    const request = call?.[1] as { messages?: Array<{ role: string; content: string }> };
+    const system = request.messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("فارسی");
+    expect(system).toContain("Markdown");
+    expect(system).toContain("**");
+  });
+
   it("calls Workers AI and returns the model response", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
