@@ -21,6 +21,13 @@ class PhoneXrayAiScopeGuardTest {
     }
 
     @Test
+    fun allowsShortFollowUpsOnlyAfterAnInScopeQuestion() {
+        val history = listOf(AiChatMessage("user", "چرا باتری گوشی زود خالی می‌شود؟"))
+        assertTrue(PhoneXrayAiScopeGuard.isAllowed("چطور بررسی کنم؟", history))
+        assertFalse(PhoneXrayAiScopeGuard.isAllowed("قیمتش چنده؟", emptyList()))
+    }
+
+    @Test
     fun rejectsUnrelatedQuestionsBeforeNetworkSubmission() {
         assertFalse(PhoneXrayAiScopeGuard.isAllowed("قیمت دلار امروز چنده؟"))
         assertFalse(PhoneXrayAiScopeGuard.isAllowed("یه داستان ترسناک تعریف کن"))
