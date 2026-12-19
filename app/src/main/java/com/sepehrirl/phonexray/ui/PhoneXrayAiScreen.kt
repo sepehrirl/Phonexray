@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -148,16 +149,23 @@ fun PhoneXrayAiScreen(
         }
 
         if (error != null) {
-            Text(
-                when (error) {
-                    "rate_limited" -> if (fa) "تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره امتحان کن." else "Too many requests. Please try again shortly."
-                    "message_too_long" -> if (fa) "پیام بیش از حد طولانی است." else "Your message is too long."
-                    "empty_message" -> if (fa) "اول یک پیام بنویس." else "Write a message first."
-                    else -> if (fa) "پاسخ دریافت نشد. اتصال را بررسی کن و دوباره تلاش کن." else "No reply received. Check the connection and try again."
-                },
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 11.sp
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    when (error) {
+                        "rate_limited" -> if (fa) "تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره امتحان کن." else "Too many requests. Please try again shortly."
+                        "message_too_long" -> if (fa) "پیام بیش از حد طولانی است." else "Your message is too long."
+                        "empty_message" -> if (fa) "اول یک پیام بنویس." else "Write a message first."
+                        else -> if (fa) "پاسخ دریافت نشد. اتصال را بررسی کن و دوباره تلاش کن." else "No reply received. Check the connection and try again."
+                    },
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 11.sp
+                )
+                if (error == "request_failed" || error == "service_unavailable" || error == "rate_limited") {
+                    TextButton(onClick = { viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null) }) {
+                        Text(if (fa) "تلاش دوباره" else "Try again")
+                    }
+                }
+            }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
