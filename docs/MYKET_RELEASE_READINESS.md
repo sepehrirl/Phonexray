@@ -47,7 +47,7 @@ This checklist is based on Myket's official developer knowledge base. It is a pr
 
 - [ ] Reserve `com.sepehrirl.phonexray` in the Myket developer panel and verify it is available. Do not change the Application ID after first publication.
 - [ ] Confirm the public app title in Persian and English and keep it consistent with the installed app label.
-- [ ] Finish Persian localization of all user-facing diagnostic screens, errors, dialogs, and accessibility descriptions. The current MVP still contains substantial English diagnostic copy. Myket explicitly prefers Persian UI/content where possible.
+- [x] Complete a source-level audit of Persian/English navigation, diagnostic labels, sensor names, status values, AI states, and known error messages. Remaining release gate: verify every screen, dialog, empty state, PDF and TalkBack reading order on physical devices; this source audit does not replace runtime accessibility testing.
 - [ ] Produce at least 3 genuine screenshots captured from the final running app. Myket requires at least 3 in-app screenshots.
 - [ ] Prepare a square high-resolution store icon and verify it matches the icon embedded in the APK.
 - [ ] Add the final developer support email to the Myket listing. Myket's publishing guide marks the email contact as required.
@@ -73,7 +73,7 @@ This checklist is based on Myket's official developer knowledge base. It is a pr
 | Network access | Required for optional Cloudflare AI and connectivity checks | Keep listing and privacy policy explicit that AI is online; audit network behavior |
 | Privacy policy | In-app EN/FA | Keep it synchronized with actual behavior |
 | Screenshots | Not prepared | Minimum 3 authentic screenshots |
-| Localization | Partial | Complete Persian UI before release |
+| Localization | Source-level audit completed | Verify Persian/English screens, dialogs, errors and generated PDF on physical devices |
 | Device testing | Not verified on physical device in CI | Manual test on real devices required |
 
 ## 4. PhoneXray-specific risk review
