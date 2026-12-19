@@ -94,20 +94,28 @@ fun PhoneXrayAiScreen(
     val prompts = if (fa) listOf(
         "باتری گوشی زود خالی می‌شود",
         "چرا گوشی داغ می‌کند؟",
+        "دمای باتری را توضیح بده",
         "چرا گوشی کند شده؟",
+        "CPU و RAM چه فرقی دارند؟",
         "فضای ذخیره‌سازی را بررسی کن",
         "گزارش PhoneXray را توضیح بده",
         "چرا حسگر گوشی کار نمی‌کند؟",
         "مشکل وای‌فای گوشی را حل کنم؟",
+        "مشخصات نمایشگر یعنی چه؟",
+        "چرا دوربین گوشی باز نمی‌شود؟",
         "چطور عمر باتری را بیشتر کنم؟"
     ) else listOf(
         "My phone battery drains quickly",
         "Why does my phone overheat?",
+        "Explain battery temperature",
         "Why has my phone become slow?",
+        "What is the difference between CPU and RAM?",
         "Check my storage",
         "Explain my PhoneXray report",
         "Why is a phone sensor not working?",
         "How do I fix phone Wi-Fi?",
+        "Explain my display specifications",
+        "Why won't my phone camera open?",
         "How can I improve battery life?"
     )
 
