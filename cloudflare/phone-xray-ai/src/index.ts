@@ -14,7 +14,7 @@ export interface Env {
 }
 
 const API_VERSION = "1";
-const MAX_BODY_BYTES = 16_384;
+const MAX_BODY_BYTES = 65_536;
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 4_000;
 const MAX_CONTEXT_CHARS = 3_000;
