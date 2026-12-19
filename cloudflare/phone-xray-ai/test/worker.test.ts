@@ -71,6 +71,17 @@ describe("PhoneXray AI Worker", () => {
     expect(last?.status).toBe(429);
   });
 
+  it("rejects out-of-scope requests before invoking Workers AI", async () => {
+    const { env, run } = environment();
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "قیمت دلار امروز چنده؟" }] })
+    }), env);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ error: { code: "out_of_scope" } });
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("calls Workers AI and returns the model response", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
