@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddComment
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
@@ -65,6 +66,7 @@ fun PhoneXrayAiScreen(
     viewModel: PhoneXrayAiViewModel,
     isPersian: Boolean,
     diagnosticsContext: String,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val status by viewModel.status.collectAsStateWithLifecycle()
@@ -129,6 +131,9 @@ fun PhoneXrayAiScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.ArrowBack, contentDescription = if (fa) "بازگشت" else "Back")
+            }
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                 Icon(
                     Icons.Default.AutoAwesome,
