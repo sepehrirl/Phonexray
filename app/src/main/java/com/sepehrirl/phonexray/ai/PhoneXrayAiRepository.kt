@@ -7,8 +7,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 
 class PhoneXrayAiRepository(context: Context) {
     private val appContext = context.applicationContext
@@ -30,29 +33,29 @@ class PhoneXrayAiRepository(context: Context) {
 
     suspend fun checkStatus(): AiServiceStatus = withContext(Dispatchers.IO) {
         if (!hasValidatedInternet()) return@withContext AiServiceStatus.OFFLINE
+        val connection = (URL("$BASE_URL/health").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            useCaches = false
+            instanceFollowRedirects = false
+            setRequestProperty("Accept", "application/json")
+        }
         try {
-            val connection = (URL("$BASE_URL/health").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 7_000
-                readTimeout = 7_000
-                instanceFollowRedirects = false
-            }
-            try {
-                if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                    val response = connection.inputStream.bufferedReader().use { it.readText() }
-                    if (JSONObject(response).optString("status") == "ok") {
-                        AiServiceStatus.READY
-                    } else {
-                        AiServiceStatus.SERVICE_UNAVAILABLE
-                    }
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                AiServiceStatus.SERVICE_UNAVAILABLE
+            } else {
+                val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                if (JSONObject(response).optString("status") == "ok") {
+                    AiServiceStatus.READY
                 } else {
                     AiServiceStatus.SERVICE_UNAVAILABLE
                 }
-            } finally {
-                connection.disconnect()
             }
         } catch (_: Exception) {
             AiServiceStatus.SERVICE_UNAVAILABLE
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -62,44 +65,78 @@ class PhoneXrayAiRepository(context: Context) {
     ): AiChatResult = withContext(Dispatchers.IO) {
         require(messages.isNotEmpty()) { "empty_message" }
         require(messages.size <= MAX_HISTORY) { "too_many_messages" }
-        require(messages.all { it.role in setOf("user", "assistant") && it.content.isNotBlank() && it.content.length <= MAX_MESSAGE_CHARS }) {
-            "invalid_message"
-        }
+        require(messages.all {
+            it.role in setOf("user", "assistant") &&
+                it.content.isNotBlank() &&
+                it.content.length <= MAX_MESSAGE_CHARS
+        }) { "invalid_message" }
         require(messages.last().role == "user") { "last_message_must_be_user" }
-        require(diagnosticsContext == null || diagnosticsContext.length <= 3_000) { "diagnostics_context_too_large" }
+        require(diagnosticsContext == null || diagnosticsContext.length <= 3_000) {
+            "diagnostics_context_too_large"
+        }
+
+        if (!hasValidatedInternet()) throw AiServiceException("offline")
 
         val messageArray = JSONArray()
         messages.forEach { message ->
             messageArray.put(JSONObject().put("role", message.role).put("content", message.content))
         }
         val payload = JSONObject().put("messages", messageArray)
-        if (!diagnosticsContext.isNullOrBlank()) payload.put("diagnosticsContext", diagnosticsContext)
+        if (!diagnosticsContext.isNullOrBlank()) {
+            payload.put("diagnosticsContext", diagnosticsContext)
+        }
 
         val connection = (URL("$BASE_URL/v1/chat").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
-            connectTimeout = 12_000
-            readTimeout = 90_000
+            connectTimeout = 20_000
+            readTimeout = 120_000
             doOutput = true
+            useCaches = false
+            instanceFollowRedirects = false
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "PhoneXray-Android")
         }
         try {
             connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (code !in 200..299) {
-                val errorCode = runCatching { JSONObject(body).getJSONObject("error").optString("code") }.getOrNull()
+                val errorCode = runCatching {
+                    JSONObject(body).getJSONObject("error").optString("code")
+                }.getOrNull()?.takeIf { it.isNotBlank() }
                 throw AiServiceException(errorCode ?: "http_$code")
             }
-            val response = JSONObject(body)
+
+            val response = try {
+                JSONObject(body)
+            } catch (failure: Exception) {
+                throw AiServiceException("invalid_response", failure)
+            }
             val reply = response.optString("reply").trim()
-            if (reply.isBlank()) throw AiServiceException("empty_response")
-            AiChatResult(reply = reply, model = response.optString("model", "Cloudflare Workers AI"))
+            if (reply.isBlank()) throw AiServiceException("empty_model_response")
+            AiChatResult(
+                reply = reply,
+                model = response.optString("model").ifBlank { "Cloudflare Workers AI" }
+            )
+        } catch (failure: AiServiceException) {
+            throw failure
+        } catch (failure: SocketTimeoutException) {
+            throw AiServiceException("timeout", failure)
+        } catch (failure: UnknownHostException) {
+            throw AiServiceException("network_error", failure)
+        } catch (failure: IOException) {
+            throw AiServiceException("network_error", failure)
+        } catch (failure: Exception) {
+            throw AiServiceException("request_failed", failure)
         } finally {
             connection.disconnect()
         }
     }
 }
 
-class AiServiceException(val errorCode: String) : Exception(errorCode)
+class AiServiceException(
+    val errorCode: String,
+    cause: Throwable? = null
+) : Exception(errorCode, cause)
