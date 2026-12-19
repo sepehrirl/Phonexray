@@ -57,7 +57,7 @@ jobs:
         with:
           name: PhoneXray-dependency-license-audit
           path: |
-            build/reports/dependency-license/**
+            app/build/reports/dependency-license/**
             cloudflare/phone-xray-ai/package-lock.json
             cloudflare/phone-xray-ai/worker-all-licenses.json
             cloudflare/phone-xray-ai/worker-production-licenses.json
