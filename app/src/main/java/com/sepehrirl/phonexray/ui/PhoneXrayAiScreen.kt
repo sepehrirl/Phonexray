@@ -67,7 +67,7 @@ fun PhoneXrayAiScreen(
         AiServiceStatus.CHECKING -> if (fa) "در حال بررسی اتصال…" else "Checking connection…"
         AiServiceStatus.OFFLINE -> if (fa) "اینترنت در دسترس نیست" else "No internet connection"
         AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرویس هوش مصنوعی در دسترس نیست" else "AI service unavailable"
-        AiServiceStatus.READY -> if (fa) "آماده پاسخ‌گویی" else "Ready to chat"
+        AiServiceStatus.READY -> if (fa) "اتصال به سرویس برقرار است" else "AI service reachable"
         AiServiceStatus.SENDING -> if (fa) "در حال دریافت پاسخ…" else "Generating response…"
         AiServiceStatus.ERROR -> if (fa) "خطا در دریافت پاسخ" else "Response error"
     }
