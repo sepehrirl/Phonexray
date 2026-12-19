@@ -87,7 +87,12 @@ function matchesPhoneXrayScope(value: string): boolean {
 
 function isInScope(question: string, previousMessages: AiMessage[] = []): boolean {
   const normalized = normalizeScopeText(question);
-  if (matchesPhoneXrayScope(question) || INTRODUCTIONS.some(term => normalized.includes(normalizeScopeText(term)))) return true;
+  const isIntroduction = INTRODUCTIONS.some(term => {
+    const candidate = normalizeScopeText(term);
+    return normalized === candidate || normalized.startsWith(candidate + " ") ||
+      (candidate.length > 5 && normalized.includes(candidate));
+  });
+  if (matchesPhoneXrayScope(question) || isIntroduction) return true;
   const followUp = FOLLOW_UPS.some(term => normalized === normalizeScopeText(term) || normalized.startsWith(normalizeScopeText(term) + " "));
   return followUp && previousMessages.some(message => message.role === "user" && matchesPhoneXrayScope(message.content));
 }
