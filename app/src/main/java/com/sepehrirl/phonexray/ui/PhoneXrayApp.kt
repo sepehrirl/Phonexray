@@ -661,27 +661,42 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
         "Thermal status" to snapshot.thermalStatus,
         "Power saving mode" to snapshot.powerSaveMode
     )
+    val level = snapshot.level.value?.toString() ?: "—"
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            DiagnosticScreenHeader(
-                eyebrow = tr("BATTERY & THERMAL LAB", fa),
-                title = tr("Power diagnostics", fa),
-                description = tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa)
-            )
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(if (fa) "آزمایشگاه انرژی" else "POWER & THERMAL LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "وضعیت باتری" else "Battery overview", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (fa) "سطح شارژ گزارش‌شده" else "REPORTED CHARGE", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(if (level == "—") level else "$level%", color = MaterialTheme.colorScheme.primary, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (fa) "وضعیت" else "STATUS", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.status.value?.let { tr(it, fa) } ?: localizedStatus(snapshot.status.status.name, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text(tr("Measurements exposed by Android system APIs. No battery health estimate is fabricated.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
+            }
         }
-        items(readings) { (title, reading) ->
+        item {
+            Text(if (fa) "اندازه‌گیری‌ها" else "MEASUREMENTS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
+        items(readings, key = { it.first }) { (title, reading) ->
             DisplayReadingCard(tr(title, fa), reading, fa)
         }
         item {
-            Text(
-                tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Text(tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }
@@ -689,30 +704,48 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
 @Composable
 private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
     val fa = isPersian
+    val readings = listOf(
+        "Physical display mode" to snapshot.resolution,
+        "Current refresh rate" to snapshot.refreshRate,
+        "Supported refresh rates" to snapshot.supportedRefreshRates,
+        "Logical density" to snapshot.density,
+        "Density scale" to snapshot.densityScale,
+        "Font scale" to snapshot.fontScale
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            DiagnosticScreenHeader(
-                eyebrow = tr("DISPLAY DIAGNOSTICS", fa),
-                title = tr("Screen specifications", fa),
-                description = tr("Read from the active Android display and app resource configuration.", fa)
-            )
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(if (fa) "آزمایشگاه نمایشگر" else "DISPLAY LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "مشخصات صفحه‌نمایش" else "Screen overview", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(snapshot.resolution.value ?: localizedStatus(snapshot.resolution.status.name, fa), color = MaterialTheme.colorScheme.primary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(if (fa) "نرخ نوسازی فعلی" else "CURRENT REFRESH", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.refreshRate.value ?: "—", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(if (fa) "مقیاس تراکم" else "DENSITY SCALE", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.densityScale.value ?: "—", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text(tr("Read from the active Android display and app resource configuration.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
+            }
         }
-        item { DisplayReadingCard("Physical display mode", snapshot.resolution, fa) }
-        item { DisplayReadingCard("Current refresh rate", snapshot.refreshRate, fa) }
-        item { DisplayReadingCard("Supported refresh rates", snapshot.supportedRefreshRates, fa) }
-        item { DisplayReadingCard("Logical density", snapshot.density, fa) }
-        item { DisplayReadingCard("Density scale", snapshot.densityScale, fa) }
-        item { DisplayReadingCard("Font scale", snapshot.fontScale, fa) }
+        item { Text(if (fa) "جزئیات فنی" else "TECHNICAL DETAILS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+        items(readings, key = { it.first }) { (title, reading) ->
+            DisplayReadingCard(tr(title, fa), reading, fa)
+        }
         item {
-            Text(
-                tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Text(tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }
@@ -913,31 +946,31 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
     val fa = isPersian
     Card(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text(if (sensor.name == sensor.typeLabel) tr(sensor.name, fa) else sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(tr(sensor.vendor, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                Text(if (fa) "مشاهده زنده ←" else "LIVE DETAILS →", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(if (sensor.name == sensor.typeLabel) tr(sensor.name, fa) else sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(tr(sensor.vendor, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Range", formatSensorNumber(sensor.maximumRange), fa)
                 SensorMetric("Resolution", formatSensorNumber(sensor.resolution), fa)
                 SensorMetric("Power", formatSensorNumber(sensor.powerMilliAmps) + " mA", fa)
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Version", sensor.version.toString(), fa)
                 SensorMetric("Mode", tr(sensor.reportingMode, fa), fa)
                 SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event", fa)
             }
-            Text(
-                tr(if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp
-            )
+            Text(tr(if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor", fa), color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
         }
     }
 }
-
 
 @Composable
 private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: () -> Unit) {
