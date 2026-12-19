@@ -1521,7 +1521,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
         } }
         item { SettingsGroup(if (fa) "حریم خصوصی و داده‌ها" else "PRIVACY & DATA") {
-            Text(if (fa) "اطلاعات تشخیصی و گزارش‌ها به‌صورت محلی روی دستگاه پردازش و نگهداری می‌شوند. PhoneXray حساب کاربری، تبلیغات، ردیابی یا ارسال خودکار داده به سرور ندارد." else "Diagnostic readings and reports are processed and stored locally. PhoneXray has no account system, ads, tracking, or automatic data uploads.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(if (fa) "اطلاعات تشخیصی و گزارش‌ها به‌صورت محلی نگهداری می‌شوند. دستیار هوشمند آنلاین است و فقط پیام‌هایی را که ارسال می‌کنید، به Cloudflare می‌فرستد؛ خلاصه سخت‌افزار فقط با فعال‌کردن گزینه اشتراک‌گذاری ارسال می‌شود." else "Diagnostic readings and reports are stored locally. The online AI assistant sends only messages you submit to Cloudflare; a hardware summary is sent only when you enable its sharing option.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             TextButton(onClick = { showPrivacyPolicy = true }) {
                 Text(if (fa) "مطالعه سیاست کامل حریم خصوصی" else "Read full privacy policy", color = MaterialTheme.colorScheme.primary)
             }
@@ -1555,7 +1555,7 @@ private fun PrivacyPolicyDialog(isPersian: Boolean, onDismiss: () -> Unit) {
 آخرین به‌روزرسانی: ۱۸ دسامبر ۲۰۲۶
 
 ۱. خلاصه
-PhoneXray یک ابزار تشخیصی آفلاین برای نمایش اطلاعاتی است که سیستم‌عامل اندروید از طریق APIهای عمومی در اختیار برنامه قرار می‌دهد. برنامه برای استفاده عادی به ساخت حساب یا اتصال اینترنت نیاز ندارد.
+PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
 
 ۲. اطلاعاتی که روی دستگاه پردازش می‌شوند
 بسته به قابلیت‌هایی که باز می‌کنید، برنامه ممکن است اطلاعات فنی دستگاه مانند سازنده و مدل، نسخه اندروید، حافظه، فضای ذخیره‌سازی، مشخصات نمایشگر، وضعیت باتری، وضعیت حرارتی عمومی، اطلاعات ساخت سیستم، قابلیت‌های اعلام‌شده سخت‌افزار و فهرست حسگرهای قابل مشاهده را بخواند.
@@ -1569,10 +1569,10 @@ PhoneXray یک ابزار تشخیصی آفلاین برای نمایش اطلا
 اگر گزینه خروجی و اشتراک‌گذاری PDF را انتخاب کنید، Android پنجره اشتراک‌گذاری را نمایش می‌دهد. فایل فقط در صورتی از محیط برنامه خارج می‌شود که خودتان یک برنامه یا مقصد را انتخاب کنید. گزارش ممکن است شامل اطلاعات فنی دستگاه باشد؛ پیش از ارسال، محتوای آن و مقصد انتخابی را بررسی کنید.
 
 ۵. مجوزها و دسترسی‌ها
-نسخه فعلی برای قابلیت‌های تشخیصی خود مجوز حساس یا دسترسی به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها درخواست نمی‌کند. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
+برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری، ابزار تحلیل‌گر شخص ثالث یا شناسه تبلیغاتی برای ردیابی ندارد.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. متن پیام‌هایی که برای دریافت پاسخ AI ارسال می‌کنید، برای پردازش به Cloudflare Workers AI فرستاده می‌شود و در نسخه فعلی توسط PhoneXray ذخیره نمی‌شود.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
@@ -1590,7 +1590,7 @@ PhoneXray Privacy Policy
 Last updated: December 18, 2026
 
 1. Overview
-PhoneXray is an offline diagnostic utility that displays information exposed by Android through public APIs. Normal use does not require an account or an internet connection.
+PhoneXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
 
 2. Information processed on your device
 Depending on the screens you open, the app may read technical device information such as manufacturer and model, Android version, memory, storage, display specifications, battery state, public thermal status, system build information, Android-declared hardware capabilities, and the sensors exposed by the device.
@@ -1607,7 +1607,7 @@ If you choose Export and share PDF, Android opens the system share sheet. The fi
 The current version does not request sensitive permissions for its diagnostic features, or access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, third-party analytics, or advertising-ID tracking.
+The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to Cloudflare Workers AI for inference and are not stored by PhoneXray in this version.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
