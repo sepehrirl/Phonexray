@@ -46,7 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,7 +73,7 @@ fun PhoneXrayAiScreen(
     diagnosticsContext: String,
     modifier: Modifier = Modifier
 ) {
-    val status by viewModel.status.collectAsState()
+    val status by viewModel.status.collectAsStateWithLifecycle()
     val messages by viewModel.messages.collectAsState()
     val error by viewModel.error.collectAsState()
     val includeDiagnostics by viewModel.includeDiagnostics.collectAsState()
@@ -224,8 +224,8 @@ fun PhoneXrayAiScreen(
             Switch(checked = includeDiagnostics, onCheckedChange = viewModel::setIncludeDiagnostics)
         }
 
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
