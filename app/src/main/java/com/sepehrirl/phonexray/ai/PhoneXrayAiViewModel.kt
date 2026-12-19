@@ -24,7 +24,9 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     private val _includeDiagnostics = MutableStateFlow(false)
     val includeDiagnostics: StateFlow<Boolean> = _includeDiagnostics.asStateFlow()
 
-    init { refreshStatus() }
+    init {
+        refreshStatus()
+    }
 
     fun refreshStatus() {
         viewModelScope.launch {
@@ -37,34 +39,36 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
         _includeDiagnostics.value = enabled
     }
 
+    fun clearConversation() {
+        _messages.value = emptyList()
+        _error.value = null
+        if (_status.value == AiServiceStatus.ERROR) refreshStatus()
+    }
+
     fun send(text: String, diagnosticsContext: String? = null) {
         val clean = text.trim()
+        if (_status.value == AiServiceStatus.SENDING) return
         if (clean.isBlank() || clean.length > PhoneXrayAiRepository.MAX_MESSAGE_CHARS) {
             _error.value = if (clean.isBlank()) "empty_message" else "message_too_long"
             return
         }
-        if (_status.value == AiServiceStatus.OFFLINE || _status.value == AiServiceStatus.SERVICE_UNAVAILABLE) {
-            refreshStatus()
-            _error.value = "service_unavailable"
-            return
-        }
+
         val next = _messages.value + AiChatMessage("user", clean)
         _messages.value = next
         _error.value = null
         _status.value = AiServiceStatus.SENDING
         viewModelScope.launch {
             try {
-                val result = repository.sendMessage(next.takeLast(PhoneXrayAiRepository.MAX_HISTORY), diagnosticsContext)
+                val result = repository.sendMessage(
+                    next.takeLast(PhoneXrayAiRepository.MAX_HISTORY),
+                    diagnosticsContext
+                )
                 _messages.value = _messages.value + AiChatMessage("assistant", result.reply)
                 _status.value = AiServiceStatus.READY
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                _error.value = when ((failure as? AiServiceException)?.errorCode) {
-                    "rate_limited" -> "rate_limited"
-                    "request_too_large", "invalid_request" -> "invalid_request"
-                    else -> "request_failed"
-                }
+                _error.value = mapAiFailureToCode(failure)
                 _status.value = AiServiceStatus.ERROR
             }
         }
@@ -77,21 +81,40 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
         _status.value = AiServiceStatus.SENDING
         viewModelScope.launch {
             try {
-                val result = repository.sendMessage(history.takeLast(PhoneXrayAiRepository.MAX_HISTORY), diagnosticsContext)
+                val result = repository.sendMessage(
+                    history.takeLast(PhoneXrayAiRepository.MAX_HISTORY),
+                    diagnosticsContext
+                )
                 _messages.value = _messages.value + AiChatMessage("assistant", result.reply)
                 _status.value = AiServiceStatus.READY
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                _error.value = when ((failure as? AiServiceException)?.errorCode) {
-                    "rate_limited" -> "rate_limited"
-                    "request_too_large", "invalid_request" -> "invalid_request"
-                    else -> "request_failed"
-                }
+                _error.value = mapAiFailureToCode(failure)
                 _status.value = AiServiceStatus.ERROR
             }
         }
     }
 
-    fun clearError() { _error.value = null }
+    fun clearError() {
+        _error.value = null
+    }
+}
+
+fun mapAiFailureToCode(failure: Throwable): String {
+    val code = (failure as? AiServiceException)?.errorCode
+    return when (code) {
+        "offline" -> "offline"
+        "rate_limited" -> "rate_limited"
+        "message_too_long" -> "message_too_long"
+        "ai_not_configured" -> "ai_not_configured"
+        "ai_unavailable" -> "ai_unavailable"
+        "empty_model_response" -> "empty_model_response"
+        "invalid_response" -> "invalid_response"
+        "request_too_large", "invalid_request" -> code
+        "network_error" -> "network_error"
+        "timeout" -> "timeout"
+        null -> "request_failed"
+        else -> code
+    }
 }
