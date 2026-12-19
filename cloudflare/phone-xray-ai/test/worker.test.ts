@@ -45,6 +45,19 @@ describe("PhoneXray AI Worker", () => {
     expect(response.status).toBe(413);
   });
 
+  it("accepts chat-completion shaped model responses", async () => {
+    const run = vi.fn(async () => ({
+      choices: [{ message: { content: "پاسخ مدل" } }]
+    }));
+    const env = { AI: { run }, MODEL_NAME: "test-model" } as unknown as Env;
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "سلام" }] })
+    }), env);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ reply: "پاسخ مدل" });
+  });
+
   it("rate limits repeated requests from the same client", async () => {
     const { env } = environment();
     let last: Response | undefined;
