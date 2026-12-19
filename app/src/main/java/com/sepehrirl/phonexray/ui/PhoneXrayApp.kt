@@ -1607,7 +1607,7 @@ This information is not automatically sent to the developer or another server.
 If you choose Export and share PDF, Android opens the system share sheet. The file leaves the app only if you select a destination. A report may contain technical device information; review its contents and the selected destination before sharing.
 
 5. Permissions and access
-The current version does not request sensitive permissions for its diagnostic features, or access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
+The app uses internet and network-state access for connectivity checks and its online AI assistant. It does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
 The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to Cloudflare Workers AI for inference and are not stored by PhoneXray in this version.
