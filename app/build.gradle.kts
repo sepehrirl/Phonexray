@@ -19,7 +19,7 @@ val appVersionName = appVersionProperties.getProperty("VERSION_NAME")?.trim()
 val appVersionCode = appVersionProperties.getProperty("VERSION_CODE")?.trim()?.toIntOrNull()
     ?: error("VERSION_CODE must be a positive integer in version.properties")
 
-if (!Regex("""^\\d+\\.\\d+\\.\\d+$""").matches(appVersionName)) {
+if (!Regex("""^\d+\.\d+\.\d+$""").matches(appVersionName)) {
     error("VERSION_NAME must use MAJOR.MINOR.PATCH format, for example 1.0.0")
 }
 if (appVersionCode <= 0) {
