@@ -11,7 +11,7 @@
 
 ### Smart status notification
 
-The ongoing notification is a **last-known snapshot**, not a claim that the phone is being continuously monitored. It is refreshed after PhoneXray collects diagnostics while the app is active. It must include the last update time and a clear action to open PhoneXray. It must not start a foreground service merely to keep a decorative notification alive.
+The ongoing notification is a **last-known snapshot**, not a claim that the phone is being continuously monitored. It is refreshed after PhoneXray collects diagnostics while the app is active. The collapsed view is a short, transparent prompt that invites the user to expand the notification; the expanded view carries the battery, temperature, RAM gauges, last-update time, and a tap target that opens PhoneXray. There is no app-defined colored panel or tint behind the custom notification content. It must not start a foreground service merely to keep a decorative notification alive.
 
 ### Warning alerts
 
@@ -21,10 +21,11 @@ Background alert monitoring is not promised in this first implementation. It wou
 
 ### Home-screen widgets
 
-- Small: compact battery and temperature glance.
-- Medium: battery, temperature, RAM, storage, and last update.
-- Large: full battery, temperature, memory, storage, CPU core count, and last update.
-- All expose a refresh action and open the app when the main surface is tapped. Settings uses Android's supported request-pin flow; the user confirms placement in the launcher.
+- Small: compact battery gauge, battery temperature, RAM, and a large refresh touch target.
+- Medium: a two-row, four-metric dashboard for battery, temperature, RAM, and free storage, plus last update.
+- Large: battery, temperature, RAM, free storage, CPU core count, and last update.
+- All expose a distinct refresh touch target and open the app when the main surface is tapped. Settings uses Android's supported request-pin flow; the user confirms placement in the launcher.
+- Widget surfaces have no border stroke. Android 12+ uses the platform's system app-widget background corner radius and outline clipping; older versions fall back to a rounded shape drawable.
 - The system controls widget refresh scheduling. A 30-minute platform update interval is used as a fallback; app refreshes and explicit widget refresh actions can update it sooner.
 - No five-second polling, alarms, or background loops are used for widgets.
 
@@ -33,7 +34,7 @@ Background alert monitoring is not promised in this first implementation. It wou
 1. **Policy foundation:** deterministic alert classification with unit tests.
 2. **Notification delivery:** notification channel, Android 13+ permission flow, ongoing last-known status notification, deduplicated warning alerts, and settings controls.
 3. **Widget data and provider:** safe snapshot model, widget provider, explicit refresh/open actions, and bounded system-managed refresh.
-4. **Layouts and localization:** branded compact/expanded notification RemoteViews, a monochrome status-bar icon, three responsive widget sizes, Persian/English resources, RTL, and unavailable states.
+4. **Layouts and localization:** a native-looking collapsed notification prompt, compact expanded notification details with no app-painted panel, a monochrome status-bar icon, three responsive widget sizes with launcher-matched rounded clipping, Persian/English resources, RTL, and unavailable states.
 5. **Verification:** unit tests, Android CI/lint/build, manifest review, permission review, and manual launcher/notification shade testing on physical devices.
 
 ## Privacy and resource limits
