@@ -1590,7 +1590,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         } else {
             android.widget.Toast.makeText(
                 context,
-                if (fa) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و PhoneXray را انتخاب کن."
+                if (preferences.language == AppLanguage.PERSIAN) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و PhoneXray را انتخاب کن."
                 else "Open Widgets from your home screen and choose PhoneXray.",
                 android.widget.Toast.LENGTH_LONG
             ).show()
