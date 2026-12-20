@@ -75,4 +75,4 @@ The dependency audit workflow currently uses `npm install` because a CI attempt 
 
 The first run of the new metadata-validation step exposed a workflow path bug: the Python check runs from the Worker directory, so the Android report path must be resolved as `../../app/build/...`. This has been corrected; rerun the audit before treating the validation gate as green.
 
-The subsequent audit run confirmed the Android report path fix and exposed one more relative-path issue for the Worker JSON check (the step already runs inside `cloudflare/phone-xray-ai`). The check now reads `worker-all-licenses.json` relative to that working directory; rerun before treating the dependency audit gate as green.
+The subsequent audit run confirmed the Android report path fix and exposed one more relative-path issue for the Worker JSON check (the step already runs inside `cloudflare/phone-xray-ai`). The check now reads `worker-all-licenses.json` relative to that working directory. GitHub Actions run 50629947045 completed successfully, generated all reports, and passed the missing-license-metadata checks.
