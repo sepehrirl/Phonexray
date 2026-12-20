@@ -75,7 +75,11 @@ class PhoneXrayNotificationManager(context: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$updated"))
             .setContentIntent(openAppPendingIntent()).setOnlyAlertOnce(true).setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_LOW).build()
-        if (!canPostNotifications()) return
+        if (!notifications.areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                appContext, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
         runCatching {
             notifications.notify(STATUS_NOTIFICATION_ID, notification)
             preferences.edit().putString(KEY_LAST_STATUS_CONTENT, body).apply()
@@ -119,7 +123,11 @@ class PhoneXrayNotificationManager(context: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setContentIntent(openAppPendingIntent()).setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_HIGH).build()
-        if (!canPostNotifications()) return
+        if (!notifications.areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                appContext, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
         runCatching { notifications.notify(alertNotificationId(alert.name), notification) }
     }
 
