@@ -66,3 +66,9 @@ PhoneXray is a diagnostic viewer for information exposed by Android public APIs.
 ## Online AI disclosure (added 2026-12-19)
 
 The app is not fully offline. Core diagnostics, preferences, and saved reports are processed/stored locally. The optional AI assistant requires internet access; user-submitted chat messages are sent to the PhoneXray Cloudflare Worker for inference. The AI screen now explains this before chat use. A minimized device summary is attached only after the user explicitly enables the clearly named, off-by-default device-summary option. The Worker temporarily uses request IP metadata as an in-memory rate-limit key; the app database does not store it. The Worker does not store conversations in the app database or log prompt contents in application logs, but this statement does not make claims about Cloudflare's separate service-level data handling. Keep the public privacy policy, AI notice, README and Myket listing aligned with the deployed implementation.
+
+## Dependency-license audit evidence (2026-12-20)
+
+The resolved report from CI run 50558185223 is summarized in [DEPENDENCY_LICENSE_INVENTORY.md](../DEPENDENCY_LICENSE_INVENTORY.md). It contains 117 Android release-runtime artifacts and 146 Worker toolchain packages, with no missing license name/URL metadata in the Android graph or missing license metadata in the Worker graph. The audit found LGPL-3.0-or-later entries in Wrangler tooling and an empty Android imported-module list; Gradle plugin transitives and dual/multi-license texts still require manual review. The generated npm lockfile is currently retained as a CI artifact, not committed to this branch.
+
+The dependency audit workflow now installs the generated lockfile with `npm ci` and fails when package license metadata is missing.
