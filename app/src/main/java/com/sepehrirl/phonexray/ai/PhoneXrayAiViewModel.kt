@@ -25,8 +25,14 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     private val _hasSeenIntro = MutableStateFlow(introPreferences.getBoolean("intro_seen", false))
     val hasSeenIntro: StateFlow<Boolean> = _hasSeenIntro.asStateFlow()
 
+    private val _deviceContextConsentGranted = MutableStateFlow(
+        introPreferences.getBoolean("device_context_consent_granted", false)
+    )
     private val _includeDiagnostics = MutableStateFlow(
-        introPreferences.getBoolean("device_context_enabled", false)
+        shouldAttachDeviceContext(
+            _deviceContextConsentGranted.value,
+            introPreferences.getBoolean("device_context_enabled", false)
+        )
     )
     val includeDiagnostics: StateFlow<Boolean> = _includeDiagnostics.asStateFlow()
 
@@ -47,10 +53,12 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun resolveDeviceConsent(allow: Boolean) {
+        _deviceContextConsentGranted.value = allow
         _includeDiagnostics.value = allow
         _needsDeviceConsent.value = false
         introPreferences.edit()
             .putBoolean("device_context_consent_set", true)
+            .putBoolean("device_context_consent_granted", allow)
             .putBoolean("device_context_enabled", allow)
             .apply()
     }
@@ -73,8 +81,13 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun setIncludeDiagnostics(enabled: Boolean) {
-        _includeDiagnostics.value = enabled
-        introPreferences.edit().putBoolean("device_context_enabled", enabled).apply()
+        // Enabling the clearly labelled control is an explicit opt-in.
+        if (enabled) _deviceContextConsentGranted.value = true
+        _includeDiagnostics.value = shouldAttachDeviceContext(_deviceContextConsentGranted.value, enabled)
+        introPreferences.edit()
+            .putBoolean("device_context_consent_granted", _deviceContextConsentGranted.value)
+            .putBoolean("device_context_enabled", _includeDiagnostics.value)
+            .apply()
     }
 
     fun clearConversation() {
@@ -103,7 +116,7 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
             try {
                 val result = repository.sendMessage(
                     next.takeLast(PhoneXrayAiRepository.MAX_HISTORY),
-                    diagnosticsContext
+                    permittedDeviceContext(diagnosticsContext, _deviceContextConsentGranted.value, _includeDiagnostics.value)
                 )
                 _messages.value = _messages.value + AiChatMessage("assistant", result.reply)
                 _status.value = AiServiceStatus.READY
