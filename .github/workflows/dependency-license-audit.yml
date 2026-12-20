@@ -46,9 +46,21 @@ jobs:
         run: |
           set -euo pipefail
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm install --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npx --yes license-checker --json --out worker-all-licenses.json
           npx --yes license-checker --production --json --out worker-production-licenses.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          android = json.loads(Path('app/build/reports/dependency-license/android-dependencies.json').read_text())
+          android_missing = [item.get('moduleName', '<unknown>') for item in android.get('dependencies', []) if not item.get('moduleLicense') or not item.get('moduleLicenseUrl')]
+          worker = json.loads(Path('cloudflare/phone-xray-ai/worker-all-licenses.json').read_text())
+          worker_missing = [name for name, item in worker.items() if name != 'phone-xray-ai-worker@1.0.0' and not item.get('licenses')]
+          if android_missing or worker_missing:
+              raise SystemExit(f'Missing license metadata. Android: {android_missing}; Worker: {worker_missing}')
+          print(f'License metadata present for {len(android.get("dependencies", []))} Android artifacts and {len(worker) - 1} Worker toolchain packages.')
+          PY
           npm test
           npm run typecheck
 
