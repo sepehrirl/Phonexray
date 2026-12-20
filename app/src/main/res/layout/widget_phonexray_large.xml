@@ -104,7 +104,7 @@
         <TextView
             android:id="@+id/widget_large_refresh"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:minWidth="64dp"
             android:gravity="center"
             android:fontFamily="@font/estedad_variable"
