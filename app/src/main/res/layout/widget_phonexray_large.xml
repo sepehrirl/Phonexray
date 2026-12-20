@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_large_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:background="@drawable/widget_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_large_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/estedad_variable"
+            android:text="PhoneXray"
+            android:textColor="#9AE6B4"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_large_updated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/estedad_variable"
+            android:text="Updated: --:--"
+            android:textColor="#AAB8C8"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="4dp">
+            <TextView android:id="@+id/widget_large_battery_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="Battery" android:textColor="#AAB8C8" android:textSize="12sp" />
+            <TextView android:id="@+id/widget_large_battery" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="--" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/widget_large_battery_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="5dp" android:max="100" android:progress="0" android:progressTint="#70D99A" android:progressBackgroundTint="#345347" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="4dp">
+            <TextView android:id="@+id/widget_large_temperature_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="Battery temp" android:textColor="#AAB8C8" android:textSize="12sp" />
+            <TextView android:id="@+id/widget_large_temperature" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="--" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="4dp">
+            <TextView android:id="@+id/widget_large_ram_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="RAM used" android:textColor="#AAB8C8" android:textSize="12sp" />
+            <TextView android:id="@+id/widget_large_ram" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="--" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/widget_large_ram_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="5dp" android:max="100" android:progress="0" android:progressTint="#78B8E8" android:progressBackgroundTint="#344A5A" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="4dp">
+            <TextView android:id="@+id/widget_large_storage_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="Storage free" android:textColor="#AAB8C8" android:textSize="12sp" />
+            <TextView android:id="@+id/widget_large_storage" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="--" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="4dp">
+            <TextView android:id="@+id/widget_large_cores_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="CPU cores" android:textColor="#AAB8C8" android:textSize="12sp" />
+            <TextView android:id="@+id/widget_large_cores" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="--" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_large_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:minWidth="64dp"
+            android:gravity="center"
+            android:fontFamily="@font/estedad_variable"
+            android:padding="8dp"
+            android:text="Refresh ↻"
+            android:textColor="#9AE6B4"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

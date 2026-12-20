@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">فون‌اکس‌ری</string>
+    <string name="widget_small_label">PhoneXray کوچک</string>
+    <string name="widget_medium_label">داشبورد متوسط PhoneXray</string>
+    <string name="widget_medium_description">نمای فشرده باتری، دما، رم و فضای ذخیره‌سازی.</string>
+    <string name="widget_large_label">داشبورد PhoneXray</string>
+    <string name="widget_small_description">نمای سریع باتری و دمای باتری.</string>
+    <string name="widget_large_description">داشبورد تشخیصی باتری، حافظه، فضای ذخیره‌سازی و پردازنده.</string>
 </resources>

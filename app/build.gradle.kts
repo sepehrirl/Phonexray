@@ -1,4 +1,9 @@
+import com.github.jk1.license.render.InventoryHtmlReportRenderer
+import com.github.jk1.license.render.JsonReportRenderer
+import com.github.jk1.license.render.ReportRenderer
+
 plugins {
+    id("com.github.jk1.dependency-license-report")
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -100,4 +105,16 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+licenseReport {
+    projects = arrayOf(project)
+    buildScriptProjects = arrayOf(rootProject, project)
+    configurations = arrayOf("releaseRuntimeClasspath")
+    unionParentPomLicenses = true
+    outputDir = layout.buildDirectory.dir("reports/dependency-license").get().asFile.absolutePath
+    renderers = arrayOf<ReportRenderer>(
+        JsonReportRenderer("android-dependencies.json", true),
+        InventoryHtmlReportRenderer("index.html", "PhoneXray Android dependencies")
+    )
 }

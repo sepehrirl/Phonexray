@@ -2,7 +2,16 @@ package com.sepehrirl.phonexray.ui
 
 import com.sepehrirl.phonexray.ai.AiServiceStatus
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
+import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import com.sepehrirl.phonexray.widgets.PhoneXraySmallWidgetProvider
+import com.sepehrirl.phonexray.widgets.PhoneXrayMediumWidgetProvider
+import com.sepehrirl.phonexray.widgets.PhoneXrayLargeWidgetProvider
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
@@ -61,10 +70,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +117,9 @@ import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.data.SystemSnapshot
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.SensorValueFormatter
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -113,6 +129,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import android.content.Intent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -137,6 +154,15 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val hardware by viewModel.hardware.collectAsStateWithLifecycle()
     val advanced by viewModel.advanced.collectAsStateWithLifecycle()
     val storageBenchmark by viewModel.storageBenchmark.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(5_000L)
+                viewModel.refresh()
+            }
+        }
+    }
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val fa = preferences.language == AppLanguage.PERSIAN
@@ -198,7 +224,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
             9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
             10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = Modifier.padding(padding))
-            else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
+            else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, Modifier.padding(padding))
         }
     }
 }
@@ -226,8 +252,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text(tr("XRAY REPORT", fa), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "گزارش تشخیصی دستگاه" else "DEVICE DIAGNOSTICS REPORT", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                 Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray نام گزارش اطلاعات تشخیصی دستگاه است."
+                    else "PhoneXray does not perform X-ray imaging. Xray refers to the device diagnostics report.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp
+                )
                 Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -349,11 +381,10 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 modifier = Modifier.fillMaxWidth()
                     .semantics {
                         role = Role.Button
-                        stateDescription = if (fa) {
-                            if (selected) "برای مقایسه انتخاب شده" else "برای مقایسه انتخاب نشده"
-                        } else {
-                            if (selected) "Selected for comparison" else "Not selected for comparison"
-                        }
+                        stateDescription = tr(
+                            if (selected) "Selected for comparison" else "Not selected for comparison",
+                            fa
+                        )
                     }
                     .clickable(role = Role.Button) {
                         if (selected) selectedHistoryIds.remove(saved.id)
@@ -422,21 +453,21 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val tools = if (isPersian) {
         listOf(
-            Triple("گزارش اشعه ایکس", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
+            Triple("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
             Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
             Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
             Triple("آزمایش‌های پیشرفته", "CPU، GPU، باتری، دوربین، حافظه و شبکه", 9),
             Triple("دستیار هوشمند PhoneXray", "گفت‌وگو و تحلیل هوشمند دستگاه", 10),
-            Triple("تنظیمات", "زبان، پوسته و حریم خصوصی", 8)
+            Triple("تنظیمات و پشتیبانی", "زبان، ظاهر، راهنما، حریم خصوصی و ارتباط", 8)
         )
     } else {
         listOf(
-            Triple("Xray Report", "View, save and compare diagnostic reports", 5),
+            Triple("Xray Diagnostic Report", "View, save and compare diagnostic reports", 5),
             Triple("System Intelligence", "Android build and kernel information", 6),
             Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
             Triple("Advanced Diagnostics", "CPU, GPU, battery, cameras, storage and network", 9),
             Triple("PhoneXray AI", "Chat and intelligent device analysis", 10),
-            Triple("Settings", "Language, appearance and privacy", 8)
+            Triple("Settings & support", "Language, appearance, guide, privacy and contact", 8)
         )
     }
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -908,6 +939,15 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
             }
         }
         item {
+            Text(
+                if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray فقط نام گزارش تشخیصی اطلاعات دستگاه است."
+                else "PhoneXray does not perform X-ray imaging; Xray is only the name of its device diagnostics report.",
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp
+            )
+        }
+        item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(if (fa) "نمای کلی سخت‌افزار" else "HARDWARE OVERVIEW", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -1060,7 +1100,7 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SensorMetric("Version", sensor.version.toString(), fa)
                 SensorMetric("Mode", tr(sensor.reportingMode, fa), fa)
-                SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else "Event", fa)
+                SensorMetric("Min delay", if (sensor.minimumDelayMicroseconds > 0) sensor.minimumDelayMicroseconds.toString() + " µs" else tr("Event", fa), fa)
             }
             Text(tr(if (sensor.isWakeUpSensor) "Wake-up sensor" else "Non-wake-up sensor", fa), color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
         }
@@ -1517,10 +1557,50 @@ private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, modifier: Modifier = Modifier) {
+private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
+    var statusNotificationEnabled by remember { mutableStateOf(notificationManager.isStatusEnabled()) }
+    var deviceAlertsEnabled by remember { mutableStateOf(notificationManager.isAlertsEnabled()) }
+    var pendingNotificationToggle by rememberSaveable { mutableStateOf<String?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            when (pendingNotificationToggle) {
+                "status" -> { notificationManager.setStatusEnabled(true); statusNotificationEnabled = true }
+                "alerts" -> { notificationManager.setAlertsEnabled(true); deviceAlertsEnabled = true }
+            }
+        }
+        pendingNotificationToggle = null
+    }
+    fun enableNotification(key: String) {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingNotificationToggle = key
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            if (key == "status") { notificationManager.setStatusEnabled(true); statusNotificationEnabled = true }
+            if (key == "alerts") { notificationManager.setAlertsEnabled(true); deviceAlertsEnabled = true }
+        }
+    }
+    fun pinWidget(provider: Class<out AppWidgetProvider>) {
+        val manager = AppWidgetManager.getInstance(context)
+        if (manager.isRequestPinAppWidgetSupported) {
+            manager.requestPinAppWidget(ComponentName(context, provider), null, null)
+        } else {
+            android.widget.Toast.makeText(
+                context,
+                if (preferences.language == AppLanguage.PERSIAN) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و PhoneXray را انتخاب کن."
+                else "Open Widgets from your home screen and choose PhoneXray.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
+    var showQuickGuide by remember { mutableStateOf(false) }
+    var showDeviceContextConsent by rememberSaveable { mutableStateOf(false) }
+    val includeDeviceContext by aiViewModel.includeDiagnostics.collectAsStateWithLifecycle()
     val fa = preferences.language == AppLanguage.PERSIAN
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -1539,10 +1619,85 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) }
             SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
         } }
-        item { SettingsGroup(if (fa) "حریم خصوصی و داده‌ها" else "PRIVACY & DATA") {
-            Text(if (fa) "اطلاعات تشخیصی و گزارش‌ها به‌صورت محلی نگهداری می‌شوند. دستیار هوشمند آنلاین است و فقط پیام‌هایی را که ارسال می‌کنید، به Cloudflare می‌فرستد؛ خلاصه سخت‌افزار فقط با فعال‌کردن گزینه اشتراک‌گذاری ارسال می‌شود." else "Diagnostic readings and reports are stored locally. The online AI assistant sends only messages you submit to Cloudflare; a hardware summary is sent only when you enable its sharing option.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        item { SettingsGroup(if (fa) "اعلان‌ها و هشدارهای دستگاه" else "DEVICE NOTIFICATIONS & ALERTS") {
+            Text(
+                if (fa) "اعلان وضعیت، آخرین اطلاعاتی را که هنگام بازبودن برنامه جمع‌آوری شده نمایش می‌دهد؛ پایش مخفی یا دائمی در پس‌زمینه انجام نمی‌شود."
+                else "The status notification shows the latest snapshot collected while the app is active. PhoneXray does not silently monitor in the background.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (fa) "اعلان وضعیت هوشمند" else "Smart status notification", fontWeight = FontWeight.SemiBold)
+                    Text(if (fa) "نمایش درصد باتری، دما و رم" else "Battery, temperature and RAM snapshot", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+                androidx.compose.material3.Switch(
+                    checked = statusNotificationEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled) enableNotification("status") else {
+                            notificationManager.setStatusEnabled(false)
+                            statusNotificationEnabled = false
+                        }
+                    }
+                )
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (fa) "هشدارهای مهم دستگاه" else "Important device alerts", fontWeight = FontWeight.SemiBold)
+                    Text(if (fa) "باتری کم، دمای بالای باتری و وضعیت حرارتی شدید" else "Low battery, high battery temperature and severe thermal status", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+                androidx.compose.material3.Switch(
+                    checked = deviceAlertsEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled) enableNotification("alerts") else {
+                            notificationManager.setAlertsEnabled(false)
+                            deviceAlertsEnabled = false
+                        }
+                    }
+                )
+            }
+            Text(
+                if (fa) "هشدارها فقط پس از تازه‌سازی اطلاعات در برنامه بررسی می‌شوند. برای دریافت اعلان، اجازهٔ اعلان اندروید لازم است."
+                else "Alerts are evaluated when diagnostics refresh in the app. Android notification permission is required.",
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 12.sp
+            )
+        } }
+        item { SettingsGroup(if (fa) "ویجت‌های صفحه اصلی" else "HOME SCREEN WIDGETS") {
+            Text(
+                if (fa) "سه اندازهٔ کاربردی برای نمایش وضعیت دستگاه روی صفحهٔ اصلی. برای افزودن، یکی از گزینه‌ها را بزن و جای ویجت را در لانچر تأیید کن."
+                else "Three useful sizes for your home screen. Choose a widget and confirm its placement in your launcher.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
+            )
+            TextButton(onClick = { pinWidget(PhoneXraySmallWidgetProvider::class.java) }) {
+                Text(if (fa) "افزودن ویجت کوچک" else "Add compact widget", color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = { pinWidget(PhoneXrayMediumWidgetProvider::class.java) }) {
+                Text(if (fa) "افزودن ویجت متوسط" else "Add medium dashboard", color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = { pinWidget(PhoneXrayLargeWidgetProvider::class.java) }) {
+                Text(if (fa) "افزودن داشبورد بزرگ" else "Add large dashboard", color = MaterialTheme.colorScheme.primary)
+            }
+            Text(
+                if (fa) "اطلاعات ویجت از آخرین بررسی برنامه استفاده می‌کند؛ تازه‌سازی دستی هم در خود ویجت وجود دارد."
+                else "Widgets use the latest in-app snapshot and include a manual refresh action.",
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 11.sp
+            )
+        } }
+        item { SettingsGroup(if (fa) "راهنما، حریم خصوصی و پشتیبانی" else "GUIDE, PRIVACY & SUPPORT") {
+            Text(
+                if (fa) "راهنمای امکانات برنامه، توضیح نحوه پردازش اطلاعات و راه‌های ارتباط با توسعه‌دهنده را از همین بخش پیدا می‌کنی."
+                else "Find the app guide, data-handling details, and developer contact options together in one place.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp
+            )
+            TextButton(onClick = { showQuickGuide = true }) {
+                Text(if (fa) "راهنمای استفاده از برنامه" else "How to use PhoneXray", color = MaterialTheme.colorScheme.primary)
+            }
             TextButton(onClick = { showPrivacyPolicy = true }) {
-                Text(if (fa) "مطالعه سیاست کامل حریم خصوصی" else "Read full privacy policy", color = MaterialTheme.colorScheme.primary)
+                Text(if (fa) "سیاست کامل حریم خصوصی" else "Full privacy policy", color = MaterialTheme.colorScheme.primary)
             }
             TextButton(onClick = {
                 val deleted = context.cacheDir.resolve("reports").deleteRecursively()
@@ -1553,9 +1708,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 }
             }) { Text(if (fa) "پاک‌کردن فایل‌های موقت گزارش" else "Clear temporary report files", color = MaterialTheme.colorScheme.primary) }
             cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
-        } }
-        item { SettingsGroup(if (fa) "پشتیبانی و ارتباط با توسعه‌دهنده" else "SUPPORT & DEVELOPER CONTACT") {
-            Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر با توسعه‌دهنده ارتباط بگیری." else "Contact the developer for questions, suggestions, or issue reports.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(if (fa) "ارتباط با توسعه‌دهنده" else "Contact the developer", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر استفاده کنی." else "For questions, suggestions, or issue reports, use either contact option below.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             TextButton(onClick = {
                 context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:09932883293")))
             }) {
@@ -1566,11 +1720,72 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             }) {
                 Text(if (fa) "ایمیل: sepehr2sodoury@gmail.com" else "Email: sepehr2sodoury@gmail.com", color = MaterialTheme.colorScheme.primary)
             }
+            TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sepehrirl/Phonexray")))
+            }) {
+                Text(if (fa) "مخزن کد در گیت‌هاب" else "GitHub source repository", color = MaterialTheme.colorScheme.primary)
+            }
+        } }
+        item { SettingsGroup(if (fa) "اشتراک‌گذاری اطلاعات با دستیار هوشمند" else "AI DEVICE DATA SHARING") {
+            Text(
+                if (fa) "پس از تأیید اولیه، خلاصه محدود فنی دستگاه به‌طور پیش‌فرض همراه پیام‌های دستیار آنلاین به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
+                else "After first-use approval, a limited technical device summary is sent by default with online assistant messages to the PhoneXray Cloudflare Worker. This is optional and can be disabled at any time.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (fa) "ارسال خلاصه اطلاعات دستگاه" else "Share device summary", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (includeDeviceContext) (if (fa) "فعال؛ همراه پیام‌ها ارسال می‌شود" else "On; included with chat messages")
+                        else (if (fa) "خاموش" else "Off"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = includeDeviceContext,
+                    onCheckedChange = { enabled ->
+                        if (enabled) showDeviceContextConsent = true else aiViewModel.setIncludeDiagnostics(false)
+                    }
+                )
+            }
         } }
         item { SettingsGroup(if (fa) "درباره برنامه" else "ABOUT") {
             Text("PhoneXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         } }
+    }
+    if (showQuickGuide) {
+        QuickGuideDialog(isPersian = fa, onDismiss = { showQuickGuide = false })
+    }
+    if (showDeviceContextConsent) {
+        AlertDialog(
+            onDismissRequest = { showDeviceContextConsent = false },
+            title = { Text(if (fa) "اجازه ارسال خلاصه دستگاه" else "Allow device summary sharing") },
+            text = {
+                Text(
+                    if (fa) "با فعال‌کردن این گزینه، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده همراه پیام‌های AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست و هر زمان می‌توانی آن را خاموش کنی."
+                    else "When enabled, CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count are sent with AI messages to the PhoneXray Cloudflare Worker. This is not required for chat and can be disabled at any time."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    aiViewModel.resolveDeviceConsent(true)
+                    showDeviceContextConsent = false
+                }) { Text(if (fa) "اجازه می‌دهم" else "Allow") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    aiViewModel.setIncludeDiagnostics(false)
+                    showDeviceContextConsent = false
+                }) { Text(if (fa) "فعلاً نه" else "Not now") }
+            }
+        )
     }
     if (showPrivacyPolicy) {
         PrivacyPolicyDialog(
@@ -1581,10 +1796,47 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
 }
 
 @Composable
+private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
+    val guide = if (isPersian) """
+راهنمای سریع PhoneXray
+
+۱. صفحه خانه: نمای کلی دستگاه و وضعیت‌های اصلی را ببین.
+۲. ابزارها: گزارش تشخیصی، حسگرها، اطلاعات سیستم و آزمایش‌های سخت‌افزاری را باز کن.
+۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
+۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
+۵. پس از تأیید اولیه، ارسال خلاصه محدود اطلاعات فنی دستگاه به‌طور پیش‌فرض روشن است؛ هر زمان می‌توانی آن را در تنظیمات یا صفحه AI خاموش کنی.
+۶. اعلان‌ها و ویجت‌ها: اعلان وضعیت و هشدارها را در تنظیمات فعال کن. از همان بخش می‌توانی ویجت کوچک، متوسط یا داشبورد بزرگ را مستقیماً به صفحه اصلی اضافه کنی. ویجت‌ها اطلاعات آخرین بررسی را نشان می‌دهند و تازه‌سازی دستی دارند؛ پایش دائمی پس‌زمینه ندارند.
+""" .trimIndent() else """
+PhoneXray quick guide
+
+1. Home: review the device overview and key status information.
+2. Tools: open diagnostic reports, sensors, system information, and hardware tests.
+3. Reports: save a report, view it in history, or export a PDF when needed.
+4. AI assistant: connect to the internet to ask about your phone and Android. Submitted messages are sent to the PhoneXray Cloudflare Worker for a reply.
+5. After first-use approval, sharing a limited technical device summary is on by default; you can turn it off in Settings or on the AI screen.
+6. Notifications and widgets: enable status notifications and alerts in Settings. Add the compact, medium, or large dashboard widget directly from the same screen. Widgets show the latest snapshot and support manual refresh; they do not continuously monitor in the background.
+""" .trimIndent()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isPersian) "راهنمای استفاده" else "Quick guide", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text(guide, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 22.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (isPersian) "متوجه شدم" else "Got it", color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    )
+}
+
+@Composable
 private fun PrivacyPolicyDialog(isPersian: Boolean, onDismiss: () -> Unit) {
     val policyText = if (isPersian) """
 سیاست حریم خصوصی PhoneXray
-آخرین به‌روزرسانی: ۱۸ دسامبر ۲۰۲۶
+آخرین به‌روزرسانی: ۲۰ دسامبر ۲۰۲۶
 
 ۱. خلاصه
 PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
@@ -1594,17 +1846,18 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 اگر خودتان صفحه نمونه‌برداری زنده یک حسگر را باز کنید، مقادیر حسگر تا زمان باز بودن همان صفحه در حافظه موقت برنامه نمایش داده می‌شوند.
 
 ۳. ذخیره‌سازی
-تنظیمات برنامه با DataStore و گزارش‌هایی که خودتان ذخیره می‌کنید با پایگاه داده محلی Room روی همین دستگاه نگهداری می‌شوند. فایل PDF گزارش نیز فقط هنگام درخواست شما ساخته و به‌طور موقت در فضای خصوصی برنامه ذخیره می‌شود.
+تنظیمات برنامه با DataStore و گزارش‌هایی که خودتان ذخیره می‌کنید با پایگاه داده محلی Room روی همین دستگاه نگهداری می‌شوند. فایل PDF گزارش نیز فقط هنگام درخواست شما ساخته و به‌طور موقت در فضای خصوصی برنامه ذخیره می‌شود. خلاصه محدود موردنیاز ویجت‌ها و تنظیمات اعلان‌ها نیز در فضای خصوصی برنامه روی همین دستگاه ذخیره می‌شوند.
+اعلان وضعیت و ویجت‌ها آخرین داده‌های تشخیصی جمع‌آوری‌شده هنگام استفاده از برنامه را نمایش می‌دهند. این قابلیت‌ها پایش دائمی پس‌زمینه انجام نمی‌دهند و داده‌های ویجت به سرور ارسال نمی‌شوند.
 این اطلاعات به‌صورت خودکار به توسعه‌دهنده یا سرور دیگری ارسال نمی‌شوند.
 
 ۴. اشتراک‌گذاری گزارش
 اگر گزینه خروجی و اشتراک‌گذاری PDF را انتخاب کنید، Android پنجره اشتراک‌گذاری را نمایش می‌دهد. فایل فقط در صورتی از محیط برنامه خارج می‌شود که خودتان یک برنامه یا مقصد را انتخاب کنید. گزارش ممکن است شامل اطلاعات فنی دستگاه باشد؛ پیش از ارسال، محتوای آن و مقصد انتخابی را بررسی کنید.
 
 ۵. مجوزها و دسترسی‌ها
-برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
+برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. اگر اعلان‌ها را در تنظیمات فعال کنید، مجوز اعلان اندروید درخواست می‌شود. ردکردن این مجوز مانع استفاده از سایر قابلیت‌های برنامه نیست. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. متن پیام‌هایی که برای دریافت پاسخ AI ارسال می‌کنید، برای پردازش به Cloudflare Workers AI فرستاده می‌شود و در نسخه فعلی توسط PhoneXray ذخیره نمی‌شود.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای محدود از مشخصات فنی دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه شامل تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده است؛ مخاطبین، پیام‌ها، موقعیت مکانی یا فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
@@ -1619,7 +1872,7 @@ PhoneXray اطلاعات شخصی کاربران را برای ایجاد حسا
 برای پرسش یا گزارش مشکل می‌توانید با شماره 09932883293 تماس بگیرید یا به sepehr2sodoury@gmail.com ایمیل بزنید.
 """.trimIndent() else """
 PhoneXray Privacy Policy
-Last updated: December 18, 2026
+Last updated: December 20, 2026
 
 1. Overview
 PhoneXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
@@ -1629,17 +1882,18 @@ Depending on the screens you open, the app may read technical device information
 If you open a live sensor sampling screen, sensor values are shown in the app's temporary memory while that screen remains open.
 
 3. Local storage
-App preferences are stored with DataStore. Reports you explicitly save are stored in the local Room database on this device. A PDF report is created only when you request it and is temporarily stored in the app's private cache.
+App preferences are stored with DataStore. Reports you explicitly save are stored in the local Room database on this device. A PDF report is created only when you request it and is temporarily stored in the app's private cache. The minimal snapshot needed by widgets and notification settings are also stored in app-private storage on this device.
+The status notification and widgets display the latest diagnostic snapshot collected while the app is in use. These features do not continuously monitor in the background, and widget data is not sent to a server.
 This information is not automatically sent to the developer or another server.
 
 4. Sharing reports
 If you choose Export and share PDF, Android opens the system share sheet. The file leaves the app only if you select a destination. A report may contain technical device information; review its contents and the selected destination before sharing.
 
 5. Permissions and access
-The app uses internet and network-state access for connectivity checks and its online AI assistant. It does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
+The app uses internet and network-state access for connectivity checks and its online AI assistant. If you enable notifications in Settings, Android's notification permission is requested; declining it does not block other app features. The app does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to Cloudflare Workers AI for inference and are not stored by PhoneXray in this version.
+The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the PhoneXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a minimized technical device summary is sent by default with AI requests. It includes CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count; contacts, messages, location, and personal files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.

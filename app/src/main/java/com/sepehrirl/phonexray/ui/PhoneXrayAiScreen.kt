@@ -74,13 +74,17 @@ fun PhoneXrayAiScreen(
     val messages by viewModel.messages.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val includeDiagnostics by viewModel.includeDiagnostics.collectAsStateWithLifecycle()
+    val hasSeenIntro by viewModel.hasSeenIntro.collectAsStateWithLifecycle()
+    val hasSeenPrivacyNotice by viewModel.hasSeenPrivacyNotice.collectAsStateWithLifecycle()
+    val needsDeviceConsent by viewModel.needsDeviceConsent.collectAsStateWithLifecycle()
+    var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
     val fa = isPersian
 
-    DisposableEffect(viewModel) {
-        onDispose { viewModel.setIncludeDiagnostics(false) }
+    LaunchedEffect(Unit) {
+        if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
     }
 
     val statusLabel = when (status) {
@@ -131,6 +135,30 @@ fun PhoneXrayAiScreen(
         }
     }
 
+    if (needsDeviceConsent) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { viewModel.resolveDeviceConsent(false) },
+            title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
+            text = {
+                Text(
+                    if (fa) "با انتخاب «فعال‌سازی پیش‌فرض»، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده، همراه پیام‌های AI برای پردازش به سرور PhoneXray روی Cloudflare فرستاده می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست؛ هر زمان بخواهی می‌توانی از تنظیمات یا همین صفحه خاموشش کنی. اگر نپذیری، هیچ خلاصه‌ای ارسال نمی‌شود."
+                    else "If you enable this by default, CPU core count, total RAM, battery percentage, battery temperature, and the reported sensor count will be sent with AI messages to the PhoneXray Cloudflare Worker. This is not required for chat and can be disabled at any time in Settings or on this screen. If you decline, no device summary is sent.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
+                    Text(if (fa) "فعال‌سازی پیش‌فرض" else "Enable by default")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
+                    Text(if (fa) "ادامه بدون ارسال" else "Continue without sharing")
+                }
+            }
+        )
+    }
+
     Column(
         modifier = modifier.fillMaxSize()
             .imePadding()
@@ -144,7 +172,7 @@ fun PhoneXrayAiScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.ArrowBack, contentDescription = if (fa) "بازگشت" else "Back")
             }
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -171,16 +199,53 @@ fun PhoneXrayAiScreen(
                     Text(statusLabel, color = statusColor, fontSize = 10.sp, maxLines = 1)
                 }
             }
-            FilterChip(
-                selected = includeDiagnostics,
-                onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
-                label = { Text(if (fa) "تحلیل دستگاه" else "Device data", fontSize = 10.sp) }
-            )
-            IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
             }
-            IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
+            }
+        }
+
+        if (showPrivacyNotice) Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    if (fa) "اطلاع‌رسانی حریم خصوصی دستیار هوشمند" else "AI privacy notice",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Text(
+                    if (fa) "پیام‌هایی که ارسال می‌کنید برای تولید پاسخ به سرور PhoneXray روی Cloudflare فرستاده می‌شوند. برای محدودسازی درخواست‌ها، نشانی IP درخواست نیز به‌صورت موقت در حافظه Worker استفاده می‌شود و در پایگاه داده برنامه ذخیره نمی‌شود."
+                    else "Messages you send are transmitted to the PhoneXray Cloudflare Worker to generate a reply. The Worker also uses the request IP temporarily in memory for rate limiting; it is not stored in the app database.",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+                FilterChip(
+                    selected = includeDiagnostics,
+                    onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
+                    label = {
+                        Text(
+                            if (fa) "ارسال خلاصه اطلاعات دستگاه" else "Share device summary",
+                            fontSize = 11.sp
+                        )
+                    }
+                )
+                Text(
+                    if (fa) "پس از تأیید اولیه، این گزینه به‌طور پیش‌فرض روشن می‌ماند و خلاصه محدود مشخصات فنی همراه پیام‌ها ارسال می‌شود. هر زمان بخواهی می‌توانی خاموشش کنی؛ گفت‌وگو بدون آن هم کار می‌کند."
+                    else "After your first approval, this option stays on by default and sends a limited technical summary with messages. You can turn it off at any time; chat works without it.",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
             }
         }
 
@@ -191,19 +256,21 @@ fun PhoneXrayAiScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (messages.isEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp, bottom = 3.dp)) {
-                        Text(
-                            if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            if (fa) "فقط درباره گوشی، اندروید و گزارش‌های PhoneXray کمک می‌کنم."
-                            else "I help with phones, Android, and PhoneXray reports.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                if (!hasSeenIntro) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp, bottom = 3.dp)) {
+                            Text(
+                                if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                if (fa) "فقط درباره گوشی، اندروید و گزارش‌های PhoneXray کمک می‌کنم."
+                                else "I help with phones, Android, and PhoneXray reports.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
                 item {
@@ -267,7 +334,7 @@ fun PhoneXrayAiScreen(
                         aiErrorMessage(error.orEmpty(), fa),
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onErrorContainer,
-                        fontSize = 11.sp
+                        fontSize = 14.sp
                     )
                     if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
                         TextButton(onClick = { viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null) }) {
@@ -287,7 +354,7 @@ fun PhoneXrayAiScreen(
                 FilledIconButton(
                     onClick = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) draft = ""
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); showPrivacyNotice = false; draft = "" }
                         }
                     },
                     enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
@@ -311,7 +378,7 @@ fun PhoneXrayAiScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) draft = ""
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); showPrivacyNotice = false; draft = "" }
                         }
                     })
                 )
@@ -351,7 +418,7 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
                     }
                 }
                 Text(
-                    message.content,
+                    formatAiMessage(message.content),
                     color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
@@ -361,7 +428,7 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
     }
 }
 
-private fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
+internal fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "out_of_scope" -> if (fa) "من فقط درباره PhoneXray، گوشی‌ها و اندروید کمک می‌کنم. یک سؤال مرتبط بپرس." else "I can only help with PhoneXray, phones, and Android. Ask a related question."
     "rate_limited" -> if (fa) "درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره امتحان کن." else "Too many requests. Try again shortly."
     "message_too_long" -> if (fa) "پیامت بیش از حد طولانی است." else "Your message is too long."
@@ -374,5 +441,5 @@ private fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "timeout" -> if (fa) "پاسخ‌گویی سرور بیش از حد طول کشید. دوباره تلاش کن." else "The server took too long to reply. Please retry."
     "invalid_response" -> if (fa) "پاسخ سرور قابل‌خواندن نبود. لطفاً دوباره تلاش کن." else "The server response could not be read. Please retry."
     "request_too_large", "invalid_request" -> if (fa) "درخواست معتبر نیست یا بیش از حد بزرگ است." else "The request is invalid or too large."
-    else -> if (fa) "ارسال پیام ناموفق بود ($code). اتصال را بررسی و دوباره امتحان کن." else "Message failed ($code). Check the connection and retry."
+    else -> if (fa) "ارسال پیام انجام نشد. کمی بعد دوباره تلاش کن." else "Message could not be sent. Please try again later."
 }

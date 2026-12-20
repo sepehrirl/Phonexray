@@ -1,5 +1,5 @@
 name = "phone-xray-ai"
-main = "src/index.js"
+main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
@@ -7,4 +7,5 @@ workers_dev = true
 binding = "AI"
 
 [vars]
-MODEL_NAME = "@cf/zai-org/glm-4.7-flash"
+MODEL_NAME = "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+FALLBACK_MODEL_NAME = "@cf/zai-org/glm-4.7-flash"
