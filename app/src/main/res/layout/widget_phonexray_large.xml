@@ -104,7 +104,9 @@
         <TextView
             android:id="@+id/widget_large_refresh"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
+            android:minWidth="64dp"
+            android:gravity="center"
             android:fontFamily="@font/estedad_variable"
             android:padding="8dp"
             android:text="Refresh ↻"
