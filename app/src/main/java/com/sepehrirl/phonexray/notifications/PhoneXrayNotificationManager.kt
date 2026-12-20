@@ -45,6 +45,7 @@ class PhoneXrayNotificationManager(context: Context) {
         if (!canPostNotifications()) {
             preferences.edit()
                 .remove(KEY_LAST_STATUS_CONTENT)
+                .remove(KEY_LAST_STATUS_UPDATED_AT)
                 .putStringSet(KEY_ACTIVE_ALERTS, emptySet())
                 .apply()
             return
@@ -84,7 +85,9 @@ class PhoneXrayNotificationManager(context: Context) {
             .setCustomContentView(statusCompactViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
             .setCustomBigContentView(statusExpandedViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, updated = updated, language = language))
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setContentIntent(openAppPendingIntent()).setOnlyAlertOnce(true).setOngoing(true)
+            .setContentIntent(openAppPendingIntent())
+            .addAction(R.drawable.ic_stat_phonexray, if (fa) "باز کردن PhoneXray" else "Open PhoneXray", openAppPendingIntent())
+            .setOnlyAlertOnce(true).setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_LOW).build()
         if (!notifications.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
@@ -138,8 +141,10 @@ class PhoneXrayNotificationManager(context: Context) {
             .setContentTitle(title).setContentText(message)
             .setCustomBigContentView(alertExpandedViews(title, message, language))
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setContentIntent(openAppPendingIntent()).setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_HIGH).build()
+            .setContentIntent(openAppPendingIntent())
+            .addAction(R.drawable.ic_stat_phonexray, if (fa) "بررسی در PhoneXray" else "Review in PhoneXray", openAppPendingIntent())
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS>.setPriority(NotificationCompat.PRIORITY_HIGH).build()
         if (!notifications.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                 appContext, Manifest.permission.POST_NOTIFICATIONS
