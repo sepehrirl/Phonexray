@@ -6,6 +6,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import com.sepehrirl.phonexray.widgets.PhoneXraySmallWidgetProvider
+import com.sepehrirl.phonexray.widgets.PhoneXrayMediumWidgetProvider
+import com.sepehrirl.phonexray.widgets.PhoneXrayLargeWidgetProvider
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
@@ -1577,6 +1583,19 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             if (key == "alerts") { notificationManager.setAlertsEnabled(true); deviceAlertsEnabled = true }
         }
     }
+    fun pinWidget(provider: Class<out AppWidgetProvider>) {
+        val manager = AppWidgetManager.getInstance(context)
+        if (manager.isRequestPinAppWidgetSupported) {
+            manager.requestPinAppWidget(ComponentName(context, provider), null, null)
+        } else {
+            android.widget.Toast.makeText(
+                context,
+                if (fa) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و PhoneXray را انتخاب کن."
+                else "Open Widgets from your home screen and choose PhoneXray.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var showQuickGuide by remember { mutableStateOf(false) }
@@ -1642,6 +1661,29 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 else "Alerts are evaluated when diagnostics refresh in the app. Android notification permission is required.",
                 color = MaterialTheme.colorScheme.outline,
                 fontSize = 12.sp
+            )
+        } }
+        item { SettingsGroup(if (fa) "ویجت‌های صفحه اصلی" else "HOME SCREEN WIDGETS") {
+            Text(
+                if (fa) "سه اندازهٔ کاربردی برای نمایش وضعیت دستگاه روی صفحهٔ اصلی. برای افزودن، یکی از گزینه‌ها را بزن و جای ویجت را در لانچر تأیید کن."
+                else "Three useful sizes for your home screen. Choose a widget and confirm its placement in your launcher.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
+            )
+            TextButton(onClick = { pinWidget(PhoneXraySmallWidgetProvider::class.java) }) {
+                Text(if (fa) "افزودن ویجت کوچک" else "Add compact widget", color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = { pinWidget(PhoneXrayMediumWidgetProvider::class.java) }) {
+                Text(if (fa) "افزودن ویجت متوسط" else "Add medium dashboard", color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = { pinWidget(PhoneXrayLargeWidgetProvider::class.java) }) {
+                Text(if (fa) "افزودن داشبورد بزرگ" else "Add large dashboard", color = MaterialTheme.colorScheme.primary)
+            }
+            Text(
+                if (fa) "اطلاعات ویجت از آخرین بررسی برنامه استفاده می‌کند؛ تازه‌سازی دستی هم در خود ویجت وجود دارد."
+                else "Widgets use the latest in-app snapshot and include a manual refresh action.",
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 11.sp
             )
         } }
         item { SettingsGroup(if (fa) "راهنما، حریم خصوصی و پشتیبانی" else "GUIDE, PRIVACY & SUPPORT") {
@@ -1763,7 +1805,7 @@ private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
 ۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
 ۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
 ۵. اشتراک‌گذاری خلاصه اطلاعات دستگاه اختیاری است و ابتدا خاموش است؛ وضعیت آن را در تنظیمات یا صفحه AI می‌توانی تغییر بدهی.
-۶. اعلان‌ها و ویجت‌ها: از تنظیمات اعلان وضعیت و هشدارها را فعال کن. ویجت‌های کوچک و بزرگ اطلاعات آخرین بررسی را نشان می‌دهند و با دکمه تازه‌سازی دستی به‌روزرسانی می‌شوند؛ پایش دائمی پس‌زمینه ندارند.
+۶. اعلان‌ها و ویجت‌ها: اعلان وضعیت و هشدارها را در تنظیمات فعال کن. از همان بخش می‌توانی ویجت کوچک، متوسط یا داشبورد بزرگ را مستقیماً به صفحه اصلی اضافه کنی. ویجت‌ها اطلاعات آخرین بررسی را نشان می‌دهند و تازه‌سازی دستی دارند؛ پایش دائمی پس‌زمینه ندارند.
 """ .trimIndent() else """
 PhoneXray quick guide
 
@@ -1772,7 +1814,7 @@ PhoneXray quick guide
 3. Reports: save a report, view it in history, or export a PDF when needed.
 4. AI assistant: connect to the internet to ask about your phone and Android. Submitted messages are sent to the PhoneXray Cloudflare Worker for a reply.
 5. Sharing a device summary is optional and starts off; you can change it in Settings or the AI screen.
-6. Notifications and widgets: enable status notifications and alerts in Settings. Compact and dashboard widgets show the latest snapshot and support manual refresh; they do not continuously monitor in the background.
+6. Notifications and widgets: enable status notifications and alerts in Settings. Add the compact, medium, or large dashboard widget directly from the same screen. Widgets show the latest snapshot and support manual refresh; they do not continuously monitor in the background.
 """ .trimIndent()
     AlertDialog(
         onDismissRequest = onDismiss,
