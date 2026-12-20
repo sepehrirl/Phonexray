@@ -53,7 +53,7 @@ jobs:
           import json
           from pathlib import Path
 
-          android = json.loads(Path('app/build/reports/dependency-license/android-dependencies.json').read_text())
+          android = json.loads(Path('../../app/build/reports/dependency-license/android-dependencies.json').read_text())
           android_missing = [item.get('moduleName', '<unknown>') for item in android.get('dependencies', []) if not item.get('moduleLicense') or not item.get('moduleLicenseUrl')]
           worker = json.loads(Path('cloudflare/phone-xray-ai/worker-all-licenses.json').read_text())
           worker_missing = [name for name, item in worker.items() if name != 'phone-xray-ai-worker@1.0.0' and not item.get('licenses')]
