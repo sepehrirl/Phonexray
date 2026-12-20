@@ -176,12 +176,12 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         bottomBar = {
             if (selectedTab != 10) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) {
-                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text(if (fa) "خانه" else "Home", fontSize = 14.sp) })
-                NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Memory, contentDescription = null) }, label = { Text(if (fa) "حسگرها" else "Sensors", fontSize = 14.sp) })
-                NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Tv, contentDescription = null) }, label = { Text(if (fa) "نمایشگر" else "Display", fontSize = 14.sp) })
-                NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) }, label = { Text(if (fa) "باتری" else "Battery", fontSize = 14.sp) })
-                NavigationBarItem(selected = selectedTab == 10, onClick = { aiViewModel.refreshStatus(); selectedTab = 10 }, icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) }, label = { Text(if (fa) "هوش مصنوعی" else "AI", fontSize = 14.sp) })
-                NavigationBarItem(selected = selectedTab == 4 || selectedTab in setOf(5, 6, 7, 9), onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 14.sp) })
+                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text(if (fa) "خانه" else "Home", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Memory, contentDescription = null) }, label = { Text(if (fa) "حسگرها" else "Sensors", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Tv, contentDescription = null) }, label = { Text(if (fa) "نمایشگر" else "Display", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) }, label = { Text(if (fa) "باتری" else "Battery", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 10, onClick = { aiViewModel.refreshStatus(); selectedTab = 10 }, icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) }, label = { Text(if (fa) "هوش مصنوعی" else "AI", fontSize = 10.sp) })
+                NavigationBarItem(selected = selectedTab == 4 || selectedTab in setOf(5, 6, 7, 9), onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 10.sp) })
             }
             }
         },
@@ -311,10 +311,10 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             fontSize = 12.sp
                         )
                     }
-                    Text(localizedReadingValue(entry.title, entry.value ?: tr("No value reported", fa), fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                    Text(tr("Source: ${entry.source}", fa), color = MaterialTheme.colorScheme.outline, fontSize = 14.sp)
-                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = MaterialTheme.colorScheme.outline, fontSize = 14.sp)
-                    entry.note?.let { Text(tr(it, fa), color = MaterialTheme.colorScheme.tertiary, fontSize = 14.sp) }
+                    Text(localizedReadingValue(entry.title, entry.value ?: tr("No value reported", fa), fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text(tr("Source: ${entry.source}", fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
+                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
+                    entry.note?.let { Text(tr(it, fa), color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp) }
                 }
             }
         }
@@ -324,9 +324,9 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(tr("REPORT HISTORY", fa), color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(tr("Saved locally on this device", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                Text(tr("Select two reports to compare their readings.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 14.sp)
+                Text(tr("REPORT HISTORY", fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Saved locally on this device", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(tr("Select two reports to compare their readings.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                 TextButton(
                     enabled = selectedHistoryIds.size == 2,
                     onClick = {
@@ -369,8 +369,8 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                         Text(saved.report.deviceLabel, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                         Text(if (fa) { if (selected) "● انتخاب‌شده" else "○ انتخاب" } else { if (selected) "● Selected" else "○ Select" }, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                     }
-                    Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                    Text(if (fa) "${saved.report.availableCount}/${saved.report.entries.size} مقدار در دسترس • ${saved.report.coveragePercent}٪ پوشش" else "${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                    Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(if (fa) "${saved.report.availableCount}/${saved.report.entries.size} مقدار در دسترس • ${saved.report.coveragePercent}٪ پوشش" else "${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     TextButton(onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }) {
                         Text(tr("Delete report", fa), color = MaterialTheme.colorScheme.tertiary)
                     }
@@ -402,8 +402,8 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                             items(changes, key = { it.title }) { change ->
                                 Column {
                                     Text(change.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                                    Text((if (fa) "گزارش قدیمی‌تر: " else "Older: ") + (change.olderValue ?: localizedStatus(change.olderStatus.name, fa)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-                                    Text((if (fa) "گزارش جدیدتر: " else "Newer: ") + (change.newerValue ?: localizedStatus(change.newerStatus.name, fa)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                                    Text((if (fa) "گزارش قدیمی‌تر: " else "Older: ") + (change.olderValue ?: localizedStatus(change.olderStatus.name, fa)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                    Text((if (fa) "گزارش جدیدتر: " else "Newer: ") + (change.newerValue ?: localizedStatus(change.newerStatus.name, fa)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -514,8 +514,8 @@ private fun AdvancedDiagnosticsScreen(
                             color = if (metric.reading.value == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
                             fontSize = 13.sp)
                         Text("${if (isPersian) "وضعیت" else "Status"}: ${localizedStatus(metric.reading.status.name, isPersian)}  •  ${metric.reading.source}",
-                            color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
-                        metric.reading.note?.let { Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 14.sp) }
+                            color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+                        metric.reading.note?.let { Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 11.sp) }
                     }
                 }
             }
@@ -726,8 +726,8 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
                         Text(level, color = MaterialTheme.colorScheme.primary, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (fa) "وضعیت" else "STATUS", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text(snapshot.status.value?.let { tr(it, fa) } ?: localizedStatus(snapshot.status.status.name, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (fa) "وضعیت" else "STATUS", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(snapshot.status.value?.let { tr(it, fa) } ?: localizedStatus(snapshot.status.status.name, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 LinearProgressIndicator(
@@ -951,8 +951,8 @@ private fun DashboardMetricCard(title: String, reading: DiagnosticReading<*>, is
             Box(Modifier.size(7.dp).background(if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, CircleShape))
         }
         Text(displayValue, color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
-        Text(if (available) (if (isPersian) "در دسترس" else "AVAILABLE") else localizedStatus(reading.status.name, isPersian), color = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text(tr(reading.source, isPersian), color = MaterialTheme.colorScheme.outline, fontSize = 14.sp, maxLines = 2)
+        Text(if (available) (if (isPersian) "در دسترس" else "AVAILABLE") else localizedStatus(reading.status.name, isPersian), color = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(tr(reading.source, isPersian), color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, maxLines = 2)
     }
 }
 
@@ -1045,8 +1045,8 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-                Text(if (fa) "مشاهده زنده ←" else "LIVE DETAILS →", color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(tr(sensor.typeLabel, fa).uppercase(Locale.US), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                Text(if (fa) "مشاهده زنده ←" else "LIVE DETAILS →", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
             Text(if (sensor.name == sensor.typeLabel) tr(sensor.name, fa) else sensor.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(tr(sensor.vendor, fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
@@ -1129,7 +1129,7 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
                 Text(
                     (if (fa) "مقادیر خام با واحدهای تعریف‌شده در اندروید. دقت: " else "Raw values in Android-defined sensor units. Accuracy: ") +
                         (accuracy?.toString() ?: if (fa) "گزارش نشده" else "not reported"),
-                    color = MaterialTheme.colorScheme.outline, fontSize = 14.sp
+                    color = MaterialTheme.colorScheme.outline, fontSize = 12.sp
                 )
                 if (hardwareSensor == null) {
                     Text(tr("This sensor is no longer available.", fa), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
@@ -1151,8 +1151,8 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
 private fun SensorMetric(label: String, value: String, isPersian: Boolean) {
     val fa = isPersian
     Column(modifier = Modifier.padding(top = 4.dp)) {
-        Text(tr(label, fa), color = MaterialTheme.colorScheme.outline, fontSize = 14.sp)
-        Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(tr(label, fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
+        Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -1560,7 +1560,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                     if (fa) "فایل موقتی برای حذف وجود نداشت." else "No temporary report files were found."
                 }
             }) { Text(if (fa) "پاک‌کردن فایل‌های موقت گزارش" else "Clear temporary report files", color = MaterialTheme.colorScheme.primary) }
-            cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) }
+            cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
             Text(if (fa) "ارتباط با توسعه‌دهنده" else "Contact the developer", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر استفاده کنی." else "For questions, suggestions, or issue reports, use either contact option below.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             TextButton(onClick = {
