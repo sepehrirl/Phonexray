@@ -1763,6 +1763,7 @@ private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
 ۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
 ۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
 ۵. اشتراک‌گذاری خلاصه اطلاعات دستگاه اختیاری است و ابتدا خاموش است؛ وضعیت آن را در تنظیمات یا صفحه AI می‌توانی تغییر بدهی.
+۶. اعلان‌ها و ویجت‌ها: از تنظیمات اعلان وضعیت و هشدارها را فعال کن. ویجت‌های کوچک و بزرگ اطلاعات آخرین بررسی را نشان می‌دهند و با دکمه تازه‌سازی دستی به‌روزرسانی می‌شوند؛ پایش دائمی پس‌زمینه ندارند.
 """ .trimIndent() else """
 PhoneXray quick guide
 
@@ -1771,6 +1772,7 @@ PhoneXray quick guide
 3. Reports: save a report, view it in history, or export a PDF when needed.
 4. AI assistant: connect to the internet to ask about your phone and Android. Submitted messages are sent to the PhoneXray Cloudflare Worker for a reply.
 5. Sharing a device summary is optional and starts off; you can change it in Settings or the AI screen.
+6. Notifications and widgets: enable status notifications and alerts in Settings. Compact and dashboard widgets show the latest snapshot and support manual refresh; they do not continuously monitor in the background.
 """ .trimIndent()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1802,14 +1804,15 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 اگر خودتان صفحه نمونه‌برداری زنده یک حسگر را باز کنید، مقادیر حسگر تا زمان باز بودن همان صفحه در حافظه موقت برنامه نمایش داده می‌شوند.
 
 ۳. ذخیره‌سازی
-تنظیمات برنامه با DataStore و گزارش‌هایی که خودتان ذخیره می‌کنید با پایگاه داده محلی Room روی همین دستگاه نگهداری می‌شوند. فایل PDF گزارش نیز فقط هنگام درخواست شما ساخته و به‌طور موقت در فضای خصوصی برنامه ذخیره می‌شود.
+تنظیمات برنامه با DataStore و گزارش‌هایی که خودتان ذخیره می‌کنید با پایگاه داده محلی Room روی همین دستگاه نگهداری می‌شوند. فایل PDF گزارش نیز فقط هنگام درخواست شما ساخته و به‌طور موقت در فضای خصوصی برنامه ذخیره می‌شود. خلاصه محدود موردنیاز ویجت‌ها و تنظیمات اعلان‌ها نیز در فضای خصوصی برنامه روی همین دستگاه ذخیره می‌شوند.
+اعلان وضعیت و ویجت‌ها آخرین داده‌های تشخیصی جمع‌آوری‌شده هنگام استفاده از برنامه را نمایش می‌دهند. این قابلیت‌ها پایش دائمی پس‌زمینه انجام نمی‌دهند و داده‌های ویجت به سرور ارسال نمی‌شوند.
 این اطلاعات به‌صورت خودکار به توسعه‌دهنده یا سرور دیگری ارسال نمی‌شوند.
 
 ۴. اشتراک‌گذاری گزارش
 اگر گزینه خروجی و اشتراک‌گذاری PDF را انتخاب کنید، Android پنجره اشتراک‌گذاری را نمایش می‌دهد. فایل فقط در صورتی از محیط برنامه خارج می‌شود که خودتان یک برنامه یا مقصد را انتخاب کنید. گزارش ممکن است شامل اطلاعات فنی دستگاه باشد؛ پیش از ارسال، محتوای آن و مقصد انتخابی را بررسی کنید.
 
 ۵. مجوزها و دسترسی‌ها
-برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
+برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. اگر اعلان‌ها را در تنظیمات فعال کنید، مجوز اعلان اندروید درخواست می‌شود. ردکردن این مجوز مانع استفاده از سایر قابلیت‌های برنامه نیست. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
 نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. متن پیام‌هایی که برای دریافت پاسخ AI ارسال می‌کنید، برای پردازش به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. در این نسخه، Worker مکالمه‌ها را در پایگاه داده برنامه ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. اگر گزینه «ارسال خلاصه اطلاعات دستگاه» را صریحاً فعال کنید، خلاصه‌ای محدود از مشخصات فنی دستگاه نیز همراه درخواست ارسال می‌شود؛ این اشتراک‌گذاری اختیاری است و برای استفاده از گفت‌وگو لازم نیست. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
@@ -1837,14 +1840,15 @@ Depending on the screens you open, the app may read technical device information
 If you open a live sensor sampling screen, sensor values are shown in the app's temporary memory while that screen remains open.
 
 3. Local storage
-App preferences are stored with DataStore. Reports you explicitly save are stored in the local Room database on this device. A PDF report is created only when you request it and is temporarily stored in the app's private cache.
+App preferences are stored with DataStore. Reports you explicitly save are stored in the local Room database on this device. A PDF report is created only when you request it and is temporarily stored in the app's private cache. The minimal snapshot needed by widgets and notification settings are also stored in app-private storage on this device.
+The status notification and widgets display the latest diagnostic snapshot collected while the app is in use. These features do not continuously monitor in the background, and widget data is not sent to a server.
 This information is not automatically sent to the developer or another server.
 
 4. Sharing reports
 If you choose Export and share PDF, Android opens the system share sheet. The file leaves the app only if you select a destination. A report may contain technical device information; review its contents and the selected destination before sharing.
 
 5. Permissions and access
-The app uses internet and network-state access for connectivity checks and its online AI assistant. It does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
+The app uses internet and network-state access for connectivity checks and its online AI assistant. If you enable notifications in Settings, Android's notification permission is requested; declining it does not block other app features. The app does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
 The current version has no ads, account system, or advertising-ID tracking. Messages you submit to the AI assistant are sent to the PhoneXray Cloudflare Worker for inference. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. If you explicitly enable the “Share device summary” option, a minimized technical device summary is also sent with the request; this is optional and is not required to use chat. Cloudflare may also process network metadata under its applicable service terms and policies.
