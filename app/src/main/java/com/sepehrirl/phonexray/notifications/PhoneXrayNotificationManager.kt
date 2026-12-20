@@ -80,13 +80,10 @@ class PhoneXrayNotificationManager(context: Context) {
         if (lastContent == body && now - lastUpdatedAt < STATUS_REFRESH_MIN_INTERVAL_MS) return
         val notification = NotificationCompat.Builder(appContext, STATUS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_phonexray)
-            .setColor(0xFF3B9C69.toInt())
-            .setContentTitle(title).setContentText(body)
+            .setContentTitle(title).setContentText(if (fa) "برای دیدن جزئیات، اعلان را باز کن" else "Expand to see device details")
             .setCustomContentView(statusCompactViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
             .setCustomBigContentView(statusExpandedViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, updated = updated, language = language))
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setContentIntent(openAppPendingIntent())
-            .addAction(R.drawable.ic_stat_phonexray, if (fa) "باز کردن PhoneXray" else "Open PhoneXray", openAppPendingIntent())
             .setOnlyAlertOnce(true).setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_LOW).build()
         if (!notifications.areNotificationsEnabled()) return
@@ -137,12 +134,10 @@ class PhoneXrayNotificationManager(context: Context) {
         }
         val notification = NotificationCompat.Builder(appContext, ALERTS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_phonexray)
-            .setColor(0xFFE0A43A.toInt())
-            .setContentTitle(title).setContentText(message)
+            .setContentTitle(title).setContentText(if (fa) "برای جزئیات، اعلان را باز کن" else "Expand for details")
+            .setCustomContentView(alertCompactViews(title, language))
             .setCustomBigContentView(alertExpandedViews(title, message, language))
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setContentIntent(openAppPendingIntent())
-            .addAction(R.drawable.ic_stat_phonexray, if (fa) "بررسی در PhoneXray" else "Review in PhoneXray", openAppPendingIntent())
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_HIGH).build()
         if (!notifications.areNotificationsEnabled()) return
@@ -163,11 +158,8 @@ class PhoneXrayNotificationManager(context: Context) {
         language: AppLanguage
     ): RemoteViews = RemoteViews(appContext.packageName, R.layout.notification_status_compact).apply {
         val fa = language == AppLanguage.PERSIAN
-        setTextViewText(R.id.notification_status_title, if (fa) "PhoneXray • وضعیت دستگاه" else "PhoneXray • DEVICE STATUS")
-        setTextViewText(R.id.notification_status_cta, if (fa) "گزارش ←" else "OPEN REPORT →")
-        setTextViewText(R.id.notification_status_battery, "●  $battery")
-        setTextViewText(R.id.notification_status_temperature, "◉  $temperature")
-        setProgressBar(R.id.notification_status_battery_progress, 100, batteryValue?.coerceIn(0, 100) ?: 0, false)
+        setTextViewText(R.id.notification_status_title, if (fa) "PhoneXray • برای دیدن گزارش، اعلان را باز کن" else "PhoneXray • Tap to expand device status")
+        setTextViewText(R.id.notification_status_cta, if (fa) "باز کن ↑" else "EXPAND ↑")
     }
 
     private fun statusExpandedViews(
@@ -189,10 +181,18 @@ class PhoneXrayNotificationManager(context: Context) {
         setTextViewText(R.id.notification_expanded_battery, battery)
         setTextViewText(R.id.notification_expanded_temperature, temperature)
         setTextViewText(R.id.notification_expanded_ram, memory)
-        setTextViewText(R.id.notification_expanded_footer, if (fa) "برای گزارش کامل، PhoneXray را باز کن  ←" else "Open PhoneXray for the full report  →")
+        setTextViewText(R.id.notification_expanded_footer, if (fa) "باز کردن گزارش کامل در PhoneXray  ←" else "Open full report in PhoneXray  →")
         setProgressBar(R.id.notification_expanded_battery_progress, 100, batteryValue?.coerceIn(0, 100) ?: 0, false)
         setProgressBar(R.id.notification_expanded_ram_progress, 100, memoryPercent?.coerceIn(0, 100) ?: 0, false)
+        setOnClickPendingIntent(R.id.notification_expanded_footer, openAppPendingIntent())
     }
+
+    private fun alertCompactViews(title: String, language: AppLanguage): RemoteViews =
+        RemoteViews(appContext.packageName, R.layout.notification_alert_compact).apply {
+            val fa = language == AppLanguage.PERSIAN
+            setTextViewText(R.id.notification_alert_compact_title, if (fa) "PhoneXray • $title" else "PhoneXray • $title")
+            setTextViewText(R.id.notification_alert_compact_cta, if (fa) "باز کن ↑" else "EXPAND ↑")
+        }
 
     private fun alertExpandedViews(title: String, message: String, language: AppLanguage): RemoteViews =
         RemoteViews(appContext.packageName, R.layout.notification_alert_expanded).apply {
@@ -200,7 +200,8 @@ class PhoneXrayNotificationManager(context: Context) {
             setTextViewText(R.id.notification_alert_header, if (fa) "PHONEXRAY • هشدار دستگاه" else "PHONEXRAY • DEVICE ALERT")
             setTextViewText(R.id.notification_alert_title, title)
             setTextViewText(R.id.notification_alert_message, message)
-            setTextViewText(R.id.notification_alert_footer, if (fa) "برای جزئیات و راهنمایی، PhoneXray را باز کن  ←" else "Open PhoneXray for details and guidance  →")
+            setTextViewText(R.id.notification_alert_footer, if (fa) "باز کردن PhoneXray برای راهنمایی  ←" else "Open PhoneXray for guidance  →")
+            setOnClickPendingIntent(R.id.notification_alert_footer, openAppPendingIntent())
         }
 
     private fun clearAlerts() {
