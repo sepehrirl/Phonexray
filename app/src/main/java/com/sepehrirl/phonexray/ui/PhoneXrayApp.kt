@@ -1769,8 +1769,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             title = { Text(if (fa) "اجازه ارسال خلاصه دستگاه" else "Allow device summary sharing") },
             text = {
                 Text(
-                    if (fa) "با فعال‌کردن این گزینه، خلاصه محدودی از مشخصات فنی دستگاه همراه پیام‌های شما به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان بخواهید می‌توانید آن را خاموش کنید."
-                    else "When enabled, a limited technical summary of your device is sent with your messages to the PhoneXray Cloudflare Worker. This is optional and can be turned off at any time."
+                    if (fa) "با فعال‌کردن این گزینه، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده همراه پیام‌های AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست و هر زمان می‌توانی آن را خاموش کنی."
+                    else "When enabled, CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count are sent with AI messages to the PhoneXray Cloudflare Worker. This is not required for chat and can be disabled at any time."
                 )
             },
             confirmButton = {
