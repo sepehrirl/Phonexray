@@ -10,6 +10,7 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
+      - 'version.properties'
       - '.github/workflows/release-candidate.yml'
 
 permissions:
@@ -33,6 +34,19 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+
+      - name: Read release version
+        id: app_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties)"
+          VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties)"
+          test -n "$VERSION_NAME"
+          test -n "$VERSION_CODE"
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Building PhoneXray $VERSION_NAME (versionCode $VERSION_CODE)"
 
       - name: Run release tests, lint and assemble unsigned APK
         run: gradle testReleaseUnitTest lintRelease assembleRelease --no-daemon
@@ -100,7 +114,7 @@ jobs:
       - name: Upload unsigned release candidate
         uses: actions/upload-artifact@v4
         with:
-          name: PhoneXray-release-candidate-UNSIGNED
+          name: PhoneXray-v${{ steps.app_version.outputs.name }}-build${{ steps.app_version.outputs.code }}-UNSIGNED
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14

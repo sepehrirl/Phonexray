@@ -1,6 +1,7 @@
 import com.github.jk1.license.render.InventoryHtmlReportRenderer
 import com.github.jk1.license.render.JsonReportRenderer
 import com.github.jk1.license.render.ReportRenderer
+import java.util.Properties
 
 plugins {
     id("com.github.jk1.dependency-license-report")
@@ -8,6 +9,21 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+}
+
+val appVersionProperties = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
+}
+val appVersionName = appVersionProperties.getProperty("VERSION_NAME")?.trim()
+    ?: error("VERSION_NAME is missing from version.properties")
+val appVersionCode = appVersionProperties.getProperty("VERSION_CODE")?.trim()?.toIntOrNull()
+    ?: error("VERSION_CODE must be a positive integer in version.properties")
+
+if (!Regex("""^\d+\.\d+\.\d+$""").matches(appVersionName)) {
+    error("VERSION_NAME must use MAJOR.MINOR.PATCH format, for example 1.0.0")
+}
+if (appVersionCode <= 0) {
+    error("VERSION_CODE must be greater than zero")
 }
 
 val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -28,8 +44,8 @@ android {
         applicationId = "com.sepehrirl.phonexray"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
