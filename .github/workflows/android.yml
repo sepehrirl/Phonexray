@@ -37,10 +37,10 @@ jobs:
           root = ET.parse("app/src/main/AndroidManifest.xml").getroot()
           android = "{http://schemas.android.com/apk/res/android}"
           found = {e.get(android + "name") for e in root if e.tag == "uses-permission"}
-          allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"}
+          allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"}
           if found != allowed:
-              raise SystemExit("Only INTERNET and ACCESS_NETWORK_STATE are allowed for the online AI feature: " + repr(found))
-          print("Only the two documented network permissions are declared.")
+              raise SystemExit("Unexpected Android permissions declared in manifest: " + repr(found))
+          print("Only the documented network and notification permissions are declared.")
           PY
 
       - name: Run unit tests
@@ -87,7 +87,7 @@ jobs:
               element.get(android + "name"): element.get(android + "protectionLevel")
               for element in root.findall("permission")
           }
-          allowed_permissions = {expected_permission, "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"}
+          allowed_permissions = {expected_permission, "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"}
           unexpected = set(found) - allowed_permissions
           if unexpected or "android.permission.INTERNET" not in found or "android.permission.ACCESS_NETWORK_STATE" not in found:
               print("Unexpected or missing permissions in merged manifest:", ", ".join(found))
@@ -110,7 +110,7 @@ jobs:
               print("FileProvider must exist exactly once and remain non-exported.")
               raise SystemExit(1)
 
-          print("Merged manifest verified: only network permissions, backup disabled, FileProvider non-exported.")
+          print("Merged manifest verified: only documented network/notification permissions, backup disabled, FileProvider non-exported.")
           PY
 
       - name: Upload APK
