@@ -35,7 +35,7 @@
         android:fontFamily="@font/estedad_variable"
         android:text="Battery temperature: --"
         android:textColor="#C5D0DC"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:maxLines="1" />
 
     <TextView
@@ -47,5 +47,5 @@
         android:paddingTop="4dp"
         android:text="Refresh ↻"
         android:textColor="#9AE6B4"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 </LinearLayout>
