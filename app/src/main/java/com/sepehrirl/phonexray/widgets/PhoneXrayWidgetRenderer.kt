@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.RemoteViews
-import android.util.TypedValue
 import com.sepehrirl.phonexray.MainActivity
 import com.sepehrirl.phonexray.R
 import java.text.SimpleDateFormat
