@@ -19,9 +19,13 @@ object PhoneXrayWidgetRenderer {
         val manager = AppWidgetManager.getInstance(appContext)
         val snapshot = PhoneXrayWidgetSnapshotStore.load(appContext)
         val small = ComponentName(appContext, PhoneXraySmallWidgetProvider::class.java)
+        val medium = ComponentName(appContext, PhoneXrayMediumWidgetProvider::class.java)
         val large = ComponentName(appContext, PhoneXrayLargeWidgetProvider::class.java)
         if (manager.getAppWidgetIds(small).isNotEmpty()) {
             manager.updateAppWidget(small, smallViews(appContext, snapshot))
+        }
+        if (manager.getAppWidgetIds(medium).isNotEmpty()) {
+            manager.updateAppWidget(medium, mediumViews(appContext, snapshot))
         }
         if (manager.getAppWidgetIds(large).isNotEmpty()) {
             manager.updateAppWidget(large, largeViews(appContext, snapshot))
@@ -42,6 +46,32 @@ object PhoneXrayWidgetRenderer {
             setOnClickPendingIntent(R.id.widget_small_root, openAppIntent(context))
             setOnClickPendingIntent(R.id.widget_small_refresh, refreshIntent(context))
             setInt(R.id.widget_small_root, "setLayoutDirection", if (fa) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
+        }
+    }
+
+    private fun mediumViews(context: Context, snapshot: PhoneXrayWidgetSnapshot?): RemoteViews {
+        val fa = snapshot?.language?.name == "PERSIAN"
+        val updated = snapshot?.updatedAtEpochMs?.let {
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))
+        } ?: "--:--"
+        val battery = snapshot?.batteryPercent
+        return RemoteViews(context.packageName, R.layout.widget_phonexray_medium).apply {
+            setTextViewText(R.id.widget_medium_title, "PhoneXray")
+            setTextViewText(R.id.widget_medium_updated, if (fa) "آخرین بررسی $updated" else "Checked $updated")
+            setTextViewText(R.id.widget_medium_battery, battery?.let { "$it%" } ?: "--%")
+            setTextViewText(R.id.widget_medium_temperature, snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "--")
+            setTextViewText(R.id.widget_medium_ram, snapshot?.ramUsedPercent?.let { "$it%" } ?: "--")
+            setTextViewText(R.id.widget_medium_storage, snapshot?.storageFreePercent?.let { "$it%" } ?: "--")
+            setTextViewText(R.id.widget_medium_battery_label, if (fa) "باتری" else "Battery")
+            setTextViewText(R.id.widget_medium_temperature_label, if (fa) "دما" else "Temp")
+            setTextViewText(R.id.widget_medium_ram_label, if (fa) "رم" else "RAM")
+            setTextViewText(R.id.widget_medium_storage_label, if (fa) "فضای خالی" else "Free")
+            setTextViewText(R.id.widget_medium_refresh, if (fa) "تازه‌سازی ↻" else "Refresh ↻")
+            setProgressBar(R.id.widget_medium_battery_progress, 100, battery?.coerceIn(0, 100) ?: 0, false)
+            setProgressBar(R.id.widget_medium_ram_progress, 100, snapshot?.ramUsedPercent?.coerceIn(0, 100) ?: 0, false)
+            setOnClickPendingIntent(R.id.widget_medium_root, openAppIntent(context))
+            setOnClickPendingIntent(R.id.widget_medium_refresh, refreshIntent(context))
+            setInt(R.id.widget_medium_root, "setLayoutDirection", if (fa) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
         }
     }
 
@@ -86,6 +116,12 @@ object PhoneXrayWidgetRenderer {
 }
 
 class PhoneXraySmallWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        PhoneXrayWidgetRenderer.updateAll(context)
+    }
+}
+
+class PhoneXrayMediumWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         PhoneXrayWidgetRenderer.updateAll(context)
     }
