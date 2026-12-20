@@ -33,30 +33,45 @@
         style="@android:style/Widget.ProgressBar.Horizontal"
         android:layout_width="match_parent"
         android:layout_height="5dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginBottom="7dp"
         android:max="100"
         android:progress="0"
         android:progressTint="#70D99A"
         android:progressBackgroundTint="#345347" />
 
-    <TextView
-        android:id="@+id/widget_small_detail"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/estedad_variable"
-        android:text="Battery temperature: --"
-        android:textColor="#C5D0DC"
-        android:textSize="12sp"
-        android:maxLines="1" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <TextView
+            android:id="@+id/widget_small_detail"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/estedad_variable"
+            android:text="Temp --°C"
+            android:textColor="#C5D0DC"
+            android:textSize="11sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/widget_small_ram"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/estedad_variable"
+            android:text="RAM --%"
+            android:textColor="#C5D0DC"
+            android:textSize="11sp"
+            android:maxLines="1" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/widget_small_refresh"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="end"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:gravity="end|center_vertical"
         android:fontFamily="@font/estedad_variable"
-        android:paddingTop="4dp"
-        android:text="Refresh ↻"
+        android:text="تازه‌سازی ↻"
         android:textColor="#9AE6B4"
         android:textSize="12sp" />
 </LinearLayout>
