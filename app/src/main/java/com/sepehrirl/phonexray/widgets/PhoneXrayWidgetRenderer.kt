@@ -37,6 +37,7 @@ object PhoneXrayWidgetRenderer {
         return RemoteViews(context.packageName, R.layout.widget_phonexray_small).apply {
             setTextViewText(R.id.widget_small_title, "PhoneXray")
             setTextViewText(R.id.widget_small_battery, snapshot?.batteryPercent?.let { "$it%" } ?: "--%")
+            setProgressBar(R.id.widget_small_battery_progress, 100, snapshot?.batteryPercent?.coerceIn(0, 100) ?: 0, false)
             setTextViewText(
                 R.id.widget_small_detail,
                 if (fa) "دمای باتری: " + (snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "ناموجود")
@@ -83,8 +84,10 @@ object PhoneXrayWidgetRenderer {
         return RemoteViews(context.packageName, R.layout.widget_phonexray_large).apply {
             setTextViewText(R.id.widget_large_title, "PhoneXray")
             setTextViewText(R.id.widget_large_battery, snapshot?.batteryPercent?.let { "$it%" } ?: "--")
+            setProgressBar(R.id.widget_large_battery_progress, 100, snapshot?.batteryPercent?.coerceIn(0, 100) ?: 0, false)
             setTextViewText(R.id.widget_large_temperature, snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "--")
             setTextViewText(R.id.widget_large_ram, snapshot?.ramUsedPercent?.let { "$it%" } ?: "--")
+            setProgressBar(R.id.widget_large_ram_progress, 100, snapshot?.ramUsedPercent?.coerceIn(0, 100) ?: 0, false)
             setTextViewText(R.id.widget_large_storage, snapshot?.storageFreePercent?.let { "$it%" } ?: "--")
             setTextViewText(R.id.widget_large_cores, snapshot?.processorCores?.toString() ?: "--")
             setTextViewText(R.id.widget_large_battery_label, if (fa) "باتری" else "Battery")
