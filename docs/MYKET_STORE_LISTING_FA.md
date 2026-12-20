@@ -19,7 +19,7 @@
 
 ## Persian full description
 
-PhoneXray ابزاری برای مشاهده و بررسی اطلاعات فنی گوشی اندرویدی است. این برنامه اطلاعاتی را که اندروید از طریق APIهای عمومی در اختیار برنامه قرار می‌دهد، در بخش‌های مختلف نمایش می‌دهد.
+PhoneXray ابزاری برای مشاهده و بررسی اطلاعات فنی گوشی اندرویدی است. این برنامه اطلاعاتی را که اندروید از طریق APIهای عمومی در اختیار برنامه قرار می‌دهد، در بخش‌های مختلف نمایش می‌دهد. این برنامه تصویربرداری با اشعه ایکس انجام نمی‌دهد و عبارت Xray به گزارش تشخیصی اطلاعات دستگاه اشاره دارد.
 
 **امکانات نسخه فعلی:**
 - نمای کلی دستگاه شامل سازنده، مدل، نسخه اندروید، حافظه و فضای ذخیره‌سازی
@@ -47,7 +47,7 @@ Explore your Android phone's device, display, battery, sensor, and system inform
 
 ## English full description
 
-PhoneXray is an Android device information and diagnostics utility. It presents technical readings exposed by Android through public APIs.
+PhoneXray is an Android device information and diagnostics utility. It presents technical readings exposed by Android through public APIs. It does not perform X-ray imaging; “Xray” refers to its device diagnostics report.
 
 **Current features:**
 - Device overview: manufacturer, model, Android version, memory, and storage
