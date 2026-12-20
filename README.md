@@ -6,7 +6,7 @@ PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpa
 
 ## Project status
 
-Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, opt-in smart status and device-alert notifications, compact and dashboard home-screen widgets, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented. Persian and English coverage is implemented across the primary screens; final physical-device localization, accessibility, and store validation remain in progress. The signed release pipeline is configured. The AI device-summary sharing control is available in Settings and is protected by explicit consent.
+Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, opt-in smart status and device-alert notifications, compact, medium, and large home-screen widgets with one-tap pinning from Settings, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented. Persian and English coverage is implemented across the primary screens; final physical-device localization, accessibility, and store validation remain in progress. The signed release pipeline is configured. The AI device-summary sharing control is available in Settings and is protected by explicit consent.
 
 ## Principles
 
@@ -24,7 +24,7 @@ PhoneXray-owned source code is licensed under the MIT License; third-party asset
 
 ## Online AI service
 
-The core diagnostics, reports, and saved history work locally. The optional AI assistant requires an internet connection and sends the chat messages you submit to the PhoneXray Cloudflare Worker for model inference. A minimized device summary is sent only after you explicitly enable device-context sharing. The Worker does not persist conversations or log prompt contents. The service endpoint is public and subject to availability, usage limits, and Cloudflare's service terms. Do not send passwords, account credentials, or other sensitive information to the assistant.
+The core diagnostics, reports, and saved history work locally. The optional AI assistant requires an internet connection and sends the recent messages in the current conversation (up to 12) to the PhoneXray Cloudflare Worker for each reply. The current conversation exists only in app memory; it is not saved as chat history and is cleared when you start a new chat or the app process ends. A minimized device summary is sent only after you explicitly enable device-context sharing. The Worker does not persist conversations or log prompt contents. The preferred model is DeepSeek V4.1 Flash 1214; if the account cannot use it, the Worker falls back to GLM-4.7 Flash. The preferred model may require paid Cloudflare AI access. The service endpoint is public and subject to availability, usage limits, and Cloudflare's service terms. Do not send passwords, account credentials, or other sensitive information to the assistant.
 
 ## Build
 
@@ -55,7 +55,7 @@ The debug APK is for testing only; a separately signed release build is required
 - Public Android thermal status and power-save mode when available
 - Persistent app preferences using DataStore: English/Persian selection, RTL layout direction, and dark/light/system Material theme mode (custom diagnostic panels retain the dark brand palette)
 - Opt-in smart status and warning notifications; status shows the last snapshot collected while the app is active, and alerts are evaluated during app refreshes rather than through continuous background monitoring
-- Compact and dashboard Android home-screen widgets with manual refresh and OS-managed periodic refresh; the local widget snapshot is updated only when meaningful readings change
+- Compact, medium, and large Android home-screen widgets with manual refresh, launcher pinning from Settings, and OS-managed periodic refresh; the local widget snapshot is updated only when meaningful readings change
 - Settings screen and navigation shell support Persian labels; deeper diagnostic copy remains English in this MVP
 - Room-backed local report history with save, browse, delete, and compare-two-reports workflows
 - Settings screen with local privacy information, notification controls, temporary PDF-cache cleanup, and app version
