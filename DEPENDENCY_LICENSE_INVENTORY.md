@@ -1,7 +1,7 @@
 # PhoneXray dependency license inventory
 
 Last generated and reviewed: 2026-12-20  
-Source: GitHub Actions run 50558185223, commit `71fa3167f590214cd90ecb86edac1ea575261b1f`.
+Source: GitHub Actions run 50629947045, commit `29050fcfdef8e4e1ebd925f5924264c7eb8eb55a`.
 
 This is a resolved dependency metadata inventory for the audited Android release runtime graph and the Cloudflare Worker npm toolchain graph. It is not a legal opinion. License metadata must still be checked against upstream license texts before distributing any dependency or build artifact.
 
