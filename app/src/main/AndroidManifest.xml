@@ -19,6 +19,31 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <receiver
+            android:name=".widgets.PhoneXraySmallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/phonexray_widget_small_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.PhoneXrayLargeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/phonexray_widget_large_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.PhoneXrayWidgetRefreshReceiver"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
