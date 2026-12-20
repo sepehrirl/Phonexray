@@ -37,7 +37,13 @@ class PhoneXrayNotificationManager(context: Context) {
     }
 
     fun update(snapshot: DeviceSnapshot?, language: AppLanguage) {
-        if (!canPostNotifications()) return
+        if (!canPostNotifications()) {
+            preferences.edit()
+                .remove(KEY_LAST_STATUS_CONTENT)
+                .putStringSet(KEY_ACTIVE_ALERTS, emptySet())
+                .apply()
+            return
+        }
         if (snapshot == null) {
             if (!isStatusEnabled()) notifications.cancel(STATUS_NOTIFICATION_ID)
             return
