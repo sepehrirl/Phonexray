@@ -143,7 +143,7 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
             try {
                 val result = repository.sendMessage(
                     history.takeLast(PhoneXrayAiRepository.MAX_HISTORY),
-                    diagnosticsContext
+                    permittedDeviceContext(diagnosticsContext, _deviceContextConsentGranted.value, _includeDiagnostics.value)
                 )
                 _messages.value = _messages.value + AiChatMessage("assistant", result.reply)
                 _status.value = AiServiceStatus.READY
