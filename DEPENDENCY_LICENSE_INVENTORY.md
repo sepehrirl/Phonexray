@@ -48,7 +48,7 @@ Other non-MIT metadata in the toolchain graph includes CC0-1.0, BSD-2-Clause, BS
 - [ ] Resolve and separately audit Gradle build plugins and their transitive dependencies; the current Android report has no imported modules.
 - [ ] Inspect upstream license texts for all dual/multi-licensed packages and decide whether any are redistributed.
 - [ ] Confirm the Worker deployment bundle does not include development-only Wrangler dependencies.
-- [ ] Commit and use a reviewed npm lockfile for reproducible Worker toolchain resolution; the current CI run generated a lockfile as an artifact but it is not yet tracked in this branch.
+- [ ] Regenerate and commit a reviewed npm lockfile, then prove `npm ci` succeeds. The attempted CI `npm ci` failed because the generated lockfile did not satisfy the resolved `@types/node` and `undici-types` requirements; CI was reverted to `npm install` until the lockfile is repaired.
 - [ ] Re-run the report after dependency or plugin upgrades.
 - [ ] Keep all required NOTICE/copyright texts with redistributed source or binary artifacts.
 
