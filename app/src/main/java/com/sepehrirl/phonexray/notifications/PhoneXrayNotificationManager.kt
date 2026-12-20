@@ -158,8 +158,8 @@ class PhoneXrayNotificationManager(context: Context) {
         language: AppLanguage
     ): RemoteViews = RemoteViews(appContext.packageName, R.layout.notification_status_compact).apply {
         val fa = language == AppLanguage.PERSIAN
-        setTextViewText(R.id.notification_status_title, if (fa) "PhoneXray • برای دیدن گزارش، اعلان را باز کن" else "PhoneXray • Tap to expand device status")
-        setTextViewText(R.id.notification_status_cta, if (fa) "باز کن ↑" else "EXPAND ↑")
+        setTextViewText(R.id.notification_status_title, if (fa) "PhoneXray • برای دیدن جزئیات، اعلان را گسترش بده" else "PhoneXray • Expand to view device details")
+        setTextViewText(R.id.notification_status_cta, if (fa) "گسترش ↑" else "EXPAND ↑")
     }
 
     private fun statusExpandedViews(
