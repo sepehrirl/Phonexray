@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.widget.RemoteViews
+import android.util.TypedValue
 import com.sepehrirl.phonexray.MainActivity
 import com.sepehrirl.phonexray.R
 import java.text.SimpleDateFormat
@@ -40,13 +42,16 @@ object PhoneXrayWidgetRenderer {
             setProgressBar(R.id.widget_small_battery_progress, 100, snapshot?.batteryPercent?.coerceIn(0, 100) ?: 0, false)
             setTextViewText(
                 R.id.widget_small_detail,
-                if (fa) "دمای باتری: " + (snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "ناموجود")
-                else "Battery temp: " + (snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "Unavailable")
+                if (fa) "دما " + (snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "ناموجود")
+                else "Temp " + (snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "Unavailable")
             )
+            setTextViewText(R.id.widget_small_ram, (if (fa) "رم " else "RAM ") + (snapshot?.ramUsedPercent?.let { "$it%" } ?: "--%"))
             setTextViewText(R.id.widget_small_refresh, if (fa) "تازه‌سازی ↻" else "Refresh ↻")
             setOnClickPendingIntent(R.id.widget_small_root, openAppIntent(context))
             setOnClickPendingIntent(R.id.widget_small_refresh, refreshIntent(context))
             setInt(R.id.widget_small_root, "setLayoutDirection", if (fa) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
+            setContentDescription(R.id.widget_small_root, if (fa) "نمای سریع باتری، دما و رم PhoneXray" else "PhoneXray battery, temperature and RAM glance")
+            applyWidgetCorners(this, R.id.widget_small_root)
         }
     }
 
@@ -73,6 +78,8 @@ object PhoneXrayWidgetRenderer {
             setOnClickPendingIntent(R.id.widget_medium_root, openAppIntent(context))
             setOnClickPendingIntent(R.id.widget_medium_refresh, refreshIntent(context))
             setInt(R.id.widget_medium_root, "setLayoutDirection", if (fa) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
+            setContentDescription(R.id.widget_medium_root, if (fa) "داشبورد باتری، دما، رم و فضای ذخیره‌سازی" else "Battery, temperature, RAM and storage dashboard")
+            applyWidgetCorners(this, R.id.widget_medium_root)
         }
     }
 
@@ -100,6 +107,18 @@ object PhoneXrayWidgetRenderer {
             setOnClickPendingIntent(R.id.widget_large_root, openAppIntent(context))
             setOnClickPendingIntent(R.id.widget_large_refresh, refreshIntent(context))
             setInt(R.id.widget_large_root, "setLayoutDirection", if (fa) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
+            setContentDescription(R.id.widget_large_root, if (fa) "داشبورد کامل مشخصات دستگاه PhoneXray" else "Full PhoneXray device dashboard")
+            applyWidgetCorners(this, R.id.widget_large_root)
+        }
+    }
+
+    private fun applyWidgetCorners(views: RemoteViews, rootId: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setViewOutlinePreferredRadiusDimen(
+                rootId,
+                android.R.dimen.system_app_widget_background_radius
+            )
+            views.setBoolean(rootId, "setClipToOutline", true)
         }
     }
 
