@@ -2,7 +2,10 @@ package com.sepehrirl.phonexray.ui
 
 import com.sepehrirl.phonexray.ai.AiServiceStatus
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
+import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
@@ -108,6 +111,9 @@ import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.data.SystemSnapshot
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.SensorValueFormatter
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -1547,6 +1553,30 @@ private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit
 @Composable
 private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
+    var statusNotificationEnabled by remember { mutableStateOf(notificationManager.isStatusEnabled()) }
+    var deviceAlertsEnabled by remember { mutableStateOf(notificationManager.isAlertsEnabled()) }
+    var pendingNotificationToggle by rememberSaveable { mutableStateOf<String?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            when (pendingNotificationToggle) {
+                "status" -> { notificationManager.setStatusEnabled(true); statusNotificationEnabled = true }
+                "alerts" -> { notificationManager.setAlertsEnabled(true); deviceAlertsEnabled = true }
+            }
+        }
+        pendingNotificationToggle = null
+    }
+    fun enableNotification(key: String) {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingNotificationToggle = key
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            if (key == "status") { notificationManager.setStatusEnabled(true); statusNotificationEnabled = true }
+            if (key == "alerts") { notificationManager.setAlertsEnabled(true); deviceAlertsEnabled = true }
+        }
+    }
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var showQuickGuide by remember { mutableStateOf(false) }
@@ -1569,6 +1599,50 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK) { viewModel.setTheme(AppThemeMode.DARK) }
             SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) }
             SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
+        } }
+        item { SettingsGroup(if (fa) "اعلان‌ها و هشدارهای دستگاه" else "DEVICE NOTIFICATIONS & ALERTS") {
+            Text(
+                if (fa) "اعلان وضعیت، آخرین اطلاعاتی را که هنگام بازبودن برنامه جمع‌آوری شده نمایش می‌دهد؛ پایش مخفی یا دائمی در پس‌زمینه انجام نمی‌شود."
+                else "The status notification shows the latest snapshot collected while the app is active. PhoneXray does not silently monitor in the background.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (fa) "اعلان وضعیت هوشمند" else "Smart status notification", fontWeight = FontWeight.SemiBold)
+                    Text(if (fa) "نمایش درصد باتری، دما و رم" else "Battery, temperature and RAM snapshot", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+                androidx.compose.material3.Switch(
+                    checked = statusNotificationEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled) enableNotification("status") else {
+                            notificationManager.setStatusEnabled(false)
+                            statusNotificationEnabled = false
+                        }
+                    }
+                )
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (fa) "هشدارهای مهم دستگاه" else "Important device alerts", fontWeight = FontWeight.SemiBold)
+                    Text(if (fa) "باتری کم، دمای بالای باتری و وضعیت حرارتی شدید" else "Low battery, high battery temperature and severe thermal status", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+                androidx.compose.material3.Switch(
+                    checked = deviceAlertsEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled) enableNotification("alerts") else {
+                            notificationManager.setAlertsEnabled(false)
+                            deviceAlertsEnabled = false
+                        }
+                    }
+                )
+            }
+            Text(
+                if (fa) "هشدارها فقط پس از تازه‌سازی اطلاعات در برنامه بررسی می‌شوند. برای دریافت اعلان، اجازهٔ اعلان اندروید لازم است."
+                else "Alerts are evaluated when diagnostics refresh in the app. Android notification permission is required.",
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 12.sp
+            )
         } }
         item { SettingsGroup(if (fa) "راهنما، حریم خصوصی و پشتیبانی" else "GUIDE, PRIVACY & SUPPORT") {
             Text(
