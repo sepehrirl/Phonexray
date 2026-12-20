@@ -111,3 +111,14 @@ See [MYKET_STORE_LISTING_FA.md](MYKET_STORE_LISTING_FA.md) for a factual Persian
 ## 8. Online AI and privacy disclosure (reviewed 2026-12-19)
 
 PhoneXray is not an entirely offline app. Core diagnostics and report history are local. The AI screen discloses that user-submitted messages are sent to the PhoneXray Cloudflare Worker. The Worker temporarily uses request IP metadata as an in-memory rate-limit key; the app database does not store that key. Device context is optional, off by default, and sent only after an explicit user choice. The Worker does not store conversations in the app database or log prompt contents in application logs; do not extend that claim to Cloudflare's separate service-level processing or retention policies. The store listing, README, AI screen, and privacy policy must remain aligned.
+
+## Additional compliance work completed on 2026-12-20
+
+- Added an explicit Xray clarification on the dashboard and report screen: the app does not perform X-ray imaging; Xray is the name of its device diagnostics report.
+- Added a Settings control for optional device-summary sharing with a Cloudflare consent explanation.
+- Added a ViewModel-side consent gate so a saved enabled flag cannot attach device context unless explicit consent is present.
+- Added unit tests for the consent gate.
+- Added the Persian contract-obligations checklist at [MYKET_CONTRACT_COMPLIANCE_FA.md](MYKET_CONTRACT_COMPLIANCE_FA.md).
+- Updated the resolved dependency-license inventory with the latest Android and Worker audit counts; Gradle plugin transitives, dual/multi-license review and a committed Worker lockfile remain open items.
+
+The above are source/documentation changes only. They do not replace physical-device testing, final signed Release verification, store-panel completion or Myket review.
