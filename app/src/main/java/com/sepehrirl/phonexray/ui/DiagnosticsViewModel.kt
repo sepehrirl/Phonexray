@@ -69,30 +69,39 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
         refresh()
     }
 
+    private val refreshMutex = kotlinx.coroutines.sync.Mutex()
+
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
-            val device = runCatching { repository.collect() }.getOrNull()
-            val sensorList = runCatching { sensorRepository.getSensors() }.getOrDefault(emptyList())
-            val displayInfo = runCatching { displayRepository.collect() }.getOrNull()
-            val batteryInfo = runCatching { batteryRepository.collect() }.getOrNull()
-            val systemInfo = runCatching { systemRepository.collect() }.getOrNull()
-            val hardwareInfo = runCatching { hardwareRepository.collect() }.getOrNull()
-            val advancedInfo = runCatching { advancedRepository.collect() }.getOrNull()
+            if (!refreshMutex.tryLock()) return@launch
+            try {
+                val device = runCatching { repository.collect() }.getOrNull()
+                val sensorList = runCatching { sensorRepository.getSensors() }.getOrDefault(emptyList())
+                val displayInfo = runCatching { displayRepository.collect() }.getOrNull()
+                val batteryInfo = runCatching { batteryRepository.collect() }.getOrNull()
+                val systemInfo = runCatching { systemRepository.collect() }.getOrNull()
+                val hardwareInfo = runCatching { hardwareRepository.collect() }.getOrNull()
+                val advancedInfo = runCatching { advancedRepository.collect() }.getOrNull()
 
-            _snapshot.value = device
-            _sensors.value = sensorList
-            _display.value = displayInfo
-            _battery.value = batteryInfo
-            _system.value = systemInfo
-            _hardware.value = hardwareInfo
-            _advanced.value = advancedInfo
-            _storageBenchmark.value = null
-            _report.value = buildReport(device, sensorList, displayInfo, batteryInfo, systemInfo, hardwareInfo)
+                _snapshot.value = device
+                _sensors.value = sensorList
+                _display.value = displayInfo
+                _battery.value = batteryInfo
+                _system.value = systemInfo
+                _hardware.value = hardwareInfo
+                _advanced.value = advancedInfo
+                _report.value = buildReport(device, sensorList, displayInfo, batteryInfo, systemInfo, hardwareInfo)
+            } finally {
+                refreshMutex.unlock()
+            }
         }
     }
 
     fun runStorageBenchmark() {
-        viewModelScope.launch(Dispatchers.IO) { _storageBenchmark.value = advancedRepository.benchmarkStorage() }
+        viewModelScope.launch(Dispatchers.IO) {
+            _storageBenchmark.value = null
+            _storageBenchmark.value = advancedRepository.benchmarkStorage()
+        }
     }
 
     private fun buildReport(
