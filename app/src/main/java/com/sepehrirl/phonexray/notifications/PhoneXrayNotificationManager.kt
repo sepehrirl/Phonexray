@@ -144,7 +144,7 @@ class PhoneXrayNotificationManager(context: Context) {
             .setContentIntent(openAppPendingIntent())
             .addAction(R.drawable.ic_stat_phonexray, if (fa) "بررسی در PhoneXray" else "Review in PhoneXray", openAppPendingIntent())
             .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_STATUS>.setPriority(NotificationCompat.PRIORITY_HIGH).build()
+            .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_HIGH).build()
         if (!notifications.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                 appContext, Manifest.permission.POST_NOTIFICATIONS
