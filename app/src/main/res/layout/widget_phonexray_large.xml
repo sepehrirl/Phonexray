@@ -49,6 +49,7 @@
             android:padding="4dp">
             <TextView android:id="@+id/widget_large_battery_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="Battery" android:textColor="#AAB8C8" android:textSize="12sp" />
             <TextView android:id="@+id/widget_large_battery" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="--" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/widget_large_battery_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="5dp" android:max="100" android:progress="0" android:progressTint="#70D99A" android:progressBackgroundTint="#345347" />
         </LinearLayout>
 
         <LinearLayout
@@ -69,6 +70,7 @@
             android:padding="4dp">
             <TextView android:id="@+id/widget_large_ram_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="RAM used" android:textColor="#AAB8C8" android:textSize="12sp" />
             <TextView android:id="@+id/widget_large_ram" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/estedad_variable" android:text="--" android:textColor="#FFFFFF" android:textSize="19sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/widget_large_ram_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="5dp" android:max="100" android:progress="0" android:progressTint="#78B8E8" android:progressBackgroundTint="#344A5A" />
         </LinearLayout>
     </LinearLayout>
 
