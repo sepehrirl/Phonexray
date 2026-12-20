@@ -52,7 +52,7 @@ fun DiagnosticScreenHeader(
             text = description,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
-            lineHeight = 21.sp
+            lineHeight = 18.sp
         )
     }
 }
