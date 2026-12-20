@@ -83,25 +83,37 @@ jobs:
               "uses-permission-sdk-23",
               "uses-permission-sdk-m",
           }
-          found = [
+          found = {
               element.get(android + "name", element.tag)
               for element in root
               if element.tag in permission_tags
-          ]
-          package_name = root.get("package", "")
-          expected_permission = f"{package_name}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          }
           declared_permissions = {
               element.get(android + "name"): element.get(android + "protectionLevel")
               for element in root.findall("permission")
           }
-          allowed_permissions = {expected_permission, "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"}
-          unexpected = set(found) - allowed_permissions
-          if unexpected or "android.permission.INTERNET" not in found or "android.permission.ACCESS_NETWORK_STATE" not in found:
-              print("Unexpected or missing permissions in merged manifest:", ", ".join(found))
+          allowed_permissions = {
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.POST_NOTIFICATIONS",
+          }
+          dynamic_receiver_permissions = {
+              permission for permission in found
+              if permission.endswith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+          }
+          allowed_permissions.update(dynamic_receiver_permissions)
+          unexpected = found - allowed_permissions
+          required = {
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+          }
+          if unexpected or not required.issubset(found):
+              print("Unexpected or missing permissions in merged manifest:", ", ".join(sorted(found)))
               raise SystemExit(1)
-          if expected_permission in found and declared_permissions.get(expected_permission) != "signature":
-              print("AndroidX receiver permission must be declared with signature protection.")
-              raise SystemExit(1)
+          for permission in dynamic_receiver_permissions:
+              if declared_permissions.get(permission) != "signature":
+                  print("AndroidX receiver permission must be declared with signature protection:", permission)
+                  raise SystemExit(1)
 
           app = root.find("application")
           if app is None or app.get(android + "allowBackup") != "false":
@@ -116,7 +128,7 @@ jobs:
               print("Release FileProvider must exist exactly once and remain non-exported.")
               raise SystemExit(1)
 
-          print("Release manifest verified: only network permissions, backup disabled, FileProvider non-exported.")
+          print("Release manifest verified: expected network/notification permissions, AndroidX receiver protection, backup disabled, FileProvider non-exported.")
           PY
 
       - name: Verify APK signature
