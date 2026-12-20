@@ -24,8 +24,17 @@ class PhoneXrayNotificationManager(context: Context) {
     init { createChannels() }
     fun isStatusEnabled() = preferences.getBoolean(KEY_STATUS_ENABLED, false)
     fun isAlertsEnabled() = preferences.getBoolean(KEY_ALERTS_ENABLED, false)
-    fun setStatusEnabled(enabled: Boolean) { preferences.edit().putBoolean(KEY_STATUS_ENABLED, enabled).apply() }
-    fun setAlertsEnabled(enabled: Boolean) { preferences.edit().putBoolean(KEY_ALERTS_ENABLED, enabled).apply() }
+    fun setStatusEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_STATUS_ENABLED, enabled).apply()
+        if (!enabled) {
+            notifications.cancel(STATUS_NOTIFICATION_ID)
+            preferences.edit().remove(KEY_LAST_STATUS_CONTENT).apply()
+        }
+    }
+    fun setAlertsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_ALERTS_ENABLED, enabled).apply()
+        if (!enabled) clearAlerts()
+    }
 
     fun update(snapshot: DeviceSnapshot?, language: AppLanguage) {
         if (!canPostNotifications()) return
@@ -52,13 +61,18 @@ class PhoneXrayNotificationManager(context: Context) {
         val body = if (fa) "باتری $battery  ·  دما $temperature  ·  رم مصرف‌شده $memory"
             else "Battery $battery  ·  Temperature $temperature  ·  RAM used $memory"
         val updated = if (fa) "آخرین بررسی هنگام استفاده از برنامه" else "Last checked while the app was active"
+        val lastContent = preferences.getString(KEY_LAST_STATUS_CONTENT, null)
+        if (lastContent == body) return
         val notification = NotificationCompat.Builder(appContext, STATUS_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
             .setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$updated"))
             .setContentIntent(openAppPendingIntent()).setOnlyAlertOnce(true).setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_LOW).build()
-        runCatching { notifications.notify(STATUS_NOTIFICATION_ID, notification) }
+        runCatching {
+            notifications.notify(STATUS_NOTIFICATION_ID, notification)
+            preferences.edit().putString(KEY_LAST_STATUS_CONTENT, body).apply()
+        }
     }
 
     private fun updateAlerts(snapshot: DeviceSnapshot, language: AppLanguage) {
@@ -147,6 +161,7 @@ class PhoneXrayNotificationManager(context: Context) {
         private const val KEY_STATUS_ENABLED = "status_notification_enabled"
         private const val KEY_ALERTS_ENABLED = "device_alerts_enabled"
         private const val KEY_ACTIVE_ALERTS = "active_alerts"
+        private const val KEY_LAST_STATUS_CONTENT = "last_status_content"
         private const val STATUS_CHANNEL_ID = "phonexray_device_status"
         private const val ALERTS_CHANNEL_ID = "phonexray_device_alerts"
         private const val STATUS_NOTIFICATION_ID = 7100
