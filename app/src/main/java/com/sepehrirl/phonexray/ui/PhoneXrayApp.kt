@@ -426,7 +426,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
             Triple("آزمایش‌های پیشرفته", "CPU، GPU، باتری، دوربین، حافظه و شبکه", 9),
             Triple("دستیار هوشمند PhoneXray", "گفت‌وگو و تحلیل هوشمند دستگاه", 10),
-            Triple("تنظیمات", "زبان، پوسته و حریم خصوصی", 8)
+            Triple("تنظیمات و پشتیبانی", "زبان، ظاهر، راهنما، حریم خصوصی و ارتباط", 8)
         )
     } else {
         listOf(
@@ -435,7 +435,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
             Triple("Advanced Diagnostics", "CPU, GPU, battery, cameras, storage and network", 9),
             Triple("PhoneXray AI", "Chat and intelligent device analysis", 10),
-            Triple("Settings", "Language, appearance and privacy", 8)
+            Triple("Settings & support", "Language, appearance, guide, privacy and contact", 8)
         )
     }
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
