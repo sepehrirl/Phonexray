@@ -913,6 +913,15 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
             }
         }
         item {
+            Text(
+                if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray فقط نام گزارش تشخیصی اطلاعات دستگاه است."
+                else "PhoneXray does not perform X-ray imaging; Xray is only the name of its device diagnostics report.",
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp
+            )
+        }
+        item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(if (fa) "نمای کلی سخت‌افزار" else "HARDWARE OVERVIEW", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -1660,7 +1669,7 @@ private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
 ۲. ابزارها: گزارش تشخیصی، حسگرها، اطلاعات سیستم و آزمایش‌های سخت‌افزاری را باز کن.
 ۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
 ۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
-۵. اشتراک‌گذاری اطلاعات دستگاه در صفحه AI اختیاری است و به‌صورت پیش‌فرض خاموش می‌ماند.
+۵. اشتراک‌گذاری خلاصه اطلاعات دستگاه اختیاری است و ابتدا خاموش است؛ وضعیت آن را در تنظیمات یا صفحه AI می‌توانی تغییر بدهی.
 """ .trimIndent() else """
 PhoneXray quick guide
 
@@ -1668,7 +1677,7 @@ PhoneXray quick guide
 2. Tools: open diagnostic reports, sensors, system information, and hardware tests.
 3. Reports: save a report, view it in history, or export a PDF when needed.
 4. AI assistant: connect to the internet to ask about your phone and Android. Submitted messages are sent to the PhoneXray Cloudflare Worker for a reply.
-5. Sharing device context in the AI screen is optional and off by default.
+5. Sharing a device summary is optional and starts off; you can change it in Settings or the AI screen.
 """ .trimIndent()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1690,7 +1699,7 @@ PhoneXray quick guide
 private fun PrivacyPolicyDialog(isPersian: Boolean, onDismiss: () -> Unit) {
     val policyText = if (isPersian) """
 سیاست حریم خصوصی PhoneXray
-آخرین به‌روزرسانی: ۱۹ دسامبر ۲۰۲۶
+آخرین به‌روزرسانی: ۲۰ دسامبر ۲۰۲۶
 
 ۱. خلاصه
 PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
@@ -1725,7 +1734,7 @@ PhoneXray اطلاعات شخصی کاربران را برای ایجاد حسا
 برای پرسش یا گزارش مشکل می‌توانید با شماره 09932883293 تماس بگیرید یا به sepehr2sodoury@gmail.com ایمیل بزنید.
 """.trimIndent() else """
 PhoneXray Privacy Policy
-Last updated: December 19, 2026
+Last updated: December 20, 2026
 
 1. Overview
 PhoneXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
