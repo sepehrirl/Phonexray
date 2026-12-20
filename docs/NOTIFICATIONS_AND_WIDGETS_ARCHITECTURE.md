@@ -3,7 +3,7 @@
 ## Approved scope
 
 - Notifications: both an ongoing smart status card and event-based warning alerts.
-- Widgets: both a compact widget and a larger diagnostic summary widget.
+- Widgets: compact, medium, and large diagnostic widgets with direct launcher pinning from Settings.
 - Persian-first presentation with English strings, RTL support, and the existing green/black brand.
 - No account, analytics, or additional network service is introduced by these features.
 
@@ -21,9 +21,10 @@ Background alert monitoring is not promised in this first implementation. It wou
 
 ### Home-screen widgets
 
-- Small: battery percentage/status and last update.
-- Large: battery, temperature, memory, storage, CPU core count, and last update.
-- Both expose a refresh action and open the app when the main surface is tapped.
+- Small: compact battery and temperature glance.
+- Medium: battery, temperature, RAM, storage, and last update.
+- Large: full battery, temperature, memory, storage, CPU core count, and last update.
+- All expose a refresh action and open the app when the main surface is tapped. Settings uses Android's supported request-pin flow; the user confirms placement in the launcher.
 - The system controls widget refresh scheduling. A 30-minute platform update interval is used as a fallback; app refreshes and explicit widget refresh actions can update it sooner.
 - No five-second polling, alarms, or background loops are used for widgets.
 
@@ -32,7 +33,7 @@ Background alert monitoring is not promised in this first implementation. It wou
 1. **Policy foundation:** deterministic alert classification with unit tests.
 2. **Notification delivery:** notification channel, Android 13+ permission flow, ongoing last-known status notification, deduplicated warning alerts, and settings controls.
 3. **Widget data and provider:** safe snapshot model, widget provider, explicit refresh/open actions, and bounded system-managed refresh.
-4. **Layouts and localization:** compact and expanded RemoteViews layouts, Persian/English resources, RTL, accessibility descriptions, and empty/unavailable states.
+4. **Layouts and localization:** branded compact/expanded notification RemoteViews, a monochrome status-bar icon, three responsive widget sizes, Persian/English resources, RTL, and unavailable states.
 5. **Verification:** unit tests, Android CI/lint/build, manifest review, permission review, and manual launcher/notification shade testing on physical devices.
 
 ## Privacy and resource limits
