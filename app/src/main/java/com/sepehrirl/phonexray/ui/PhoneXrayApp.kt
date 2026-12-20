@@ -198,7 +198,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
             9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
             10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = Modifier.padding(padding))
-            else -> SettingsScreen(preferences, preferencesViewModel, Modifier.padding(padding))
+            else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, Modifier.padding(padding))
         }
     }
 }
@@ -226,8 +226,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text(tr("XRAY REPORT", fa), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (fa) "گزارش تشخیصی دستگاه" else "DEVICE DIAGNOSTICS REPORT", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                 Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray نام گزارش اطلاعات تشخیصی دستگاه است."
+                    else "PhoneXray does not perform X-ray imaging. Xray refers to the device diagnostics report.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp
+                )
                 Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -421,7 +427,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val tools = if (isPersian) {
         listOf(
-            Triple("گزارش اشعه ایکس", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
+            Triple("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
             Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
             Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
             Triple("آزمایش‌های پیشرفته", "CPU، GPU، باتری، دوربین، حافظه و شبکه", 9),
@@ -430,7 +436,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
         )
     } else {
         listOf(
-            Triple("Xray Report", "View, save and compare diagnostic reports", 5),
+            Triple("Xray Diagnostic Report", "View, save and compare diagnostic reports", 5),
             Triple("System Intelligence", "Android build and kernel information", 6),
             Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
             Triple("Advanced Diagnostics", "CPU, GPU, battery, cameras, storage and network", 9),
@@ -1516,11 +1522,13 @@ private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, modifier: Modifier = Modifier) {
+private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var cacheMessage by remember { mutableStateOf<String?>(null) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var showQuickGuide by remember { mutableStateOf(false) }
+    var showDeviceContextConsent by rememberSaveable { mutableStateOf(false) }
+    val includeDeviceContext by aiViewModel.includeDiagnostics.collectAsStateWithLifecycle()
     val fa = preferences.language == AppLanguage.PERSIAN
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -1574,6 +1582,35 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 Text(if (fa) "ایمیل: sepehr2sodoury@gmail.com" else "Email: sepehr2sodoury@gmail.com", color = MaterialTheme.colorScheme.primary)
             }
         } }
+        item { SettingsGroup(if (fa) "اشتراک‌گذاری اطلاعات با دستیار هوشمند" else "AI DEVICE DATA SHARING") {
+            Text(
+                if (fa) "ارسال خلاصه فنی دستگاه به دستیار آنلاین اختیاری است و برای گفت‌وگو لازم نیست. پیام‌های ارسالی برای پردازش به سرور PhoneXray روی Cloudflare فرستاده می‌شوند."
+                else "Sharing a limited technical device summary with the online assistant is optional and is not required for chat. Submitted messages are processed by the PhoneXray Cloudflare Worker.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (fa) "ارسال خلاصه اطلاعات دستگاه" else "Share device summary", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (includeDeviceContext) (if (fa) "فعال؛ همراه پیام‌ها ارسال می‌شود" else "On; included with chat messages")
+                        else (if (fa) "خاموش" else "Off"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = includeDeviceContext,
+                    onCheckedChange = { enabled ->
+                        if (enabled) showDeviceContextConsent = true else aiViewModel.setIncludeDiagnostics(false)
+                    }
+                )
+            }
+        } }
         item { SettingsGroup(if (fa) "درباره برنامه" else "ABOUT") {
             Text("PhoneXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -1581,6 +1618,30 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     }
     if (showQuickGuide) {
         QuickGuideDialog(isPersian = fa, onDismiss = { showQuickGuide = false })
+    }
+    if (showDeviceContextConsent) {
+        AlertDialog(
+            onDismissRequest = { showDeviceContextConsent = false },
+            title = { Text(if (fa) "اجازه ارسال خلاصه دستگاه" else "Allow device summary sharing") },
+            text = {
+                Text(
+                    if (fa) "با فعال‌کردن این گزینه، خلاصه محدودی از مشخصات فنی دستگاه همراه پیام‌های شما به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان بخواهید می‌توانید آن را خاموش کنید."
+                    else "When enabled, a limited technical summary of your device is sent with your messages to the PhoneXray Cloudflare Worker. This is optional and can be turned off at any time."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    aiViewModel.resolveDeviceConsent(true)
+                    showDeviceContextConsent = false
+                }) { Text(if (fa) "اجازه می‌دهم" else "Allow") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    aiViewModel.setIncludeDiagnostics(false)
+                    showDeviceContextConsent = false
+                }) { Text(if (fa) "فعلاً نه" else "Not now") }
+            }
+        )
     }
     if (showPrivacyPolicy) {
         PrivacyPolicyDialog(
