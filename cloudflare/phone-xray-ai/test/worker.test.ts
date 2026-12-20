@@ -115,7 +115,7 @@ describe("PhoneXray AI Worker", () => {
       body: JSON.stringify({ messages: [{ role: "user", content: "چرا باتری گوشی داغ می‌کند؟" }] })
     }), env);
     const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
-    const request = call?.[1];
+    const request = call[1];
     const system = request.messages?.find(message => message.role === "system")?.content ?? "";
     expect(system).toContain("فارسی");
     expect(system).toContain("Markdown");
