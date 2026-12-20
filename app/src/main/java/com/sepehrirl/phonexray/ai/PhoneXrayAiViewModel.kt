@@ -21,12 +21,39 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    private val _includeDiagnostics = MutableStateFlow(false)
-    val includeDiagnostics: StateFlow<Boolean> = _includeDiagnostics.asStateFlow()
-
     private val introPreferences = application.getSharedPreferences("phone_xray_ai", Application.MODE_PRIVATE)
     private val _hasSeenIntro = MutableStateFlow(introPreferences.getBoolean("intro_seen", false))
     val hasSeenIntro: StateFlow<Boolean> = _hasSeenIntro.asStateFlow()
+
+    private val _includeDiagnostics = MutableStateFlow(
+        introPreferences.getBoolean("device_context_enabled", false)
+    )
+    val includeDiagnostics: StateFlow<Boolean> = _includeDiagnostics.asStateFlow()
+
+    private val _hasSeenPrivacyNotice = MutableStateFlow(
+        introPreferences.getBoolean("privacy_notice_seen", false)
+    )
+    val hasSeenPrivacyNotice: StateFlow<Boolean> = _hasSeenPrivacyNotice.asStateFlow()
+
+    private val _needsDeviceConsent = MutableStateFlow(
+        !introPreferences.getBoolean("device_context_consent_set", false)
+    )
+    val needsDeviceConsent: StateFlow<Boolean> = _needsDeviceConsent.asStateFlow()
+
+    fun markPrivacyNoticeSeen() {
+        if (_hasSeenPrivacyNotice.value) return
+        introPreferences.edit().putBoolean("privacy_notice_seen", true).apply()
+        _hasSeenPrivacyNotice.value = true
+    }
+
+    fun resolveDeviceConsent(allow: Boolean) {
+        _includeDiagnostics.value = allow
+        _needsDeviceConsent.value = false
+        introPreferences.edit()
+            .putBoolean("device_context_consent_set", true)
+            .putBoolean("device_context_enabled", allow)
+            .apply()
+    }
 
     fun markIntroSeen() {
         if (_hasSeenIntro.value) return
@@ -47,6 +74,7 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
 
     fun setIncludeDiagnostics(enabled: Boolean) {
         _includeDiagnostics.value = enabled
+        introPreferences.edit().putBoolean("device_context_enabled", enabled).apply()
     }
 
     fun clearConversation() {
