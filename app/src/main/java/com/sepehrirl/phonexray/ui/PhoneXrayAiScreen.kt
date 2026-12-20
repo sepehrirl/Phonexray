@@ -169,7 +169,7 @@ fun PhoneXrayAiScreen(
                         else ->
                             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
                     }
-                    Text(statusLabel, color = statusColor, fontSize = 14.sp, maxLines = 1)
+                    Text(statusLabel, color = statusColor, fontSize = 10.sp, maxLines = 1)
                 }
             }
             IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(48.dp)) {
@@ -208,7 +208,7 @@ fun PhoneXrayAiScreen(
                     label = {
                         Text(
                             if (fa) "ارسال خلاصه اطلاعات دستگاه" else "Share device summary",
-                            fontSize = 14.sp
+                            fontSize = 11.sp
                         )
                     }
                 )
@@ -250,7 +250,7 @@ fun PhoneXrayAiScreen(
                     Text(
                         if (fa) "سؤال‌های پیشنهادی" else "Suggested questions",
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 5.dp)
                     )
@@ -266,7 +266,7 @@ fun PhoneXrayAiScreen(
                                 Text(
                                     prompt,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                    fontSize = 14.sp,
+                                    fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -285,7 +285,7 @@ fun PhoneXrayAiScreen(
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(13.dp), strokeWidth = 1.8.dp)
-                            Text(if (fa) "در حال آماده‌کردن پاسخ…" else "Preparing reply…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                            Text(if (fa) "در حال آماده‌کردن پاسخ…" else "Preparing reply…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         }
                     }
                 }
@@ -340,13 +340,13 @@ fun PhoneXrayAiScreen(
                     value = draft,
                     onValueChange = { if (it.length <= 4_000) draft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (fa) "درباره گوشی یا اندروید بپرس…" else "Ask about your phone or Android…", fontSize = 14.sp) },
+                    placeholder = { Text(if (fa) "درباره گوشی یا اندروید بپرس…" else "Ask about your phone or Android…", fontSize = 12.sp) },
                     shape = RoundedCornerShape(18.dp),
                     maxLines = 4,
                     textStyle = androidx.compose.ui.text.TextStyle(
                         textAlign = if (fa) TextAlign.Right else TextAlign.Left,
-                        fontSize = 16.sp,
-                        lineHeight = 23.sp
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
@@ -381,7 +381,7 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
                         if (user) (if (isPersian) "شما" else "You") else "PhoneXray AI",
                         modifier = Modifier.weight(1f),
                         color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (!user) {
@@ -393,8 +393,8 @@ private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: 
                 Text(
                     formatAiMessage(message.content),
                     color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
                 )
             }
         }
