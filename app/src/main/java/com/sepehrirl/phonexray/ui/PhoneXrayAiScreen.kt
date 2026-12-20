@@ -75,13 +75,16 @@ fun PhoneXrayAiScreen(
     val error by viewModel.error.collectAsStateWithLifecycle()
     val includeDiagnostics by viewModel.includeDiagnostics.collectAsStateWithLifecycle()
     val hasSeenIntro by viewModel.hasSeenIntro.collectAsStateWithLifecycle()
+    val hasSeenPrivacyNotice by viewModel.hasSeenPrivacyNotice.collectAsStateWithLifecycle()
+    val needsDeviceConsent by viewModel.needsDeviceConsent.collectAsStateWithLifecycle()
+    var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
     val fa = isPersian
 
-    DisposableEffect(viewModel) {
-        onDispose { viewModel.setIncludeDiagnostics(false) }
+    LaunchedEffect(Unit) {
+        if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
     }
 
     val statusLabel = when (status) {
@@ -132,6 +135,30 @@ fun PhoneXrayAiScreen(
         }
     }
 
+    if (needsDeviceConsent) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { viewModel.resolveDeviceConsent(false) },
+            title = { Text(if (fa) "اجازه ارسال اطلاعات دستگاه" else "Allow device information sharing") },
+            text = {
+                Text(
+                    if (fa) "در صورت موافقت، خلاصه محدودی از مشخصات فنی دستگاه همراه پیام‌های شما برای پردازش به سرور PhoneXray روی Cloudflare ارسال می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست و هر زمان بخواهید می‌توانید ارسال آن را خاموش کنید."
+                    else "If you agree, a limited technical summary of this device will be sent with your messages to the PhoneXray Cloudflare Worker. This is not required for chat, and you can turn it off at any time.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
+                    Text(if (fa) "اجازه می‌دهم" else "Allow")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
+                    Text(if (fa) "فعلاً نه" else "Not now")
+                }
+            }
+        )
+    }
+
     Column(
         modifier = modifier.fillMaxSize()
             .imePadding()
@@ -180,7 +207,7 @@ fun PhoneXrayAiScreen(
             }
         }
 
-        Surface(
+        if (showPrivacyNotice) Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.secondaryContainer
@@ -327,7 +354,7 @@ fun PhoneXrayAiScreen(
                 FilledIconButton(
                     onClick = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); draft = "" }
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); showPrivacyNotice = false; draft = "" }
                         }
                     },
                     enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
@@ -351,7 +378,7 @@ fun PhoneXrayAiScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = {
                         if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); draft = "" }
+                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); showPrivacyNotice = false; draft = "" }
                         }
                     })
                 )
