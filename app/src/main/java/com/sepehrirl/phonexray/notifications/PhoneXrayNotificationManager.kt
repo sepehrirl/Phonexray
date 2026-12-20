@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -60,9 +61,10 @@ class PhoneXrayNotificationManager(context: Context) {
         } ?: unavailable(fa)
         val total = snapshot.totalMemoryBytes.value
         val available = snapshot.availableMemoryBytes.value
-        val memory = if (total != null && available != null && total > 0L) {
-            "${(((total - available).coerceAtLeast(0L) * 100L) / total).toInt()}%"
-        } else unavailable(fa)
+        val memoryPercent = if (total != null && available != null && total > 0L) {
+            (((total - available).coerceAtLeast(0L) * 100L) / total).toInt().coerceIn(0, 100)
+        } else null
+        val memory = memoryPercent?.let { "$it%" } ?: unavailable(fa)
         val title = if (fa) "وضعیت دستگاه • PhoneXray" else "Device status • PhoneXray"
         val body = if (fa) "باتری $battery  ·  دما $temperature  ·  رم مصرف‌شده $memory"
             else "Battery $battery  ·  Temperature $temperature  ·  RAM used $memory"
@@ -70,9 +72,12 @@ class PhoneXrayNotificationManager(context: Context) {
         val lastContent = preferences.getString(KEY_LAST_STATUS_CONTENT, null)
         if (lastContent == body) return
         val notification = NotificationCompat.Builder(appContext, STATUS_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .setSmallIcon(R.drawable.ic_stat_phonexray)
+            .setColor(0xFF3B9C69.toInt())
             .setContentTitle(title).setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$updated"))
+            .setCustomContentView(statusCompactViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
+            .setCustomBigContentView(statusExpandedViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setContentIntent(openAppPendingIntent()).setOnlyAlertOnce(true).setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_LOW).build()
         if (!notifications.areNotificationsEnabled()) return
@@ -119,8 +124,11 @@ class PhoneXrayNotificationManager(context: Context) {
             else "Device thermal warning" to "Android reports severe or higher thermal status."
         }
         val notification = NotificationCompat.Builder(appContext, ALERTS_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_error).setContentTitle(title).setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setSmallIcon(R.drawable.ic_stat_phonexray)
+            .setColor(0xFFE0A43A.toInt())
+            .setContentTitle(title).setContentText(message)
+            .setCustomBigContentView(alertExpandedViews(title, message, language))
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setContentIntent(openAppPendingIntent()).setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_HIGH).build()
         if (!notifications.areNotificationsEnabled()) return
@@ -131,7 +139,51 @@ class PhoneXrayNotificationManager(context: Context) {
         runCatching { notifications.notify(alertNotificationId(alert.name), notification) }
     }
 
+    private fun statusCompactViews(
+        snapshot: DeviceSnapshot,
+        battery: String,
+        temperature: String,
+        memory: String,
+        batteryValue: Int?,
+        memoryPercent: Int?,
+        language: AppLanguage
+    ): RemoteViews = RemoteViews(appContext.packageName, R.layout.notification_status_compact).apply {
+        val fa = language == AppLanguage.PERSIAN
+        setTextViewText(R.id.notification_status_title, if (fa) "PhoneXray • وضعیت دستگاه" else "PhoneXray • DEVICE STATUS")
+        setTextViewText(R.id.notification_status_cta, if (fa) "گزارش ←" else "OPEN REPORT →")
+        setTextViewText(R.id.notification_status_battery, "●  $battery")
+        setTextViewText(R.id.notification_status_temperature, "◉  $temperature")
+        setProgressBar(R.id.notification_status_battery_progress, 100, batteryValue?.coerceIn(0, 100) ?: 0, false)
+    }
+
+    private fun statusExpandedViews(
+        snapshot: DeviceSnapshot,
+        battery: String,
+        temperature: String,
+        memory: String,
+        batteryValue: Int?,
+        memoryPercent: Int?,
+        language: AppLanguage
+    ): RemoteViews = RemoteViews(appContext.packageName, R.layout.notification_status_expanded).apply {
+        val fa = language == AppLanguage.PERSIAN
+        setTextViewText(R.id.notification_expanded_title, if (fa) "PhoneXray • نمای زنده دستگاه" else "PhoneXray • DEVICE SNAPSHOT")
+        setTextViewText(R.id.notification_expanded_battery, battery)
+        setTextViewText(R.id.notification_expanded_temperature, temperature)
+        setTextViewText(R.id.notification_expanded_ram, memory)
+        setTextViewText(R.id.notification_expanded_footer, if (fa) "برای گزارش کامل، PhoneXray را باز کن  ←" else "Open PhoneXray for the full report  →")
+        setProgressBar(R.id.notification_expanded_battery_progress, 100, batteryValue?.coerceIn(0, 100) ?: 0, false)
+        setProgressBar(R.id.notification_expanded_ram_progress, 100, memoryPercent?.coerceIn(0, 100) ?: 0, false)
+    }
+
+    private fun alertExpandedViews(title: String, message: String, language: AppLanguage): RemoteViews =
+        RemoteViews(appContext.packageName, R.layout.notification_alert_expanded).apply {
+            val fa = language == AppLanguage.PERSIAN
+            setTextViewText(R.id.notification_alert_title, title)
+            setTextViewText(R.id.notification_alert_message, message)
+        }
+
     private fun clearAlerts() {
+
         preferences.getStringSet(KEY_ACTIVE_ALERTS, emptySet()).orEmpty().forEach {
             notifications.cancel(alertNotificationId(it))
         }
