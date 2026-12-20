@@ -61,10 +61,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +117,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import android.content.Intent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -137,6 +142,15 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val hardware by viewModel.hardware.collectAsStateWithLifecycle()
     val advanced by viewModel.advanced.collectAsStateWithLifecycle()
     val storageBenchmark by viewModel.storageBenchmark.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(5_000L)
+                viewModel.refresh()
+            }
+        }
+    }
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val fa = preferences.language == AppLanguage.PERSIAN
@@ -1589,6 +1603,11 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 context.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:sepehr2sodoury@gmail.com")))
             }) {
                 Text(if (fa) "ایمیل: sepehr2sodoury@gmail.com" else "Email: sepehr2sodoury@gmail.com", color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sepehrirl/Phonexray")))
+            }) {
+                Text(if (fa) "مخزن کد در گیت‌هاب" else "GitHub source repository", color = MaterialTheme.colorScheme.primary)
             }
         } }
         item { SettingsGroup(if (fa) "اشتراک‌گذاری اطلاعات با دستیار هوشمند" else "AI DEVICE DATA SHARING") {
