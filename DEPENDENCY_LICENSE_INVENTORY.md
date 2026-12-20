@@ -1,39 +1,40 @@
-# Dependency license inventory (preliminary)
+# PhoneXray dependency license inventory
 
-Last reviewed: 2026-12-19
+Last generated and reviewed: 2026-12-20  
+Source: GitHub Actions run 50558185223, commit `71fa3167f590214cd90ecb86edac1ea575261b1f`.
 
-This is a source-declared dependency inventory based on `app/build.gradle.kts` and the Cloudflare Worker package manifest. It is **not yet a complete transitive license report**. Versions inherited from BOMs or Gradle plugin management, and all transitive artifacts, must be resolved from the actual release dependency graph before making a complete redistribution statement.
+This is a resolved dependency metadata inventory for the audited Android release runtime graph and the Cloudflare Worker npm toolchain graph. It is not a legal opinion. License metadata must still be checked against upstream license texts before distributing any dependency or build artifact.
 
-An automated audit workflow now resolves the Android `releaseRuntimeClasspath`, scans Gradle build-script/plugin dependencies, creates JSON/HTML license reports, resolves the Worker npm graph, and runs a license metadata scan. See `.github/workflows/dependency-license-audit.yml`. The report remains preliminary until the latest workflow completes, generated outputs are reviewed for unknown/custom licenses, and the npm lockfile is checked in for reproducibility.
+## Android release runtime graph
 
-## Android application — direct dependencies
+- **117 resolved artifacts** in `releaseRuntimeClasspath`.
+- **116 artifacts** report Apache-2.0 metadata (two equivalent upstream labels: “The Apache Software License, Version 2.0” and “The Apache License, Version 2.0”).
+- **1 artifact** reports BSD-3-Clause.
+- All 117 entries include both a license name and license URL.
+- The report's `importedModules` list is empty; this report does not prove that every Gradle build plugin or plugin transitive is covered.
 
-| Dependency | Declared version | Scope | Expected upstream license | Verification status |
-|---|---:|---|---|---|
-| AndroidX Core KTX | 1.15.0 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Activity Compose | 1.10.1 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Lifecycle Runtime KTX | 2.8.7 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Lifecycle Runtime Compose | 2.8.7 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Lifecycle ViewModel Compose | 2.8.7 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Navigation Compose | 2.8.8 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| Jetpack Compose UI, UI tooling preview, Material 3, Material icons extended | Compose BOM 2025.02.00 | implementation | Apache-2.0 | Resolve BOM-managed versions and verify |
-| AndroidX DataStore Preferences | 1.1.3 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Room Runtime and KTX | 2.6.1 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Room Compiler | 2.6.1 | KSP | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| Kotlinx Coroutines Android | 1.10.1 | implementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| JUnit | 4.13.2 | testImplementation | EPL-1.0 | Verify bundled license notice |
-| Kotlinx Coroutines Test | 1.10.1 | testImplementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Test Ext JUnit | 1.2.1 | androidTestImplementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Espresso Core | 3.6.1 | androidTestImplementation | Apache-2.0 | Verify artifact POM/license on resolved graph |
-| AndroidX Compose UI Test JUnit4 | Compose BOM 2025.02.00 | androidTestImplementation | Apache-2.0 | Resolve BOM-managed version and verify |
+The machine-readable Android report and HTML inventory were uploaded in the CI artifact `PhoneXray-dependency-license-audit`.
 
-## Android build plugins
+## Cloudflare Worker npm graph
 
-The module applies Android Gradle Plugin, Kotlin Android, Kotlin Compose compiler, and KSP plugins. Their versions are managed outside this module (root build configuration / settings / version catalog). Resolve the actual plugin versions and include their licenses and transitive dependencies in the final report.
+The resolved npm report contains **147 records**, including the private root project record. The root project is `UNLICENSED` because it is private and is not a third-party package. The other 146 toolchain packages have license metadata:
 
-## Cloudflare Worker
+| Reported license | Package records |
+|---|---:|
+| MIT | 120 |
+| Apache-2.0 | 9 |
+| MIT OR Apache-2.0 | 5 |
+| ISC | 3 |
+| LGPL-3.0-or-later | 2 |
+| BSD-3-Clause | 2 |
+| BSD-2-Clause | 2 |
+| Apache-2.0 AND LGPL-3.0-or-later AND MIT | 1 |
+| CC0-1.0 | 1 |
+| 0BSD | 1 |
 
-The Worker uses TypeScript and Wrangler tooling. Resolve `cloudflare/phone-xray-ai/package.json` and its lockfile to inventory exact production and development dependencies. Include licenses for all transitive npm packages in a generated report.
+The two LGPL-3.0-or-later records are `@img/sharp-libvips-linux-x64@1.3.4` and `@img/sharp-libvips-linuxmusl-x64@1.3.4`. The dual/triple-licensed `@img/sharp-wasm32@0.35.5` also includes LGPL-3.0-or-later. These appear in the Wrangler development/tooling dependency graph; the Worker package declares no production dependencies, and the production-only report contains only the private root project. Confirm that none of these toolchain artifacts are redistributed as part of the Android app or deployed Worker before making any distribution claim.
+
+Other non-MIT metadata in the toolchain graph includes CC0-1.0, BSD-2-Clause, BSD-3-Clause and 0BSD packages. Retain the relevant notices if any of these packages are redistributed.
 
 ## Existing bundled assets and notices
 
@@ -42,14 +43,13 @@ The Worker uses TypeScript and Wrangler tooling. Resolve `cloudflare/phone-xray-
 - Modern Jetpack Compose skill materials: MIT; upstream notice retained in `.github/skills/modern-jetpack-compose/LICENSE`.
 - PhoneXray name, logo, and original screenshots are project branding/assets and are not granted under the source-code MIT license; see `THIRD_PARTY_NOTICES.md`.
 
-## Required completion before claiming a complete inventory
+## Remaining verification
 
-- [ ] Resolve all Android release runtime dependencies, including BOM-managed artifacts.
-- [ ] Resolve all Android build plugins and plugin transitives.
-- [ ] Resolve Worker production and development npm dependencies from the lockfile.
-- [ ] Generate machine-readable and human-readable license reports from the resolved dependency graphs.
-- [ ] Manually inspect artifacts with missing, custom, dual, or incompatible license metadata.
-- [ ] Include required NOTICE/copyright texts for redistributed binaries and source archives.
+- [ ] Resolve and separately audit Gradle build plugins and their transitive dependencies; the current Android report has no imported modules.
+- [ ] Inspect upstream license texts for all dual/multi-licensed packages and decide whether any are redistributed.
+- [ ] Confirm the Worker deployment bundle does not include development-only Wrangler dependencies.
+- [ ] Commit and use a reviewed npm lockfile for reproducible Worker toolchain resolution; the current CI run generated a lockfile as an artifact but it is not yet tracked in this branch.
 - [ ] Re-run the report after dependency or plugin upgrades.
+- [ ] Keep all required NOTICE/copyright texts with redistributed source or binary artifacts.
 
-Do not describe this preliminary file as a complete SBOM or a complete dependency-license audit.
+Do not describe this file as a complete SBOM or a complete legal clearance. The counts above describe the exact CI-resolved graph from the cited run.
