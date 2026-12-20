@@ -138,22 +138,22 @@ fun PhoneXrayAiScreen(
     if (needsDeviceConsent) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { viewModel.resolveDeviceConsent(false) },
-            title = { Text(if (fa) "اجازه ارسال اطلاعات دستگاه" else "Allow device information sharing") },
+            title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
             text = {
                 Text(
-                    if (fa) "در صورت موافقت، خلاصه محدودی از مشخصات فنی دستگاه همراه پیام‌های شما برای پردازش به سرور PhoneXray روی Cloudflare ارسال می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست و هر زمان بخواهید می‌توانید ارسال آن را خاموش کنید."
-                    else "If you agree, a limited technical summary of this device will be sent with your messages to the PhoneXray Cloudflare Worker. This is not required for chat, and you can turn it off at any time.",
+                    if (fa) "با انتخاب «فعال‌سازی پیش‌فرض»، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده، همراه پیام‌های AI برای پردازش به سرور PhoneXray روی Cloudflare فرستاده می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست؛ هر زمان بخواهی می‌توانی از تنظیمات یا همین صفحه خاموشش کنی. اگر نپذیری، هیچ خلاصه‌ای ارسال نمی‌شود."
+                    else "If you enable this by default, CPU core count, total RAM, battery percentage, battery temperature, and the reported sensor count will be sent with AI messages to the PhoneXray Cloudflare Worker. This is not required for chat and can be disabled at any time in Settings or on this screen. If you decline, no device summary is sent.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
-                    Text(if (fa) "اجازه می‌دهم" else "Allow")
+                    Text(if (fa) "فعال‌سازی پیش‌فرض" else "Enable by default")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
-                    Text(if (fa) "فعلاً نه" else "Not now")
+                    Text(if (fa) "ادامه بدون ارسال" else "Continue without sharing")
                 }
             }
         )
@@ -240,8 +240,8 @@ fun PhoneXrayAiScreen(
                     }
                 )
                 Text(
-                    if (fa) "این گزینه اختیاری و در حالت عادی خاموش است. فقط با فعال‌کردن آن، خلاصه محدودی از مشخصات دستگاه همراه پیام ارسال می‌شود؛ برای گفت‌وگو لازم نیست آن را روشن کنید."
-                    else "This option is optional and off by default. Only when enabled, a limited device summary is sent with your message. You can use the chat without enabling it.",
+                    if (fa) "پس از تأیید اولیه، این گزینه به‌طور پیش‌فرض روشن می‌ماند و خلاصه محدود مشخصات فنی همراه پیام‌ها ارسال می‌شود. هر زمان بخواهی می‌توانی خاموشش کنی؛ گفت‌وگو بدون آن هم کار می‌کند."
+                    else "After your first approval, this option stays on by default and sends a limited technical summary with messages. You can turn it off at any time; chat works without it.",
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     fontSize = 14.sp,
                     lineHeight = 20.sp
