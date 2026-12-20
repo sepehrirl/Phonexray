@@ -124,7 +124,7 @@ describe("PhoneXray AI Worker", () => {
     const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
     const request = call[1];
     const system = request.messages?.find(message => message.role === "system")?.content ?? "";
-    expect(system).toContain("فارسی");
+    expect(system).toContain("Persian written in Persian script");
     expect(system).toContain("Markdown");
     expect(system).toContain("**");
   });
