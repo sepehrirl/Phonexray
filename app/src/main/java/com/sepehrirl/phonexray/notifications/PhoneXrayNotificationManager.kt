@@ -77,7 +77,7 @@ class PhoneXrayNotificationManager(context: Context) {
             .setColor(0xFF3B9C69.toInt())
             .setContentTitle(title).setContentText(body)
             .setCustomContentView(statusCompactViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
-            .setCustomBigContentView(statusExpandedViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
+            .setCustomBigContentView(statusExpandedViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, updated = updated, language = language))
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setContentIntent(openAppPendingIntent()).setOnlyAlertOnce(true).setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setPriority(NotificationCompat.PRIORITY_LOW).build()
@@ -164,10 +164,12 @@ class PhoneXrayNotificationManager(context: Context) {
         memory: String,
         batteryValue: Int?,
         memoryPercent: Int?,
+        updated: String,
         language: AppLanguage
     ): RemoteViews = RemoteViews(appContext.packageName, R.layout.notification_status_expanded).apply {
         val fa = language == AppLanguage.PERSIAN
         setTextViewText(R.id.notification_expanded_title, if (fa) "PhoneXray • نمای دستگاه" else "PhoneXray • DEVICE SNAPSHOT")
+        setTextViewText(R.id.notification_expanded_updated, if (fa) "آخرین بررسی: $updated" else "Last checked: $updated")
         setTextViewText(R.id.notification_expanded_battery_label, if (fa) "باتری" else "BATTERY")
         setTextViewText(R.id.notification_expanded_temperature_label, if (fa) "دما" else "TEMPERATURE")
         setTextViewText(R.id.notification_expanded_ram_label, if (fa) "مصرف رم" else "RAM USED")
