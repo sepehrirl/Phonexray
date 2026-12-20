@@ -16,6 +16,9 @@ import com.sepehrirl.phonexray.MainActivity
 import com.sepehrirl.phonexray.R
 import com.sepehrirl.phonexray.data.DeviceSnapshot
 import com.sepehrirl.phonexray.domain.AppLanguage
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Posts the latest snapshot collected while the app is active; never starts background polling. */
 class PhoneXrayNotificationManager(context: Context) {
@@ -30,7 +33,7 @@ class PhoneXrayNotificationManager(context: Context) {
         preferences.edit().putBoolean(KEY_STATUS_ENABLED, enabled).apply()
         if (!enabled) {
             notifications.cancel(STATUS_NOTIFICATION_ID)
-            preferences.edit().remove(KEY_LAST_STATUS_CONTENT).apply()
+            preferences.edit().remove(KEY_LAST_STATUS_CONTENT).remove(KEY_LAST_STATUS_UPDATED_AT).apply()
         }
     }
     fun setAlertsEnabled(enabled: Boolean) {
@@ -69,9 +72,11 @@ class PhoneXrayNotificationManager(context: Context) {
         val title = if (fa) "وضعیت دستگاه • PhoneXray" else "Device status • PhoneXray"
         val body = if (fa) "باتری $battery  ·  دما $temperature  ·  رم مصرف‌شده $memory"
             else "Battery $battery  ·  Temperature $temperature  ·  RAM used $memory"
-        val updated = if (fa) "آخرین بررسی هنگام استفاده از برنامه" else "Last checked while the app was active"
+        val now = System.currentTimeMillis()
+        val updated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
         val lastContent = preferences.getString(KEY_LAST_STATUS_CONTENT, null)
-        if (lastContent == body) return
+        val lastUpdatedAt = preferences.getLong(KEY_LAST_STATUS_UPDATED_AT, 0L)
+        if (lastContent == body && now - lastUpdatedAt < STATUS_REFRESH_MIN_INTERVAL_MS) return
         val notification = NotificationCompat.Builder(appContext, STATUS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_phonexray)
             .setColor(0xFF3B9C69.toInt())
@@ -88,7 +93,10 @@ class PhoneXrayNotificationManager(context: Context) {
         ) return
         runCatching {
             notifications.notify(STATUS_NOTIFICATION_ID, notification)
-            preferences.edit().putString(KEY_LAST_STATUS_CONTENT, body).apply()
+            preferences.edit()
+                .putString(KEY_LAST_STATUS_CONTENT, body)
+                .putLong(KEY_LAST_STATUS_UPDATED_AT, now)
+                .apply()
         }
     }
 
@@ -238,6 +246,8 @@ class PhoneXrayNotificationManager(context: Context) {
         private const val KEY_ALERTS_ENABLED = "device_alerts_enabled"
         private const val KEY_ACTIVE_ALERTS = "active_alerts"
         private const val KEY_LAST_STATUS_CONTENT = "last_status_content"
+        private const val KEY_LAST_STATUS_UPDATED_AT = "last_status_updated_at"
+        private const val STATUS_REFRESH_MIN_INTERVAL_MS = 60_000L
         private const val STATUS_CHANNEL_ID = "phonexray_device_status"
         private const val ALERTS_CHANNEL_ID = "phonexray_device_alerts"
         private const val STATUS_NOTIFICATION_ID = 7100
