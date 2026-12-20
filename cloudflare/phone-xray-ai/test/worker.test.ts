@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
 
+let requestSequence = 0;
+
 function makeRequest(path: string, init?: RequestInit): Request {
-  return new Request("https://example.test" + path, init);
+  const headers = new Headers(init?.headers);
+  if (!headers.has("cf-connecting-ip")) {
+    requestSequence += 1;
+    headers.set("cf-connecting-ip", `198.51.100.${requestSequence}`);
+  }
+  return new Request("https://example.test" + path, { ...init, headers });
 }
 
 function environment() {
