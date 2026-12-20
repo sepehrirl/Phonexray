@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import worker, { type Env } from "../src/index";
+import worker, { type Env } from "../src/index.ts";
 
 let requestSequence = 0;
 
