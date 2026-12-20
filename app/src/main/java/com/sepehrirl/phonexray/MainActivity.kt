@@ -16,6 +16,8 @@ import com.sepehrirl.phonexray.ui.ReportHistoryViewModel
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ui.theme.PhoneXrayTheme
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
+import com.sepehrirl.phonexray.widgets.PhoneXrayWidgetSnapshotStore
+import com.sepehrirl.phonexray.widgets.PhoneXrayWidgetRenderer
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,6 +32,12 @@ class MainActivity : ComponentActivity() {
                 val snapshot by diagnosticsViewModel.snapshot.collectAsStateWithLifecycle()
                 LaunchedEffect(snapshot, preferences.language) {
                     notificationManager.update(snapshot, preferences.language)
+                    snapshot?.let { deviceSnapshot ->
+                        val widgetSnapshot = PhoneXrayWidgetSnapshotStore.from(deviceSnapshot, preferences.language)
+                        if (PhoneXrayWidgetSnapshotStore.publishIfChanged(context, widgetSnapshot)) {
+                            PhoneXrayWidgetRenderer.updateAll(context)
+                        }
+                    }
                 }
                 val reportHistoryViewModel: ReportHistoryViewModel = viewModel()
                 val aiViewModel: PhoneXrayAiViewModel = viewModel()
