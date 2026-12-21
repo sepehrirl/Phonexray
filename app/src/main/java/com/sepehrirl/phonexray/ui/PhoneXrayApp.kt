@@ -579,11 +579,6 @@ private fun ExpandedToolsMenu(
             NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
             NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
             NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            NavigationMenuItem(Icons.Default.Description, if (isPersian) "گزارش تشخیصی" else "Diagnostic report", onNavigate = { onNavigate(5) })
-            NavigationMenuItem(Icons.Default.Settings, if (isPersian) "اطلاعات سیستم" else "System information", onNavigate = { onNavigate(6) })
-            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "سخت‌افزار" else "Hardware", onNavigate = { onNavigate(7) })
-            NavigationMenuItem(Icons.Default.AutoAwesome, if (isPersian) "بررسی پیشرفته" else "Advanced diagnostics", onNavigate = { onNavigate(9) })
         }
     }
 }
