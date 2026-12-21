@@ -33,7 +33,7 @@ class PhoneXrayNavigationTest {
         listOf(1, 2, 3, 4, 5, 6, 7, 8, 9).forEach { destination ->
             assertTrue(floatingNavigationIndexForTab(destination) == 3)
         }
-        assertNull(floatingNavigationIndexForTab(8))
+        assertEquals(3, floatingNavigationIndexForTab(8))
     }
 
     @Test
