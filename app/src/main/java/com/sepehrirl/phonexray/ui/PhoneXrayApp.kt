@@ -13,6 +13,7 @@ import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
+import com.sepehrirl.phonexray.notifications.NotificationPermissionPolicy
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -179,6 +180,23 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val hardware by viewModel.hardware.collectAsStateWithLifecycle()
     val advanced by viewModel.advanced.collectAsStateWithLifecycle()
     val storageBenchmark by viewModel.storageBenchmark.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        NotificationPermissionPolicy.settingsAfterPermissionResult(granted)?.let { settings ->
+            notificationManager.setStatusEnabled(settings.statusEnabled)
+            notificationManager.setAlertsEnabled(settings.alertsEnabled)
+        }
+    }
+    LaunchedEffect(context) {
+        val permissionGranted = Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (NotificationPermissionPolicy.shouldRequest(Build.VERSION.SDK_INT, permissionGranted)) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
