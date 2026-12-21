@@ -248,9 +248,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 },
                 label = "PhoneXray page transition"
             ) { tab ->
-                val pageModifier = Modifier.padding(padding).then(
-                    if (tab == 10) Modifier else Modifier.padding(bottom = 92.dp)
-                )
+                val pageModifier = Modifier.padding(padding)
                 when (tab) {
                     0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
                     1 -> SensorLab(sensors, fa, pageModifier)
@@ -326,8 +324,8 @@ private fun FloatingGlassNavigationBar(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f)
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.14f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.08f)
                         )
                     ),
                     shape
@@ -497,7 +495,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -725,7 +723,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("Settings & support", "Language, appearance, guide, privacy and contact", 8)
         )
     }
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
@@ -783,7 +781,7 @@ private fun AdvancedDiagnosticsScreen(
         (if (isPersian) "شبکه" else "Network") to snapshot.network,
         (if (isPersian) "حافظه ذخیره‌سازی" else "Storage") to snapshot.storage
     )
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             DiagnosticScreenHeader(
                 eyebrow = if (isPersian) "آزمایشگاه سخت‌افزار" else "ADVANCED HARDWARE LAB",
@@ -834,7 +832,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -914,7 +912,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -995,7 +993,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -1123,7 +1121,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1267,7 +1265,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -1857,7 +1855,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     var showDeviceContextConsent by rememberSaveable { mutableStateOf(false) }
     val includeDeviceContext by aiViewModel.includeDiagnostics.collectAsStateWithLifecycle()
     val fa = preferences.language == AppLanguage.PERSIAN
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (fa) "شخصی‌سازی" else "PERSONALIZATION", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
