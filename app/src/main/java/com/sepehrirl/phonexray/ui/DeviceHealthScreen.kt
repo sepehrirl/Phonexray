@@ -110,8 +110,8 @@ fun DeviceHealthScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (isPersian) "رنگ‌ها و ناحیه‌های لمسی را بررسی کن. اگر نقطه غیرعادی، تغییر رنگ یا اختلال لمس دیدی، گزینه وجود مشکل را انتخاب کن."
-                        else "Review the color panels and touch areas. Choose the issue option if you notice unusual pixels, color changes, or touch problems.",
+                        if (isPersian) "الگوهای رنگی را بررسی کن. اگر پیکسل غیرعادی، تغییر رنگ یا لکه‌ای مشاهده کردی، گزینه وجود مشکل را انتخاب کن."
+                        else "Review the color patterns. Choose the issue option if you notice unusual pixels, discoloration, or visible panel defects.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     listOf(
