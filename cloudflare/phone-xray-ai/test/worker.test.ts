@@ -179,6 +179,23 @@ describe("PhoneXray AI Worker", () => {
     expect(system).toContain("RAM: 6 GB");
   });
 
+  it("accepts device context larger than the legacy 3,000-character production limit", async () => {
+    const { env, run } = environment();
+    const deviceContext = "DEVICE CONTEXT START " + "x".repeat(3_501) + " DEVICE CONTEXT END";
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "گوشی من چه مدلیه؟" }],
+        diagnosticsContext: deviceContext
+      })
+    }), env);
+    expect(response.status).toBe(200);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("DEVICE CONTEXT START");
+    expect(system).toContain("DEVICE CONTEXT END");
+  });
+
   it("teaches the model PhoneXray's real screen map and context-use rules", async () => {
     const { env, run } = environment();
     await worker.fetch(makeRequest("/v1/chat", {
