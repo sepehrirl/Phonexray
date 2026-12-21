@@ -69,6 +69,7 @@ import kotlinx.coroutines.withContext
 fun DeviceHealthScreen(
     viewModel: DeviceHealthViewModel,
     isPersian: Boolean,
+    onAnalyzeWithAi: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val assessment by viewModel.assessment.collectAsStateWithLifecycle()
@@ -225,6 +226,23 @@ fun DeviceHealthScreen(
                 exportError?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
+            }
+        }
+
+        if (assessment != null) {
+            item {
+                OutlinedButton(
+                    onClick = onAnalyzeWithAi,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (isPersian) "تحلیل گزارش با PhoneXray AI" else "Continue to PhoneXray AI")
+                }
+                Text(
+                    if (isPersian) "گزارش سلامت فقط در صورت فعال‌بودن رضایت اشتراک‌گذاری اطلاعات تشخیصی در بخش AI ارسال می‌شود."
+                    else "The health report is included only when diagnostic-sharing consent is enabled in the AI screen.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
         }
 
