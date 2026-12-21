@@ -382,6 +382,9 @@ internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Bo
     if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 9)
     else currentTab == itemTab
 
+internal fun floatingNavigationIndicatorDirection(layoutDirection: LayoutDirection): Int =
+    if (layoutDirection == LayoutDirection.Ltr) 1 else -1
+
 internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     10 -> 1
@@ -431,6 +434,7 @@ private fun FloatingGlassNavigationBar(
 ) {
     val shape = remember { RoundedCornerShape(30.dp) }
     val activeIndex = floatingNavigationIndexForTab(selectedTab)
+    val layoutDirection = LocalLayoutDirection.current
 
     Box(modifier = modifier.shadow(elevation = 18.dp, shape = shape, clip = false)) {
         Box(
@@ -466,7 +470,7 @@ private fun FloatingGlassNavigationBar(
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val slotWidth = maxWidth / 4
                 val indicatorOffset by animateDpAsState(
-                    targetValue = slotWidth * (activeIndex ?: 0),
+                    targetValue = slotWidth * (activeIndex ?: 0) * floatingNavigationIndicatorDirection(layoutDirection),
                     animationSpec = spring(
                         stiffness = Spring.StiffnessMediumLow,
                         dampingRatio = Spring.DampingRatioNoBouncy
