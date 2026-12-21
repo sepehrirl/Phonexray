@@ -15,6 +15,17 @@ import com.sepehrirl.phonexray.widgets.PhoneXrayLargeWidgetProvider
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,12 +69,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -201,31 +211,165 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         },
         bottomBar = {
             if (selectedTab != 10) {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) {
-                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text(if (fa) "خانه" else "Home", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Memory, contentDescription = null) }, label = { Text(if (fa) "حسگرها" else "Sensors", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Tv, contentDescription = null) }, label = { Text(if (fa) "نمایشگر" else "Display", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) }, label = { Text(if (fa) "باتری" else "Battery", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 10, onClick = { aiViewModel.refreshStatus(); selectedTab = 10 }, icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) }, label = { Text(if (fa) "هوش مصنوعی" else "AI", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 4 || selectedTab in setOf(5, 6, 7, 9), onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 10.sp) })
-            }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        shadowElevation = 12.dp,
+                        tonalElevation = 0.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FloatingNavigationItem(
+                                selected = isFloatingNavigationItemSelected(selectedTab, 0),
+                                icon = Icons.Default.Home,
+                                label = if (fa) "خانه" else "Home",
+                                onClick = { selectedTab = 0 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FloatingNavigationItem(
+                                selected = isFloatingNavigationItemSelected(selectedTab, 1),
+                                icon = Icons.Default.Memory,
+                                label = if (fa) "حسگرها" else "Sensors",
+                                onClick = { selectedTab = 1 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FloatingNavigationItem(
+                                selected = isFloatingNavigationItemSelected(selectedTab, 2),
+                                icon = Icons.Default.Tv,
+                                label = if (fa) "نمایشگر" else "Display",
+                                onClick = { selectedTab = 2 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FloatingNavigationItem(
+                                selected = isFloatingNavigationItemSelected(selectedTab, 3),
+                                icon = Icons.Default.BatteryChargingFull,
+                                label = if (fa) "باتری" else "Battery",
+                                onClick = { selectedTab = 3 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FloatingNavigationItem(
+                                selected = isFloatingNavigationItemSelected(selectedTab, 10),
+                                icon = Icons.Default.AutoAwesome,
+                                label = if (fa) "هوش مصنوعی" else "AI",
+                                onClick = { aiViewModel.refreshStatus(); selectedTab = 10 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FloatingNavigationItem(
+                                selected = isFloatingNavigationItemSelected(selectedTab, 4),
+                                icon = Icons.Default.MoreHoriz,
+                                label = if (fa) "ابزارها" else "Tools",
+                                onClick = { selectedTab = 4 },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
             }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        when (selectedTab) {
-            0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), Modifier.padding(padding)) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, Modifier.padding(padding))
-            1 -> SensorLab(sensors, fa, Modifier.padding(padding))
-            2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Reading display specifications…", fa), Modifier.padding(padding))
-            3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", Modifier.padding(padding))
-            4 -> MoreToolsScreen(fa, Modifier.padding(padding)) { selectedTab = it }
-            5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Preparing Xray report…", fa), Modifier.padding(padding))
-            6 -> system?.let { SystemIntelligenceScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
-            7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
-            9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
-            10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = Modifier.padding(padding))
-            else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, Modifier.padding(padding))
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(220)) +
+                    slideInHorizontally(animationSpec = tween(260)) { it / 14 }) togetherWith
+                    (fadeOut(animationSpec = tween(150)) +
+                        slideOutHorizontally(animationSpec = tween(200)) { -it / 18 })
+            },
+            label = "PhoneXray page transition"
+        ) { tab ->
+            when (tab) {
+                0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), Modifier.padding(padding)) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, Modifier.padding(padding))
+                1 -> SensorLab(sensors, fa, Modifier.padding(padding))
+                2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Reading display specifications…", fa), Modifier.padding(padding))
+                3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", Modifier.padding(padding))
+                4 -> MoreToolsScreen(fa, Modifier.padding(padding)) { selectedTab = it }
+                5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Preparing Xray report…", fa), Modifier.padding(padding))
+                6 -> system?.let { SystemIntelligenceScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
+                7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
+                9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
+                10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = Modifier.padding(padding))
+                else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, Modifier.padding(padding))
+            }
         }
+    }
+}
+
+
+internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
+    if (itemTab == 4) currentTab == 4 || currentTab in setOf(5, 6, 7, 9)
+    else currentTab == itemTab
+
+@Composable
+private fun FloatingNavigationItem(
+    selected: Boolean,
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        animationSpec = tween(220),
+        label = "navigation-item-container"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(180),
+        label = "navigation-item-content"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = tween(180),
+        label = "navigation-item-icon-scale"
+    )
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(containerColor)
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = label
+                role = Role.Tab
+                stateDescription = if (selected) "Selected" else "Not selected"
+            }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 2.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier
+                .size(21.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
+        )
+        Text(
+            text = label,
+            color = contentColor,
+            fontSize = 9.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }
 
