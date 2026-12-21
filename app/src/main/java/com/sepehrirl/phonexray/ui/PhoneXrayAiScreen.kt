@@ -54,7 +54,6 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -112,7 +112,6 @@ fun PhoneXrayAiScreen(
     var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
     var draft by rememberSaveable { mutableStateOf("") }
     var waitingForHealthSharing by rememberSaveable { mutableStateOf(false) }
-    var showContextDetails by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val showJumpToLatest by remember {
@@ -198,22 +197,22 @@ fun PhoneXrayAiScreen(
     if (needsDeviceConsent) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { viewModel.resolveDeviceConsent(false) },
-            title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
+            title = { Text(if (fa) "پاسخ‌های دقیق‌تر با اطلاعات گوشی تو" else "Get more accurate answers with device context") },
             text = {
                 Text(
-                    if (fa) "با فعال‌سازی، خلاصه‌ای از اطلاعات فنی‌ای که PhoneXray از Android جمع‌آوری کرده همراه هر پیام ارسال می‌شود: سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری و دما، نمایشگر، قابلیت‌های سخت‌افزاری، دوربین، شبکه و حسگرهای شناسایی‌شده؛ البته فقط هرجا دستگاه مقدار را ارائه کند. مقادیر ناموجود حدس زده نمی‌شوند. شناسه‌های یکتای ساخت، مخاطبین، پیامک‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. تحلیل گزارش سلامت نیز فقط با انتخاب خودت، امتیازها و وضعیت‌های همان گزارش را اضافه می‌کند. هر زمان بخواهی می‌توانی اشتراک‌گذاری را خاموش کنی."
-                    else "When enabled, each message includes a compact summary of technical data PhoneXray has collected from Android: manufacturer and model, Android version, processor, RAM and storage, battery and temperature, display, hardware capabilities, cameras, network, and detected sensors where the device exposes them. Unavailable values are never guessed. Unique build identifiers, contacts, SMS, calls, location, installed apps, and private files are not sent. A Health report is included only when you explicitly choose its analysis. You can turn sharing off at any time.",
+                    if (fa) "ببین داداش، اگر اجازه بدهی خلاصه‌ای از مشخصات و وضعیت فنی گوشی‌ات همراه پیام‌ها برای PhoneXray AI فرستاده می‌شود. این‌طوری دستیار مدل گوشی و داده‌های واقعی مثل باتری، حافظه، پردازنده، نمایشگر و شبکه را می‌شناسد و می‌تواند جواب‌های دقیق‌تر و متناسب با دستگاهت بدهد. اطلاعات شخصی مثل مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌ها ارسال نمی‌شوند؛ مقدارهای ناموجود هم حدس زده نمی‌شوند. این انتخاب فقط برای گفت‌وگوی فعلی است و در گفت‌وگوی جدید دوباره از تو می‌پرسیم."
+                    else "If you allow it, a compact summary of your phone's technical specifications and readings will accompany your messages to PhoneXray AI. This helps the assistant understand your model and real device data—such as battery, storage, processor, display, and network—so it can give more accurate answers. Personal data such as contacts, SMS, calls, location, installed apps, and private files are not sent; unavailable values are never guessed. This choice applies to this chat only, and we'll ask again in a new chat.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
-                    Text(if (fa) "فعال‌سازی پیش‌فرض" else "Enable by default")
+                    Text(if (fa) "بله، اطلاعات فنی را بفرست" else "Yes, share device context")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
-                    Text(if (fa) "ادامه بدون ارسال" else "Continue without sharing")
+                    Text(if (fa) "نه، بدون اطلاعات دستگاه ادامه بده" else "No, continue without sharing")
                 }
             }
         )
@@ -270,65 +269,8 @@ fun PhoneXrayAiScreen(
                 IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(42.dp)) {
                     Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
                 }
-                IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(42.dp)) {
+                IconButton(onClick = { viewModel.clearConversation(); draft = "" }, modifier = Modifier.size(42.dp)) {
                     Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth().animateContentSize(),
-            shape = RoundedCornerShape(19.dp),
-            color = if (includeDiagnostics) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f)
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(
-                        Icons.Default.Devices,
-                        contentDescription = null,
-                        tint = if (includeDiagnostics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(if (fa) "هوش دستگاه" else "Device intelligence", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (fa) {
-                                if (includeDiagnostics && diagnosticsContext.isNotBlank()) "خلاصه فنی آماده است و همراه پیام ارسال می‌شود"
-                                else if (includeDiagnostics) "در حال آماده‌سازی خلاصه فنی…"
-                                else "اشتراک‌گذاری اطلاعات دستگاه خاموش است"
-                            } else {
-                                if (includeDiagnostics && diagnosticsContext.isNotBlank()) "Device snapshot ready and attached to messages"
-                                else if (includeDiagnostics) "Preparing device snapshot…"
-                                else "Device context sharing is off"
-                            },
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 14.sp
-                        )
-                    }
-                    FilterChip(
-                        selected = includeDiagnostics,
-                        onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
-                        label = { Text(if (fa) "ارسال" else "Share", fontSize = 10.sp) }
-                    )
-                    IconButton(onClick = { showContextDetails = !showContextDetails }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Default.ExpandMore, contentDescription = if (fa) "جزئیات اطلاعات" else "Context details")
-                    }
-                }
-                AnimatedVisibility(
-                    visible = showContextDetails,
-                    enter = fadeIn(tween(160)) + slideInVertically(tween(180)) { -it / 3 },
-                    exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { -it / 3 }
-                ) {
-                    Text(
-                        if (fa) "فقط مقادیر فنی‌ای که خود PhoneXray از Android دریافت کرده ارسال می‌شوند؛ اطلاعات شخصی و شناسه‌های یکتای ساخت دستگاه ارسال نمی‌شوند. خلاصه و تاریخچه گفتگو به‌صورت خودکار محدود می‌شوند تا درخواست بیش از حد بزرگ نشود."
-                        else "Only technical readings collected by PhoneXray from Android are shared. Personal data and unique build identifiers are excluded. The device snapshot and conversation history are automatically bounded to prevent oversized requests.",
-                        modifier = Modifier.padding(top = 8.dp, start = 27.dp, end = 4.dp),
-                        fontSize = 10.sp,
-                        lineHeight = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }
