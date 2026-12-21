@@ -3,6 +3,7 @@ package com.sepehrirl.phonexray.ui
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Test
 
 class PhoneXrayNavigationTest {
@@ -32,6 +33,12 @@ class PhoneXrayNavigationTest {
             assertTrue(floatingNavigationIndexForTab(destination) == 3)
         }
         assertNull(floatingNavigationIndexForTab(8))
+    }
+
+    @Test
+    fun floatingIndicatorMovesInTheCorrectDirectionForRtlAndLtr() {
+        assertTrue(floatingNavigationIndicatorDirection(LayoutDirection.Ltr) == 1)
+        assertTrue(floatingNavigationIndicatorDirection(LayoutDirection.Rtl) == -1)
     }
 
     @Test
