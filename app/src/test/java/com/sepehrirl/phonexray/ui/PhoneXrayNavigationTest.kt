@@ -1,0 +1,31 @@
+package com.sepehrirl.phonexray.ui
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PhoneXrayNavigationTest {
+    @Test
+    fun toolsItemRemainsSelectedForItsNestedDestinations() {
+        listOf(4, 5, 6, 7, 9).forEach { destination ->
+            assertTrue(isFloatingNavigationItemSelected(destination, 4))
+        }
+    }
+
+    @Test
+    fun directNavigationItemsAreSelectedOnlyForTheirOwnDestination() {
+        listOf(0, 1, 2, 3, 10).forEach { destination ->
+            assertTrue(isFloatingNavigationItemSelected(destination, destination))
+            listOf(0, 1, 2, 3, 10).filter { it != destination }.forEach { otherItem ->
+                assertFalse(isFloatingNavigationItemSelected(destination, otherItem))
+            }
+        }
+    }
+
+    @Test
+    fun toolsItemIsNotSelectedOnUnrelatedDestinations() {
+        listOf(0, 1, 2, 3, 10, 8).forEach { destination ->
+            assertFalse(isFloatingNavigationItemSelected(destination, 4))
+        }
+    }
+}
