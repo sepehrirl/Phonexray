@@ -143,7 +143,7 @@ fun PhoneXrayAiScreen(
         if (!needsDeviceConsent) viewModel.requestDeviceConsent()
     }
 
-    LaunchedEffect(pendingMessage, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
+    LaunchedEffect(pendingMessage, waitingForMessageConsent, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
         val message = pendingMessage
         if (message != null && !needsDeviceConsent && !waitingForMessageConsent && status != AiServiceStatus.SENDING) {
             val sent = viewModel.send(message, if (includeDiagnostics) diagnosticsContext else null)
@@ -156,7 +156,7 @@ fun PhoneXrayAiScreen(
         }
     }
 
-    LaunchedEffect(pendingRetry, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
+    LaunchedEffect(pendingRetry, waitingForMessageConsent, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
         if (pendingRetry && !needsDeviceConsent && !waitingForMessageConsent && status != AiServiceStatus.SENDING) {
             viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null)
             pendingRetry = false
