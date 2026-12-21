@@ -5,6 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sepehrirl.phonexray.data.DeviceHealthHistoryRepository
 import com.sepehrirl.phonexray.data.DeviceHealthRepository
+import com.sepehrirl.phonexray.data.SensorHealthTestRunner
+import com.sepehrirl.phonexray.domain.HealthDataStatus
+import com.sepehrirl.phonexray.domain.HealthTestResult
 import com.sepehrirl.phonexray.data.SavedHealthAssessment
 import com.sepehrirl.phonexray.domain.DeviceHealthAssessment
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +18,9 @@ import kotlinx.coroutines.launch
 class DeviceHealthViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = DeviceHealthRepository(application.applicationContext)
     private val historyRepository = DeviceHealthHistoryRepository(application.applicationContext)
+    private val sensorTestRunner = SensorHealthTestRunner(application.applicationContext)
+    private var sensorTestResult: HealthTestResult? = null
+    private var displayTestResult: HealthTestResult? = null
 
     private val _assessment = MutableStateFlow<DeviceHealthAssessment?>(null)
     val assessment: StateFlow<DeviceHealthAssessment?> = _assessment.asStateFlow()
@@ -24,6 +30,9 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
 
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _isRunningSensorTest = MutableStateFlow(false)
+    val isRunningSensorTest: StateFlow<Boolean> = _isRunningSensorTest.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
@@ -40,7 +49,7 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
             _isScanning.value = true
             _error.value = null
             try {
-                val result = repository.assess()
+                val result = repository.assess(sensorTestResult, displayTestResult)
                 _assessment.value = result
                 historyRepository.save(repository.deviceLabel(), result)
             } catch (exception: Exception) {
@@ -49,6 +58,36 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
                 _isScanning.value = false
             }
         }
+    }
+
+    fun runSensorTest() {
+        if (_isRunningSensorTest.value || _isScanning.value) return
+        viewModelScope.launch {
+            _isRunningSensorTest.value = true
+            _error.value = null
+            try {
+                sensorTestResult = sensorTestRunner.runObservation()
+                runAssessment()
+            } catch (exception: Exception) {
+                _error.value = exception.localizedMessage ?: "Sensor observation failed."
+            } finally {
+                _isRunningSensorTest.value = false
+            }
+        }
+    }
+
+    fun recordDisplayTest(passed: Boolean) {
+        displayTestResult = HealthTestResult(
+            status = HealthDataStatus.AVAILABLE,
+            score = if (passed) 100 else 20,
+            confidence = 0.55f,
+            evidence = listOf(
+                if (passed) "User reported no obvious display issue during the color and touch review."
+                else "User reported a visible display or touch issue during the manual review."
+            ),
+            note = "Manual user observation only; this does not replace professional pixel, touch-grid, or panel diagnostics."
+        )
+        runAssessment()
     }
 
     fun deleteHistory(id: Long) {
