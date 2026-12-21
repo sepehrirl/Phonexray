@@ -290,22 +290,28 @@ fun PhoneXrayAiScreen(
             }
         }
 
-        if (error != null) {
+        AnimatedVisibility(
+            visible = error != null,
+            enter = fadeIn(tween(160)) + slideInVertically(tween(180)) { it / 3 },
+            exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { it / 3 }
+        ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.errorContainer,
-                shape = RoundedCornerShape(13.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
+                    Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
                     Text(
                         aiErrorMessage(error.orEmpty(), fa),
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onErrorContainer,
-                        fontSize = 14.sp
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
                     )
                     if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
                         TextButton(onClick = { viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null) }) {
@@ -316,43 +322,92 @@ fun PhoneXrayAiScreen(
             }
         }
 
-        androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                FilledIconButton(
-                    onClick = {
-                        if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); showPrivacyNotice = false; draft = "" }
-                        }
-                    },
-                    enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
-                    modifier = Modifier.size(50.dp),
-                    shape = RoundedCornerShape(17.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(25.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            )
+        ) {
+            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = if (fa) "ارسال پیام" else "Send")
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                    Text(
+                        if (fa) "پرسش از PhoneXray AI" else "Message PhoneXray AI",
+                        modifier = Modifier.weight(1f).padding(start = 5.dp),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "${draft.length}/4000",
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { if (it.length <= 4_000) draft = it },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (fa) "درباره گوشی یا اندروید بپرس…" else "Ask about your phone or Android…", fontSize = 12.sp) },
-                    shape = RoundedCornerShape(18.dp),
-                    maxLines = 4,
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        textAlign = if (fa) TextAlign.Right else TextAlign.Left,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = {
-                        if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                            if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) { viewModel.markIntroSeen(); showPrivacyNotice = false; draft = "" }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        val sendScale by animateFloatAsState(
+                            targetValue = if (draft.isNotBlank() && status != AiServiceStatus.SENDING) 1f else 0.92f,
+                            animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+                            label = "send-button-scale"
+                        )
+                        FilledIconButton(
+                            onClick = {
+                                if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
+                                    if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) {
+                                        viewModel.markIntroSeen()
+                                        showPrivacyNotice = false
+                                        draft = ""
+                                    }
+                                }
+                            },
+                            enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
+                            modifier = Modifier.size(50.dp).graphicsLayer { scaleX = sendScale; scaleY = sendScale },
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            AnimatedContent(targetState = status == AiServiceStatus.SENDING, label = "send-state") { sending ->
+                                if (sending) {
+                                    CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(Icons.Default.Send, contentDescription = if (fa) "ارسال پیام" else "Send")
+                                }
+                            }
                         }
-                    })
-                )
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { if (it.length <= 4_000) draft = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text(if (fa) "سؤالت را اینجا بنویس…" else "Ask anything about your device…", fontSize = 12.sp) },
+                            shape = RoundedCornerShape(19.dp),
+                            maxLines = 4,
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                textAlign = if (fa) TextAlign.Right else TextAlign.Left,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            ),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = {
+                                if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
+                                    if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) {
+                                        viewModel.markIntroSeen()
+                                        showPrivacyNotice = false
+                                        draft = ""
+                                    }
+                                }
+                            })
+                        )
+                    }
+                }
             }
         }
     }
