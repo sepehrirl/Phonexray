@@ -50,11 +50,11 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +77,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -111,8 +112,10 @@ fun PhoneXrayAiScreen(
     val needsDeviceConsent by viewModel.needsDeviceConsent.collectAsStateWithLifecycle()
     var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
     var draft by rememberSaveable { mutableStateOf("") }
+    var pendingMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingRetry by rememberSaveable { mutableStateOf(false) }
+    var waitingForMessageConsent by rememberSaveable { mutableStateOf(false) }
     var waitingForHealthSharing by rememberSaveable { mutableStateOf(false) }
-    var showContextDetails by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val showJumpToLatest by remember {
@@ -127,6 +130,39 @@ fun PhoneXrayAiScreen(
 
     LaunchedEffect(Unit) {
         if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
+    }
+
+    fun resolveConsent(allow: Boolean) {
+        viewModel.resolveDeviceConsent(allow)
+        waitingForMessageConsent = false
+    }
+
+    fun requestDraftSend() {
+        if (draft.isBlank() || status == AiServiceStatus.SENDING) return
+        pendingRetry = false
+        pendingMessage = draft
+        waitingForMessageConsent = true
+        if (!needsDeviceConsent) viewModel.requestDeviceConsent()
+    }
+
+    LaunchedEffect(pendingMessage, waitingForMessageConsent, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
+        val message = pendingMessage
+        if (message != null && !needsDeviceConsent && !waitingForMessageConsent && status != AiServiceStatus.SENDING) {
+            val sent = viewModel.send(message, if (includeDiagnostics) diagnosticsContext else null)
+            pendingMessage = null
+            if (sent) {
+                viewModel.markIntroSeen()
+                showPrivacyNotice = false
+                draft = ""
+            }
+        }
+    }
+
+    LaunchedEffect(pendingRetry, waitingForMessageConsent, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
+        if (pendingRetry && !needsDeviceConsent && !waitingForMessageConsent && status != AiServiceStatus.SENDING) {
+            viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null)
+            pendingRetry = false
+        }
     }
 
     LaunchedEffect(
@@ -189,7 +225,9 @@ fun PhoneXrayAiScreen(
             val layoutInfo = listState.layoutInfo
             val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
             if (shouldAutoScrollToLatest(lastVisibleIndex, layoutInfo.totalItemsCount)) {
-                val lastIndex = messages.size - 1 + if (status == AiServiceStatus.SENDING) 1 else 0
+                val hasTrailingContent = status == AiServiceStatus.SENDING ||
+                    (status != AiServiceStatus.SENDING && messages.lastOrNull()?.role == "assistant")
+                val lastIndex = messages.size - 1 + if (hasTrailingContent) 1 else 0
                 listState.animateScrollToItem(lastIndex)
             }
         }
@@ -197,23 +235,23 @@ fun PhoneXrayAiScreen(
 
     if (needsDeviceConsent) {
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { viewModel.resolveDeviceConsent(false) },
-            title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
+            onDismissRequest = { resolveConsent(false) },
+            title = { Text(if (fa) "پاسخ‌های دقیق‌تر با اطلاعات گوشی تو" else "Get more accurate answers with device context") },
             text = {
                 Text(
-                    if (fa) "با فعال‌سازی، خلاصه‌ای از اطلاعات فنی‌ای که PhoneXray از Android جمع‌آوری کرده همراه هر پیام ارسال می‌شود: سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری و دما، نمایشگر، قابلیت‌های سخت‌افزاری، دوربین، شبکه و حسگرهای شناسایی‌شده؛ البته فقط هرجا دستگاه مقدار را ارائه کند. مقادیر ناموجود حدس زده نمی‌شوند. شناسه‌های یکتای ساخت، مخاطبین، پیامک‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. تحلیل گزارش سلامت نیز فقط با انتخاب خودت، امتیازها و وضعیت‌های همان گزارش را اضافه می‌کند. هر زمان بخواهی می‌توانی اشتراک‌گذاری را خاموش کنی."
-                    else "When enabled, each message includes a compact summary of technical data PhoneXray has collected from Android: manufacturer and model, Android version, processor, RAM and storage, battery and temperature, display, hardware capabilities, cameras, network, and detected sensors where the device exposes them. Unavailable values are never guessed. Unique build identifiers, contacts, SMS, calls, location, installed apps, and private files are not sent. A Health report is included only when you explicitly choose its analysis. You can turn sharing off at any time.",
+                    if (fa) "ببین داداش، اگر اجازه بدهی خلاصه‌ای از مشخصات و وضعیت فنی گوشی‌ات همراه همین پیام برای PhoneXray AI فرستاده می‌شود. این‌طوری دستیار مدل گوشی و داده‌های واقعی مثل باتری، حافظه، پردازنده، نمایشگر و شبکه را می‌شناسد و می‌تواند جواب‌های دقیق‌تر و متناسب با دستگاهت بدهد. اطلاعات شخصی مثل مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌ها ارسال نمی‌شوند؛ مقدارهای ناموجود هم حدس زده نمی‌شوند. این اجازه فقط برای همین پیام است؛ قبل از ارسال پیام بعدی دوباره از تو می‌پرسیم."
+                    else "If you allow it, a compact summary of your phone's technical specifications and readings will accompany this message to PhoneXray AI. This helps the assistant understand your model and real device data—such as battery, storage, processor, display, and network—so it can give more accurate answers. Personal data such as contacts, SMS, calls, location, installed apps, and private files are not sent; unavailable values are never guessed. This permission applies only to this message; we'll ask again before the next message.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
-                    Text(if (fa) "فعال‌سازی پیش‌فرض" else "Enable by default")
+                TextButton(onClick = { resolveConsent(true) }) {
+                    Text(if (fa) "بله، اطلاعات فنی را بفرست" else "Yes, share device context")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
-                    Text(if (fa) "ادامه بدون ارسال" else "Continue without sharing")
+                TextButton(onClick = { resolveConsent(false) }) {
+                    Text(if (fa) "نه، بدون اطلاعات دستگاه ادامه بده" else "No, continue without sharing")
                 }
             }
         )
@@ -270,65 +308,8 @@ fun PhoneXrayAiScreen(
                 IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(42.dp)) {
                     Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
                 }
-                IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(42.dp)) {
+                IconButton(onClick = { viewModel.clearConversation(); draft = "" }, modifier = Modifier.size(42.dp)) {
                     Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth().animateContentSize(),
-            shape = RoundedCornerShape(19.dp),
-            color = if (includeDiagnostics) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f)
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(
-                        Icons.Default.Devices,
-                        contentDescription = null,
-                        tint = if (includeDiagnostics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(if (fa) "هوش دستگاه" else "Device intelligence", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (fa) {
-                                if (includeDiagnostics && diagnosticsContext.isNotBlank()) "خلاصه فنی آماده است و همراه پیام ارسال می‌شود"
-                                else if (includeDiagnostics) "در حال آماده‌سازی خلاصه فنی…"
-                                else "اشتراک‌گذاری اطلاعات دستگاه خاموش است"
-                            } else {
-                                if (includeDiagnostics && diagnosticsContext.isNotBlank()) "Device snapshot ready and attached to messages"
-                                else if (includeDiagnostics) "Preparing device snapshot…"
-                                else "Device context sharing is off"
-                            },
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 14.sp
-                        )
-                    }
-                    FilterChip(
-                        selected = includeDiagnostics,
-                        onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
-                        label = { Text(if (fa) "ارسال" else "Share", fontSize = 10.sp) }
-                    )
-                    IconButton(onClick = { showContextDetails = !showContextDetails }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Default.ExpandMore, contentDescription = if (fa) "جزئیات اطلاعات" else "Context details")
-                    }
-                }
-                AnimatedVisibility(
-                    visible = showContextDetails,
-                    enter = fadeIn(tween(160)) + slideInVertically(tween(180)) { -it / 3 },
-                    exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { -it / 3 }
-                ) {
-                    Text(
-                        if (fa) "فقط مقادیر فنی‌ای که خود PhoneXray از Android دریافت کرده ارسال می‌شوند؛ اطلاعات شخصی و شناسه‌های یکتای ساخت دستگاه ارسال نمی‌شوند. خلاصه و تاریخچه گفتگو به‌صورت خودکار محدود می‌شوند تا درخواست بیش از حد بزرگ نشود."
-                        else "Only technical readings collected by PhoneXray from Android are shared. Personal data and unique build identifiers are excluded. The device snapshot and conversation history are automatically bounded to prevent oversized requests.",
-                        modifier = Modifier.padding(top = 8.dp, start = 27.dp, end = 4.dp),
-                        fontSize = 10.sp,
-                        lineHeight = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }
@@ -461,6 +442,16 @@ fun PhoneXrayAiScreen(
                         )
                     }
                     if (status == AiServiceStatus.SENDING) item { AiTypingIndicator(isPersian = fa) }
+                    val latestQuestion = messages.lastOrNull { it.role == "user" }?.content.orEmpty()
+                    if (status != AiServiceStatus.SENDING && messages.lastOrNull()?.role == "assistant") {
+                        item(key = "ai-follow-up-suggestions") {
+                            AiSuggestedPrompts(
+                                suggestions = suggestedPromptsFor(latestQuestion, fa),
+                                isPersian = fa,
+                                onSelect = { draft = it }
+                            )
+                        }
+                    }
                 }
             }
             val jumpScale by animateFloatAsState(
@@ -505,7 +496,12 @@ fun PhoneXrayAiScreen(
                         lineHeight = 15.sp
                     )
                     if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
-                        TextButton(onClick = { viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null) }) {
+                        TextButton(onClick = {
+                            pendingMessage = null
+                            pendingRetry = true
+                            waitingForMessageConsent = true
+                            if (!needsDeviceConsent) viewModel.requestDeviceConsent()
+                        }) {
                             Text(if (fa) "تلاش دوباره" else "Retry")
                         }
                     }
@@ -547,13 +543,7 @@ fun PhoneXrayAiScreen(
                         )
                         FilledIconButton(
                             onClick = {
-                                if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                                    if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) {
-                                        viewModel.markIntroSeen()
-                                        showPrivacyNotice = false
-                                        draft = ""
-                                    }
-                                }
+                                requestDraftSend()
                             },
                             enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
                             modifier = Modifier.size(50.dp).graphicsLayer { scaleX = sendScale; scaleY = sendScale },
@@ -578,13 +568,7 @@ fun PhoneXrayAiScreen(
                             ),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = {
-                                if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                                    if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) {
-                                        viewModel.markIntroSeen()
-                                        showPrivacyNotice = false
-                                        draft = ""
-                                    }
-                                }
+                                requestDraftSend()
                             })
                         )
                     }
@@ -665,6 +649,103 @@ private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnaly
                 Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text(if (isPersian) "تحلیل هوشمند گوشی من" else "Analyze my device", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+internal enum class AiSuggestionIcon { DEVICE, BATTERY, PERFORMANCE, NETWORK, STORAGE, DIAGNOSTICS }
+
+internal data class AiSuggestedPrompt(val text: String, val icon: AiSuggestionIcon)
+
+internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean): List<AiSuggestedPrompt> {
+    val question = lastQuestion.lowercase()
+    val batteryTopic = listOf("باتری", "شارژ", "داغ", "battery", "charge", "heat", "hot").any { question.contains(it) }
+    val networkTopic = listOf("وای", "شبکه", "اینترنت", "wifi", "wi-fi", "network", "signal", "internet").any(question::contains)
+    return when {
+        batteryTopic && isPersian -> listOf(
+            AiSuggestedPrompt("سلامت و ظرفیت باتری را بررسی کن", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("چرا گوشی هنگام شارژ داغ می‌شود؟", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("چطور مصرف باتری را کمتر کنم؟", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("وضعیت حافظه و فضای خالی را تحلیل کن", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("عملکرد RAM و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("چه تست دیگری برای گوشی پیشنهاد می‌کنی؟", AiSuggestionIcon.DIAGNOSTICS)
+        )
+        networkTopic && isPersian -> listOf(
+            AiSuggestedPrompt("وضعیت وای‌فای و قدرت سیگنال را بررسی کن", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("چرا اینترنت گوشی قطع و وصل می‌شود؟", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("تنظیمات شبکه را چطور بهینه کنم؟", AiSuggestionIcon.DIAGNOSTICS),
+            AiSuggestedPrompt("مصرف باتری هنگام استفاده از شبکه چقدر است؟", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("عملکرد گوشی و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("یک گزارش کامل از وضعیت گوشی بده", AiSuggestionIcon.DEVICE)
+        )
+        isPersian -> listOf(
+            AiSuggestedPrompt("مدل و مشخصات سخت‌افزاری گوشی من چیست؟", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("سلامت باتری و وضعیت شارژ را بررسی کن", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("عملکرد پردازنده و RAM چطور است؟", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("وضعیت وای‌فای و شبکه را تحلیل کن", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("فضای ذخیره‌سازی را بررسی و راهکار بده", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("چه آزمایش‌هایی برای گوشی انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
+        )
+        batteryTopic -> listOf(
+            AiSuggestedPrompt("Check battery health and estimated capacity", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Why does my phone heat up while charging?", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("How can I reduce battery drain?", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Analyze storage and free space", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("Check RAM and processor performance", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("What other device test do you recommend?", AiSuggestionIcon.DIAGNOSTICS)
+        )
+        networkTopic -> listOf(
+            AiSuggestedPrompt("Check Wi-Fi status and signal strength", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Why does my mobile internet disconnect?", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("How can I optimize network settings?", AiSuggestionIcon.DIAGNOSTICS),
+            AiSuggestedPrompt("How does network use affect battery life?", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Analyze processor and device performance", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("Give me a complete device status report", AiSuggestionIcon.DEVICE)
+        )
+        else -> listOf(
+            AiSuggestedPrompt("What is my phone model and hardware?", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("Check battery health and charging", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Analyze processor and RAM performance", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("Analyze Wi-Fi and network status", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Check storage and available space", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("Which diagnostic tests should I run?", AiSuggestionIcon.DIAGNOSTICS)
+        )
+    }
+}
+
+private fun aiSuggestionIcon(icon: AiSuggestionIcon): ImageVector = when (icon) {
+    AiSuggestionIcon.DEVICE -> Icons.Default.Devices
+    AiSuggestionIcon.BATTERY -> Icons.Default.BatteryChargingFull
+    AiSuggestionIcon.PERFORMANCE -> Icons.Default.Speed
+    AiSuggestionIcon.NETWORK -> Icons.Default.Wifi
+    AiSuggestionIcon.STORAGE -> Icons.Default.Storage
+    AiSuggestionIcon.DIAGNOSTICS -> Icons.Default.AutoAwesome
+}
+
+@Composable
+private fun AiSuggestedPrompts(
+    suggestions: List<AiSuggestedPrompt>,
+    isPersian: Boolean,
+    onSelect: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(if (isPersian) "ادامه‌ی پیشنهادی گفتگو" else "Suggested follow-ups", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        suggestions.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { suggestion ->
+                    Surface(
+                        modifier = Modifier.weight(1f).clickable { onSelect(suggestion.text) },
+                        shape = RoundedCornerShape(15.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+                    ) {
+                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Icon(aiSuggestionIcon(suggestion.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Text(suggestion.text, fontSize = 10.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
