@@ -629,7 +629,7 @@ internal data class AiSuggestedPrompt(val text: String, val icon: AiSuggestionIc
 
 internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean): List<AiSuggestedPrompt> {
     val question = lastQuestion.lowercase()
-    val batteryTopic = listOf("باتری", "شارژ", "داغ", "battery", "charge", "heat", "hot").any(question::contains)
+    val batteryTopic = listOf("باتری", "شارژ", "داغ", "battery", "charge", "heat", "hot").any { question.contains(it) }
     val networkTopic = listOf("وای", "شبکه", "اینترنت", "wifi", "wi-fi", "network", "signal", "internet").any(question::contains)
     return when {
         batteryTopic && isPersian -> listOf(
