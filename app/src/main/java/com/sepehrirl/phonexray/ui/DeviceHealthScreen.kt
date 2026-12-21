@@ -172,7 +172,7 @@ fun DeviceHealthScreen(
         item {
             Button(
                 onClick = viewModel::runAssessment,
-                enabled = !isScanning,
+                enabled = !isScanning && !isRunningSensorTest,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp)
             ) {
