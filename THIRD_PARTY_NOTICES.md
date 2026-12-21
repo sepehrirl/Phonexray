@@ -21,9 +21,16 @@ PhoneXray includes or adapts third-party material under separate licenses. These
 - License: MIT
 - The upstream MIT license notice is included at [.github/skills/modern-jetpack-compose/LICENSE](.github/skills/modern-jetpack-compose/LICENSE).
 
+## Haze Compose visual effects
+
+- Project: https://github.com/chrisbanes/haze
+- Version: 1.5.4
+- License: Apache License 2.0
+- License text: https://github.com/chrisbanes/haze/blob/1.5.4/LICENSE
+
 ## Android and build dependencies
 
-AndroidX, Kotlin, Jetpack Compose, Gradle plugins, JUnit, Kotlin Coroutines, KSP, Vitest, TypeScript, and Wrangler are third-party projects. Their respective licenses apply to their own distributions. The direct dependency inventory is tracked in [DEPENDENCY_LICENSE_INVENTORY.md](DEPENDENCY_LICENSE_INVENTORY.md). That inventory is preliminary and does not yet include a verified, complete transitive dependency/license report for every release variant. Before redistributing source bundles or binaries, regenerate and review the complete dependency-license inventory, including Gradle plugins and runtime transitives.
+AndroidX, Kotlin, Jetpack Compose, Haze, Gradle plugins, JUnit, Kotlin Coroutines, KSP, Vitest, TypeScript, and Wrangler are third-party projects. Their respective licenses apply to their own distributions. The direct dependency inventory is tracked in [DEPENDENCY_LICENSE_INVENTORY.md](DEPENDENCY_LICENSE_INVENTORY.md). That inventory is preliminary and does not yet include a verified, complete transitive dependency/license report for every release variant. Before redistributing source bundles or binaries, regenerate and review the complete dependency-license inventory, including Gradle plugins and runtime transitives.
 
 ## Project branding and screenshots
 
