@@ -13,11 +13,11 @@ Project-local implementation guide based on the upstream [athevon/genjutsu compo
 - GraphicsLayer effects and Android-version fallbacks.
 
 ## API selection
-- Use `Modifier.backdropBlur` when the background behind a composable must be blurred.
+- For PhoneXray's current Compose 1.7 baseline, use the Apache-2.0 Haze 1.5.4 library (`haze` + `haze-materials`) for source-backed backdrop blur.
+- Mark page content with `Modifier.hazeSource(state)` and render the foreground pill with `Modifier.hazeEffect(state, HazeMaterials.ultraThin(...))`.
 - Do not use `Modifier.blur` as a substitute: it blurs the composable's own content, not the content behind it.
 - Use `graphicsLayer { renderEffect = ... }` for effects on the layer's own rendered content.
-- AGSL RuntimeShader effects require Android 13+ and must have a non-shader fallback.
-- Backdrop blur is supported on Android 12+; unsupported devices must still render a legible translucent surface.
+- Do not adopt Compose `Modifier.backdropBlur` unless the project intentionally upgrades to a Compose/AGP/compileSdk combination that supports its newer alpha API.
 
 ## PhoneXray rules
 - The navigation surface itself is the only visible container. Never add a full-width background, dark footer, or parent card around it.
