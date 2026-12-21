@@ -43,4 +43,65 @@ class DeviceHealthTextTest {
         assertTrue(healthAnalysisPrompt(true).contains("گزارش سلامت"))
         assertTrue(healthAnalysisPrompt(true).contains("نقاط قوت"))
     }
+
+    @Test
+    fun healthAnalysisWaitsUntilConsentAndAiAreReady() {
+        assertTrue(
+            shouldAutoSubmitHealthAnalysis(
+                requestPending = true,
+                waitingForSharing = false,
+                consentDialogVisible = false,
+                diagnosticsEnabled = true,
+                aiReady = true
+            )
+        )
+        assertFalse(
+            shouldAutoSubmitHealthAnalysis(
+                requestPending = true,
+                waitingForSharing = false,
+                consentDialogVisible = true,
+                diagnosticsEnabled = true,
+                aiReady = true
+            )
+        )
+        assertFalse(
+            shouldAutoSubmitHealthAnalysis(
+                requestPending = true,
+                waitingForSharing = false,
+                consentDialogVisible = false,
+                diagnosticsEnabled = false,
+                aiReady = true
+            )
+        )
+        assertFalse(
+            shouldAutoSubmitHealthAnalysis(
+                requestPending = true,
+                waitingForSharing = false,
+                consentDialogVisible = false,
+                diagnosticsEnabled = true,
+                aiReady = false
+            )
+        )
+    }
+
+    @Test
+    fun healthAnalysisAsksForSharingOnlyAfterConsentDialogIsResolved() {
+        assertFalse(
+            shouldRequestHealthSharingForAnalysis(
+                requestPending = true,
+                waitingForSharing = false,
+                consentDialogVisible = true,
+                diagnosticsEnabled = false
+            )
+        )
+        assertTrue(
+            shouldRequestHealthSharingForAnalysis(
+                requestPending = true,
+                waitingForSharing = false,
+                consentDialogVisible = false,
+                diagnosticsEnabled = false
+            )
+        )
+    }
+
 }
