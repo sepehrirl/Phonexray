@@ -10,7 +10,8 @@ This is a resolved dependency metadata inventory for the audited Android release
 - **117 resolved artifacts** in `releaseRuntimeClasspath`.
 - **116 artifacts** report Apache-2.0 metadata (two equivalent upstream labels: “The Apache Software License, Version 2.0” and “The Apache License, Version 2.0”).
 - **1 artifact** reports BSD-3-Clause.
-- All 117 entries include both a license name and license URL.
+- All 144 entries include both a license name and license URL.
+- Haze 1.5.4 and its Android/materials artifacts are included and report Apache-2.0.
 - The report's `importedModules` list is empty; this report does not prove that every Gradle build plugin or plugin transitive is covered.
 
 The machine-readable Android report and HTML inventory were uploaded in the CI artifact `PhoneXray-dependency-license-audit`.
