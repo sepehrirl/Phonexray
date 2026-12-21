@@ -298,7 +298,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
                     4 -> MoreToolsScreen(fa, pageModifier) { selectedTab = it }
                     5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
-                    6 -> DeviceDetailsHub(
+                    6, 7, 9 -> DeviceDetailsHub(
                         system = system,
                         hardware = hardware,
                         advanced = advanced,
