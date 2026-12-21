@@ -69,6 +69,7 @@ fun PhoneXrayAiScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     autoAnalyzeHealthReport: Boolean = false,
+    healthReportContext: String = "",
     onHealthAnalysisHandled: () -> Unit = {}
 ) {
     val status by viewModel.status.collectAsStateWithLifecycle()
@@ -118,7 +119,7 @@ fun PhoneXrayAiScreen(
                 aiReady = status == AiServiceStatus.READY
             )
         ) {
-            if (viewModel.send(healthAnalysisPrompt(fa), diagnosticsContext)) {
+            if (viewModel.send(healthAnalysisPrompt(fa), listOf(diagnosticsContext, healthReportContext).filter { it.isNotBlank() }.joinToString("\n\n"))) {
                 viewModel.markIntroSeen()
                 showPrivacyNotice = false
                 waitingForHealthSharing = false
@@ -181,8 +182,8 @@ fun PhoneXrayAiScreen(
             title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
             text = {
                 Text(
-                    if (fa) "با انتخاب «فعال‌سازی پیش‌فرض»، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده، همراه پیام‌های AI برای پردازش به سرور PhoneXray روی Cloudflare فرستاده می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست؛ هر زمان بخواهی می‌توانی از تنظیمات یا همین صفحه خاموشش کنی. اگر نپذیری، هیچ خلاصه‌ای ارسال نمی‌شود."
-                    else "If you enable this by default, CPU core count, total RAM, battery percentage, battery temperature, and the reported sensor count will be sent with AI messages to the PhoneXray Cloudflare Worker. This is not required for chat and can be disabled at any time in Settings or on this screen. If you decline, no device summary is sent.",
+                    if (fa) "با انتخاب «فعال‌سازی پیش‌فرض»، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده همراه پیام‌های AI برای پردازش به سرور PhoneXray روی Cloudflare فرستاده می‌شود. این گزینه برای گفت‌وگوی معمولی است. اگر از صفحهٔ سلامت، تحلیل گزارش را انتخاب کنی، امتیازها، وضعیت‌ها و توضیحات همان گزارش نیز فقط برای آن درخواست ارسال می‌شوند. هر زمان بخواهی می‌توانی اشتراک‌گذاری معمولی را خاموش کنی."
+                    else "If enabled, CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count are sent with normal AI messages to the PhoneXray Cloudflare Worker. If you explicitly choose Analyze health report from the Health screen, that request also includes the assessment scores, statuses, and explanations. You can turn normal device-summary sharing off at any time in Settings or on this screen.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
