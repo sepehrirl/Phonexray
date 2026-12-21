@@ -47,9 +47,11 @@ private val persianHealthNotes = mapOf(
     "Reflects the current system thermal status, not a long-term temperature history." to
         "این نتیجه وضعیت حرارتی فعلی سیستم را نشان می‌دهد و سابقهٔ دمایی بلندمدت دستگاه نیست.",
     "Sensor interaction test has not been run." to
-        "آزمایش تعاملی حسگرها هنوز اجرا نشده است. برای بررسی، دستگاه را در حالت ثابت نگه ندار و آزمایش حسگرها را اجرا کن.",
+        "آزمایش تعاملی حسگرها هنوز اجرا نشده است. برای سنجش واکنش حسگرها، آزمایش را اجرا کن و در طول بررسی دستگاه را کمی حرکت بده.",
     "Display interaction test has not been run." to
         "آزمایش دستی نمایشگر هنوز انجام نشده است. الگوهای رنگی را بررسی کن و نتیجه را ثبت کن.",
+    "Manual visual observation only; this does not replace automated pixel, touch-grid, or panel diagnostics." to
+        "این نتیجه فقط بر پایهٔ مشاهدهٔ چشمی است و جایگزین آزمایش خودکار پیکسل‌ها، شبکهٔ لمس یا بررسی تخصصی پنل نمی‌شود.",
     "No supported motion or environment sensors were exposed for this observation." to
         "در این دستگاه حسگر حرکتی یا محیطیِ قابل‌آزمایش در دسترس نیست.",
     "Android did not allow observation of the available sensors." to
