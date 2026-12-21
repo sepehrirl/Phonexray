@@ -313,9 +313,9 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         snapshot?.let { s ->
                             "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}"
                         }.orEmpty() + healthAssessment?.let { assessment ->
-                            "; Device Health score: ${assessment.overallScore ?: "unknown"}/100; weighted coverage: ${assessment.coveragePercent}%; confidence: ${assessment.overallConfidence}; categories: " +
+                            "; Device Health report: overall_score=${assessment.overallScore ?: "unknown"}/100; weighted_coverage=${assessment.coveragePercent}%; overall_confidence=${assessment.overallConfidence}; assessed_at_epoch_ms=${assessment.assessedAtEpochMs}; algorithm_version=${assessment.algorithmVersion}; categories: " +
                                 assessment.categories.joinToString("; ") { category ->
-                                    "${category.category.name}=${category.score ?: category.status.name}"
+                                    "${category.category.name}(weight=${category.weight}%, score=${category.score ?: "unknown"}, status=${category.status.name}, confidence=${category.confidence}, evidence=${category.evidence.joinToString(", ")}, note=${category.note ?: "none"})"
                                 }
                         }.orEmpty(),
                         onBack = { healthAnalysisRequested = false; selectedTab = 0 },
