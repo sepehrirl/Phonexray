@@ -62,12 +62,21 @@ class SensorHealthTestRunner(context: Context) {
             }
 
             val responsiveSensors = registered.filter { it.id in responsive }
-            val score = (responsiveSensors.size * 100f / registered.size).toInt().coerceIn(0, 100)
             val evidence = buildList {
                 add("Observed events from ${responsiveSensors.size} of ${registered.size} registered sensors.")
                 responsiveSensors.forEach { add("Responding: ${it.name}") }
                 (registered - responsiveSensors.toSet()).forEach { add("No event observed: ${it.name}") }
             }
+            if (responsiveSensors.isEmpty()) {
+                return@withContext HealthTestResult(
+                    status = HealthDataStatus.UNKNOWN,
+                    score = null,
+                    confidence = 0f,
+                    evidence = evidence,
+                    note = "No sensor event was observed. The device may have remained stationary or the vendor may suppress events; this is not evidence of sensor failure."
+                )
+            }
+            val score = (responsiveSensors.size * 100f / registered.size).toInt().coerceIn(0, 100)
             HealthTestResult(
                 status = HealthDataStatus.AVAILABLE,
                 score = score,
