@@ -75,6 +75,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -111,7 +112,6 @@ fun PhoneXrayAiScreen(
     val messages by viewModel.messages.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val includeDiagnostics by viewModel.includeDiagnostics.collectAsStateWithLifecycle()
-    val hasSeenIntro by viewModel.hasSeenIntro.collectAsStateWithLifecycle()
     val hasSeenPrivacyNotice by viewModel.hasSeenPrivacyNotice.collectAsStateWithLifecycle()
     val needsDeviceConsent by viewModel.needsDeviceConsent.collectAsStateWithLifecycle()
     var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
@@ -172,14 +172,6 @@ fun PhoneXrayAiScreen(
         }
     }
 
-    val statusLabel = when (status) {
-        AiServiceStatus.CHECKING -> if (fa) "در حال بررسی" else "Checking"
-        AiServiceStatus.OFFLINE -> if (fa) "بدون اینترنت" else "Offline"
-        AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرور در دسترس نیست" else "Service unavailable"
-        AiServiceStatus.READY -> if (fa) "آماده پاسخ‌گویی" else "Ready"
-        AiServiceStatus.SENDING -> if (fa) "در حال پاسخ…" else "Replying…"
-        AiServiceStatus.ERROR -> if (fa) "خطا در ارسال" else "Request error"
-    }
     val statusColor = when (status) {
         AiServiceStatus.READY -> MaterialTheme.colorScheme.primary
         AiServiceStatus.CHECKING, AiServiceStatus.SENDING -> MaterialTheme.colorScheme.tertiary
