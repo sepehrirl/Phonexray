@@ -128,215 +128,31 @@ fun PhoneXrayAiScreen(
     val fa = isPersian
 
     LaunchedEffect(Unit) {
-        if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
-    }
-
-    LaunchedEffect(
-        autoAnalyzeHealthReport,
-        waitingForHealthSharing,
-        needsDeviceConsent,
-        includeDiagnostics,
-        status
-    ) {
-        if (
-            shouldRequestHealthSharingForAnalysis(
-                requestPending = autoAnalyzeHealthReport,
-                waitingForSharing = waitingForHealthSharing,
-                consentDialogVisible = needsDeviceConsent,
-                diagnosticsEnabled = includeDiagnostics
-            )
+        AnimatedVisibility(
+            visible = showPrivacyNotice,
+            enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { -it / 4 },
+            exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 4 }
         ) {
-            waitingForHealthSharing = true
-            onHealthAnalysisHandled()
-            return@LaunchedEffect
-        }
-
-        if (
-            shouldAutoSubmitHealthAnalysis(
-                requestPending = autoAnalyzeHealthReport,
-                waitingForSharing = waitingForHealthSharing,
-                consentDialogVisible = needsDeviceConsent,
-                diagnosticsEnabled = includeDiagnostics,
-                aiReady = status == AiServiceStatus.READY
-            )
-        ) {
-            if (viewModel.send(healthAnalysisPrompt(fa), listOf(diagnosticsContext, healthReportContext).filter { it.isNotBlank() }.joinToString("\n\n"))) {
-                viewModel.markIntroSeen()
-                showPrivacyNotice = false
-                waitingForHealthSharing = false
-                onHealthAnalysisHandled()
-            }
-        }
-    }
-
-    val statusLabel = when (status) {
-        AiServiceStatus.CHECKING -> if (fa) "در حال بررسی" else "Checking"
-        AiServiceStatus.OFFLINE -> if (fa) "بدون اینترنت" else "Offline"
-        AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرور در دسترس نیست" else "Service unavailable"
-        AiServiceStatus.READY -> if (fa) "آماده پاسخ‌گویی" else "Ready"
-        AiServiceStatus.SENDING -> if (fa) "در حال پاسخ…" else "Replying…"
-        AiServiceStatus.ERROR -> if (fa) "خطا در ارسال" else "Request error"
-    }
-    val statusColor = when (status) {
-        AiServiceStatus.READY -> MaterialTheme.colorScheme.primary
-        AiServiceStatus.CHECKING, AiServiceStatus.SENDING -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.error
-    }
-    val prompts = if (fa) listOf(
-        "گوشی من را کامل بررسی کن",
-        "چرا باتری زود خالی می‌شود؟",
-        "علت کندی و داغی گوشی چیست؟",
-        "وضعیت وای‌فای و شبکه را تحلیل کن"
-    ) else listOf(
-        "Analyze my device",
-        "Why does my battery drain quickly?",
-        "Why is my phone slow or hot?",
-        "Analyze Wi-Fi and network status"
-    )
-
-    LaunchedEffect(messages.size, status) {
-        if (messages.isNotEmpty()) {
-            val layoutInfo = listState.layoutInfo
-            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            if (shouldAutoScrollToLatest(lastVisibleIndex, layoutInfo.totalItemsCount)) {
-                val lastIndex = messages.size - 1 + if (status == AiServiceStatus.SENDING) 1 else 0
-                listState.animateScrollToItem(lastIndex)
-            }
-        }
-    }
-
-    if (needsDeviceConsent) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { viewModel.resolveDeviceConsent(false) },
-            title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
-            text = {
-                Text(
-                    if (fa) "با فعال‌سازی، خلاصه‌ای از اطلاعات فنی‌ای که PhoneXray از Android جمع‌آوری کرده همراه هر پیام ارسال می‌شود: سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری و دما، نمایشگر، قابلیت‌های سخت‌افزاری، دوربین، شبکه و حسگرهای شناسایی‌شده؛ البته فقط هرجا دستگاه مقدار را ارائه کند. مقادیر ناموجود حدس زده نمی‌شوند. شناسه‌های یکتای ساخت، مخاطبین، پیامک‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. تحلیل گزارش سلامت نیز فقط با انتخاب خودت، امتیازها و وضعیت‌های همان گزارش را اضافه می‌کند. هر زمان بخواهی می‌توانی اشتراک‌گذاری را خاموش کنی."
-                    else "When enabled, each message includes a compact summary of technical data PhoneXray has collected from Android: manufacturer and model, Android version, processor, RAM and storage, battery and temperature, display, hardware capabilities, cameras, network, and detected sensors where the device exposes them. Unavailable values are never guessed. Unique build identifiers, contacts, SMS, calls, location, installed apps, and private files are not sent. A Health report is included only when you explicitly choose its analysis. You can turn sharing off at any time.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
-                    Text(if (fa) "فعال‌سازی پیش‌فرض" else "Enable by default")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
-                    Text(if (fa) "ادامه بدون ارسال" else "Continue without sharing")
-                }
-            }
-        )
-    }
-
-    Column(
-        modifier = modifier.fillMaxSize()
-            .imePadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        // Compact in-screen toolbar. The app-level bars are hidden while this screen is active.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Default.ArrowBack, contentDescription = if (fa) "بازگشت" else "Back")
-            }
-            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(
-                    Icons.Default.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(9.dp).size(22.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("PhoneXray AI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    when (status) {
-                        AiServiceStatus.CHECKING, AiServiceStatus.SENDING ->
-                            CircularProgressIndicator(Modifier.size(10.dp), strokeWidth = 1.5.dp)
-                        AiServiceStatus.READY ->
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
-                        AiServiceStatus.OFFLINE ->
-                            Icon(Icons.Default.WifiOff, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
-                        else ->
-                            Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
-                    }
-                    Text(statusLabel, color = statusColor, fontSize = 10.sp, maxLines = 1)
-                }
-            }
-            IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
-            }
-            IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = includeDiagnostics,
-                onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
-                label = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
-                        if (fa) "اطلاعات دستگاه" else "Device context",
-                        fontSize = 11.sp
+                        if (fa) "حریم خصوصی دستیار" else "Assistant privacy",
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    Text(
+                        if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری PhoneXray فرستاده می‌شوند. در صورت روشن بودن اشتراک‌گذاری، خلاصه محدود و فنی گوشی نیز همراه درخواست می‌رود. این داده‌ها برای ساخت پاسخ استفاده می‌شوند و در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
+                        else "Messages are sent to the PhoneXray Cloudflare Worker. When sharing is enabled, a bounded technical device summary is included. These facts are used to generate the reply and are not stored in a conversation database.",
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
                     )
                 }
-            )
-            Text(
-                if (fa) {
-                    if (includeDiagnostics && diagnosticsContext.isNotBlank()) "خلاصه فنی فعلی همراه هر پیام ارسال می‌شود"
-                    else if (includeDiagnostics) "در حال آماده‌سازی اطلاعات دستگاه…"
-                    else "اشتراک‌گذاری خاموش است؛ اطلاعات دستگاه ارسال نمی‌شود"
-                } else {
-                    if (includeDiagnostics && diagnosticsContext.isNotBlank()) "Current device snapshot is attached to every message"
-                    else if (includeDiagnostics) "Preparing device diagnostics…"
-                    else "Sharing is off; device data is not attached"
-                },
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 10.sp,
-                lineHeight = 14.sp
-            )
-        }
-
-        if (showPrivacyNotice) Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    if (fa) "اطلاع‌رسانی حریم خصوصی دستیار هوشمند" else "AI privacy notice",
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-                Text(
-                    if (fa) "پیام‌ها برای تولید پاسخ به سرور PhoneXray روی Cloudflare فرستاده می‌شوند. اگر اشتراک‌گذاری دستگاه روشن باشد، خلاصه فنی فعلی گوشی هم همراه هر پیام ارسال می‌شود. IP درخواست فقط به‌صورت موقت در حافظه Worker برای محدودسازی درخواست‌ها استفاده می‌شود و در پایگاه داده برنامه ذخیره نمی‌شود."
-                    else "Messages are sent to the PhoneXray Cloudflare Worker to generate replies. If device sharing is enabled, the current technical device summary is sent with each message. The request IP is used temporarily in Worker memory for rate limiting and is not stored in the app database.",
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
-                )
-                Text(
-                    if (fa) "پس از تأیید اولیه، این گزینه به‌طور پیش‌فرض روشن می‌ماند و خلاصه محدود مشخصات فنی همراه پیام‌ها ارسال می‌شود. هر زمان بخواهی می‌توانی خاموشش کنی؛ گفت‌وگو بدون آن هم کار می‌کند."
-                    else "After your first approval, this option stays on by default and sends a limited technical summary with messages. You can turn it off at any time; chat works without it.",
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
-                )
             }
         }
 
@@ -346,21 +162,19 @@ fun PhoneXrayAiScreen(
                 shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.tertiaryContainer
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                Row(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        if (fa) "برای تحلیل گزارش سلامت، اشتراک‌گذاری داده‌های تشخیصی لازم است."
-                        else "Diagnostic sharing is required to analyze the health report.",
+                        if (fa) "برای تحلیل گزارش سلامت، اشتراک‌گذاری داده لازم است."
+                        else "Device sharing is required to analyze this health report.",
+                        modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                         style = MaterialTheme.typography.bodySmall
                     )
-                    TextButton(
-                        onClick = { viewModel.setIncludeDiagnostics(true) },
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                    ) {
-                        Text(if (fa) "تأیید و تحلیل گزارش" else "Allow and analyze report")
+                    TextButton(onClick = { viewModel.setIncludeDiagnostics(true) }) {
+                        Text(if (fa) "تأیید" else "Allow")
                     }
                 }
             }
