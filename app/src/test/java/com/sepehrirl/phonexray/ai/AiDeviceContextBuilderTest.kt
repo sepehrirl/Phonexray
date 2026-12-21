@@ -26,7 +26,8 @@ class AiDeviceContextBuilderTest {
                 entry("Free storage", "42 GB"),
                 entry("Display resolution", "1080 × 2340"),
                 entry("Battery level", "78%"),
-                entry("Build fingerprint", "private-fingerprint")
+                entry("Build fingerprint", "private-fingerprint"),
+                entry("Incremental build", "private-incremental-id")
             )
         )
         val advanced = AdvancedDiagnosticsSnapshot(
@@ -48,6 +49,7 @@ class AiDeviceContextBuilderTest {
             assertTrue("Expected context to contain: $expected", facts.contains(expected))
         }
         assertFalse("Unique build fingerprint must not be shared", facts.contains("private-fingerprint"))
+        assertFalse("Incremental build identifier must not be shared", facts.contains("private-incremental-id"))
     }
 
     @Test
