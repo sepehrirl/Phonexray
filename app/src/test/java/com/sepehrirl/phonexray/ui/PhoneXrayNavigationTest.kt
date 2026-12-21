@@ -3,43 +3,47 @@ package com.sepehrirl.phonexray.ui
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Test
 
 class PhoneXrayNavigationTest {
     @Test
-    fun toolsItemRemainsSelectedForItsNestedDestinations() {
-        listOf(4, 5, 6, 7, 9).forEach { destination ->
+    fun toolsMenuRemainsSelectedForGroupedDestinations() {
+        listOf(1, 2, 3, 4, 5, 6, 7, 9).forEach { destination ->
             assertTrue(isFloatingNavigationItemSelected(destination, 4))
         }
     }
 
     @Test
-    fun directNavigationItemsAreSelectedOnlyForTheirOwnDestination() {
-        listOf(0, 1, 2, 3, 10, 11).forEach { destination ->
+    fun primaryDestinationsAreSelectedIndependently() {
+        listOf(0, 10, 11).forEach { destination ->
             assertTrue(isFloatingNavigationItemSelected(destination, destination))
-            listOf(0, 1, 2, 3, 10).filter { it != destination }.forEach { otherItem ->
-                assertFalse(isFloatingNavigationItemSelected(destination, otherItem))
+            listOf(0, 10, 11).filter { it != destination }.forEach { other ->
+                assertFalse(isFloatingNavigationItemSelected(destination, other))
             }
         }
     }
 
     @Test
-    fun floatingIndicatorUsesTheCorrectSlotForEveryDestination() {
+    fun compactNavigationUsesFourSlots() {
         assertTrue(floatingNavigationIndexForTab(0) == 0)
-        assertTrue(floatingNavigationIndexForTab(1) == 1)
-        assertTrue(floatingNavigationIndexForTab(2) == 2)
-        assertTrue(floatingNavigationIndexForTab(3) == 3)
-        assertTrue(floatingNavigationIndexForTab(10) == 4)
-        assertTrue(floatingNavigationIndexForTab(11) == 5)
-        listOf(4, 5, 6, 7, 9).forEach { destination ->
-            assertTrue(floatingNavigationIndexForTab(destination) == 6)
+        assertTrue(floatingNavigationIndexForTab(10) == 1)
+        assertTrue(floatingNavigationIndexForTab(11) == 2)
+        listOf(1, 2, 3, 4, 5, 6, 7, 9).forEach { destination ->
+            assertTrue(floatingNavigationIndexForTab(destination) == 3)
         }
         assertNull(floatingNavigationIndexForTab(8))
     }
 
     @Test
-    fun toolsItemIsNotSelectedOnUnrelatedDestinations() {
-        listOf(0, 1, 2, 3, 10, 11, 8).forEach { destination ->
+    fun floatingIndicatorMovesInTheCorrectDirectionForRtlAndLtr() {
+        assertTrue(floatingNavigationIndicatorDirection(LayoutDirection.Ltr) == 1)
+        assertTrue(floatingNavigationIndicatorDirection(LayoutDirection.Rtl) == -1)
+    }
+
+    @Test
+    fun toolsMenuIsNotSelectedForPrimaryDestinations() {
+        listOf(0, 10, 11, 8).forEach { destination ->
             assertFalse(isFloatingNavigationItemSelected(destination, 4))
         }
     }
