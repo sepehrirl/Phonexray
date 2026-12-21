@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -68,7 +67,9 @@ fun PhoneXrayAiScreen(
     isPersian: Boolean,
     diagnosticsContext: String,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    autoAnalyzeHealthReport: Boolean = false,
+    onHealthAnalysisHandled: () -> Unit = {}
 ) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val messages by viewModel.messages.collectAsStateWithLifecycle()
@@ -79,12 +80,39 @@ fun PhoneXrayAiScreen(
     val needsDeviceConsent by viewModel.needsDeviceConsent.collectAsStateWithLifecycle()
     var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
     var draft by rememberSaveable { mutableStateOf("") }
+    var waitingForHealthSharing by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val clipboard = LocalClipboardManager.current
     val fa = isPersian
 
     LaunchedEffect(Unit) {
         if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
+    }
+
+    LaunchedEffect(
+        autoAnalyzeHealthReport,
+        waitingForHealthSharing,
+        needsDeviceConsent,
+        includeDiagnostics,
+        status
+    ) {
+        if (!autoAnalyzeHealthReport && !waitingForHealthSharing) return@LaunchedEffect
+        if (needsDeviceConsent) return@LaunchedEffect
+
+        if (!includeDiagnostics) {
+            waitingForHealthSharing = true
+            onHealthAnalysisHandled()
+            return@LaunchedEffect
+        }
+
+        if (status == AiServiceStatus.READY) {
+            if (viewModel.send(healthAnalysisPrompt(fa), diagnosticsContext)) {
+                viewModel.markIntroSeen()
+                showPrivacyNotice = false
+                waitingForHealthSharing = false
+                onHealthAnalysisHandled()
+            }
+        }
     }
 
     val statusLabel = when (status) {
@@ -162,7 +190,6 @@ fun PhoneXrayAiScreen(
     Column(
         modifier = modifier.fillMaxSize()
             .imePadding()
-            .navigationBarsPadding()
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -246,6 +273,32 @@ fun PhoneXrayAiScreen(
                     fontSize = 14.sp,
                     lineHeight = 20.sp
                 )
+            }
+        }
+
+        if (waitingForHealthSharing && !includeDiagnostics && !needsDeviceConsent) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(15.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        if (fa) "برای تحلیل گزارش سلامت، اشتراک‌گذاری داده‌های تشخیصی لازم است."
+                        else "Diagnostic sharing is required to analyze the health report.",
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = { viewModel.setIncludeDiagnostics(true) },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        Text(if (fa) "تأیید و تحلیل گزارش" else "Allow and analyze report")
+                    }
+                }
             }
         }
 
