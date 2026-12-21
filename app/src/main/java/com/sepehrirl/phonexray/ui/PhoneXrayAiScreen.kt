@@ -350,18 +350,48 @@ fun PhoneXrayAiScreen(
             if (messages.isEmpty()) {
                 if (!hasSeenIntro) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp, bottom = 3.dp)) {
-                            Text(
-                                if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                if (fa) "فقط درباره گوشی، اندروید و گزارش‌های PhoneXray کمک می‌کنم."
-                                else "I help with phones, Android, and PhoneXray reports.",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 3.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(17.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(13.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.primary
+                                ) {
+                                    Icon(
+                                        Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.padding(12.dp).size(25.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        if (fa) {
+                                            if (includeDiagnostics && diagnosticsContext.isNotBlank()) "خلاصه فعلی گوشی را دارم و می‌توانم بر اساس داده‌های واقعی راهنمایی‌ات کنم."
+                                            else "درباره گوشی، اندروید و ابزارهای PhoneXray کمکت می‌کنم."
+                                        } else {
+                                            if (includeDiagnostics && diagnosticsContext.isNotBlank()) "I have the current device snapshot and can use its reported readings."
+                                            else "I can help with your phone, Android, and PhoneXray tools."
+                                        },
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 18.sp
+                                    )
+                                }
+                            }
                         }
                     }
                 }
