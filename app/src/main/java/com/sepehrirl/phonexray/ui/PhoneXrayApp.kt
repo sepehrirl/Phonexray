@@ -72,6 +72,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -511,8 +512,8 @@ private fun FloatingGlassNavigationBar(
                         modifier = Modifier.weight(1f)
                     )
                     FloatingNavigationItem(
-                        selected = isFloatingNavigationItemSelected(selectedTab, 4),
-                        icon = if (toolsExpanded) Icons.Default.MoreHoriz else Icons.Default.MoreHoriz,
+                        selected = toolsExpanded || isFloatingNavigationItemSelected(selectedTab, 4),
+                        icon = if (toolsExpanded) Icons.Default.Close else Icons.Default.MoreHoriz,
                         label = if (isPersian) "ابزارها" else "Tools",
                         onClick = onToggleTools,
                         modifier = Modifier.weight(1f)
@@ -532,6 +533,7 @@ private fun ExpandedToolsMenu(
     onNavigate: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val layoutDirection = LocalLayoutDirection.current
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -539,7 +541,7 @@ private fun ExpandedToolsMenu(
             scaleIn(
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
                 initialScale = 0.82f,
-                transformOrigin = TransformOrigin(1f, 1f)
+                transformOrigin = TransformOrigin(if (layoutDirection == LayoutDirection.Ltr) 1f else 0f, 1f)
             ) + slideInVertically(tween(190)) { it / 5 },
         exit = fadeOut(tween(110)) +
             scaleOut(animationSpec = tween(120), targetScale = 0.94f) +
