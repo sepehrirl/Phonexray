@@ -96,16 +96,28 @@ fun PhoneXrayAiScreen(
         includeDiagnostics,
         status
     ) {
-        if (!autoAnalyzeHealthReport && !waitingForHealthSharing) return@LaunchedEffect
-        if (needsDeviceConsent) return@LaunchedEffect
-
-        if (!includeDiagnostics) {
+        if (
+            shouldRequestHealthSharingForAnalysis(
+                requestPending = autoAnalyzeHealthReport,
+                waitingForSharing = waitingForHealthSharing,
+                consentDialogVisible = needsDeviceConsent,
+                diagnosticsEnabled = includeDiagnostics
+            )
+        ) {
             waitingForHealthSharing = true
             onHealthAnalysisHandled()
             return@LaunchedEffect
         }
 
-        if (status == AiServiceStatus.READY) {
+        if (
+            shouldAutoSubmitHealthAnalysis(
+                requestPending = autoAnalyzeHealthReport,
+                waitingForSharing = waitingForHealthSharing,
+                consentDialogVisible = needsDeviceConsent,
+                diagnosticsEnabled = includeDiagnostics,
+                aiReady = status == AiServiceStatus.READY
+            )
+        ) {
             if (viewModel.send(healthAnalysisPrompt(fa), diagnosticsContext)) {
                 viewModel.markIntroSeen()
                 showPrivacyNotice = false
