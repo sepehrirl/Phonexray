@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
+import com.sepehrirl.phonexray.ai.buildAiDeviceContext
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
@@ -223,7 +224,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
     val layoutDirection = LocalLayoutDirection.current
-    val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
+    val backTarget = floatingNavigationBackTarget(selectedTab)
     BackHandler(enabled = isToolsMenuExpanded || selectedTab != 0) {
         if (isToolsMenuExpanded) {
             isToolsMenuExpanded = false
@@ -316,9 +317,9 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
                         fa,
-                        snapshot?.let { s ->
-                            "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}"
-                        }.orEmpty(),
+                        remember(report, advanced, sensors, storageBenchmark) {
+                            buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
+                        },
                         onBack = { healthAnalysisRequested = false; selectedTab = 0 },
                         modifier = pageModifier,
                         autoAnalyzeHealthReport = healthAnalysisRequested,
@@ -362,6 +363,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     toolsExpanded = isToolsMenuExpanded,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -385,8 +387,11 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 }
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
-    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 9)
+    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
     else currentTab == itemTab
+
+internal fun floatingNavigationBackTarget(tab: Int): Int =
+    if (tab in setOf(5, 6, 7, 8, 9)) 4 else 0
 
 internal fun floatingNavigationIndicatorDirection(layoutDirection: LayoutDirection): Int =
     if (layoutDirection == LayoutDirection.Ltr) 1 else -1
@@ -395,7 +400,7 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     10 -> 1
     11 -> 2
-    1, 2, 3, 4, 5, 6, 7, 9 -> 3
+    1, 2, 3, 4, 5, 6, 7, 8, 9 -> 3
     else -> null
 }
 
