@@ -50,6 +50,13 @@ class PhoneXrayNavigationTest {
     }
 
     @Test
+    fun aiScreenReturnsToTheDestinationThatOpenedIt() {
+        assertEquals(11, aiReturnTarget(11))
+        assertEquals(8, aiReturnTarget(8))
+        assertEquals(0, aiReturnTarget(10))
+    }
+
+    @Test
     fun floatingIndicatorMovesInTheCorrectDirectionForRtlAndLtr() {
         assertTrue(floatingNavigationIndicatorDirection(LayoutDirection.Ltr) == 1)
         assertTrue(floatingNavigationIndicatorDirection(LayoutDirection.Rtl) == -1)
