@@ -237,7 +237,7 @@ describe("PhoneXray AI Worker", () => {
     expect(system).toContain("Never infer an exact SoC from a board code");
     expect(system).toContain("technical terminology");
     expect(system).toContain("If the exact value is not present");
-    expect(system).toContain("Answer a simple device-identification question directly");
+    expect(system).toContain("If a device-identification question can be answered from the Device or Model field");
   });
 
   it("calls Workers AI and returns the model response", async () => {
