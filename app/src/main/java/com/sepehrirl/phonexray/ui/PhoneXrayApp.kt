@@ -551,6 +551,8 @@ private fun ExpandedToolsMenu(
         Column(
             modifier = Modifier
                 .widthIn(min = 218.dp, max = 270.dp)
+                .heightIn(max = 520.dp)
+                .verticalScroll(rememberScrollState())
                 .shadow(20.dp, shape)
                 .clip(shape)
                 .hazeEffect(
