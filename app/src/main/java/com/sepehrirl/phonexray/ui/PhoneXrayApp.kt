@@ -325,16 +325,21 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 }
             }
 
-            if (selectedTab != 10 && isToolsMenuExpanded) {
-                NavigationMenuBackdrop(
-                    hazeState = hazeState,
-                    isPersian = fa,
-                    onDismiss = { isToolsMenuExpanded = false },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
             if (selectedTab != 10) {
+                AnimatedVisibility(
+                    visible = isToolsMenuExpanded,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(tween(160)),
+                    exit = fadeOut(tween(140))
+                ) {
+                    NavigationMenuBackdrop(
+                        hazeState = hazeState,
+                        isPersian = fa,
+                        onDismiss = { isToolsMenuExpanded = false },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
                 FloatingGlassNavigationBar(
                     hazeState = hazeState,
                     selectedTab = selectedTab,
@@ -352,19 +357,19 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
-                if (isToolsMenuExpanded) {
-                    ExpandedToolsMenu(
-                        hazeState = hazeState,
-                        isPersian = fa,
-                        onNavigate = { destination ->
-                            isToolsMenuExpanded = false
-                            if (destination != selectedTab) selectedTab = destination
-                        },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 22.dp, bottom = 86.dp)
-                    )
-                }
+                ExpandedToolsMenu(
+                    hazeState = hazeState,
+                    isPersian = fa,
+                    visible = isToolsMenuExpanded,
+                    onNavigate = { destination ->
+                        isToolsMenuExpanded = false
+                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination != selectedTab) selectedTab = destination
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 22.dp, bottom = 86.dp)
+                )
             }
         }
     }
@@ -523,11 +528,12 @@ private fun FloatingGlassNavigationBar(
 private fun ExpandedToolsMenu(
     hazeState: HazeState,
     isPersian: Boolean,
+    visible: Boolean,
     onNavigate: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
-        visible = true,
+        visible = visible,
         modifier = modifier,
         enter = fadeIn(tween(150)) +
             scaleIn(
