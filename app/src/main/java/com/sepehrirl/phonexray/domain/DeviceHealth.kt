@@ -28,8 +28,8 @@ data class HealthCategoryInput(
 ) {
     init {
         require(confidence in 0f..1f) { "Confidence must be between 0 and 1." }
-        require(status == HealthDataStatus.AVAILABLE || score == null) {
-            "Only available assessments may contain a score."
+        require((status == HealthDataStatus.AVAILABLE) == (score != null)) {
+            "Available assessments require a score; unavailable assessments must not contain one."
         }
         require(score == null || score in 0..100) { "Score must be between 0 and 100." }
         require(evidence.none { it.isBlank() }) { "Evidence entries must not be blank." }
