@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
@@ -224,22 +225,25 @@ fun DeviceHealthScreen(
                     })
                 }
                 exportError?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(localizedHealthError(it, isPersian), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
 
         if (assessment != null) {
             item {
-                OutlinedButton(
+                Button(
                     onClick = onAnalyzeWithAi,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp)
                 ) {
-                    Text(if (isPersian) "تحلیل گزارش با PhoneXray AI" else "Continue to PhoneXray AI")
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(if (isPersian) "تحلیل هوشمند گزارش سلامت" else "Analyze health report with AI")
                 }
                 Text(
-                    if (isPersian) "گزارش سلامت فقط در صورت فعال‌بودن رضایت اشتراک‌گذاری اطلاعات تشخیصی در بخش AI ارسال می‌شود."
-                    else "The health report is included only when diagnostic-sharing consent is enabled in the AI screen.",
+                    if (isPersian) "با انتخاب این گزینه، دستیار هوشمند گزارش فعلی را بررسی می‌کند. ارسال داده‌های سلامت فقط پس از تأیید خودت انجام می‌شود."
+                    else "PhoneXray AI will analyze this assessment. Health data is shared only after your explicit consent.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
                 )
@@ -390,7 +394,7 @@ private fun HealthScoreCard(assessment: DeviceHealthAssessment?, isPersian: Bool
                     strokeWidth = 10.dp
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(score?.toString() ?: "—", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = scoreColor)
+                    Text(score?.toString()?.let { if (isPersian) toPersianDigits(it) else it } ?: "—", fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = scoreColor)
                     Text(if (isPersian) "از ۱۰۰" else "OUT OF 100", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -407,7 +411,7 @@ private fun HealthScoreCard(assessment: DeviceHealthAssessment?, isPersian: Bool
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(if (isPersian) "پوشش بررسی" else "Assessment coverage", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${assessment?.coveragePercent ?: 0}%", fontWeight = FontWeight.Bold)
+                Text(if (isPersian) "${toPersianDigits((assessment?.coveragePercent ?: 0).toString())}٪" else "${assessment?.coveragePercent ?: 0}%", fontWeight = FontWeight.Bold)
             }
             LinearProgressIndicator(
                 progress = { (assessment?.coveragePercent ?: 0) / 100f },
@@ -419,7 +423,7 @@ private fun HealthScoreCard(assessment: DeviceHealthAssessment?, isPersian: Bool
                 if (assessment == null) {
                     if (isPersian) "هنوز بررسی‌ای انجام نشده است." else "No assessment has been run yet."
                 } else {
-                    if (isPersian) "اطمینان کلی: ${(assessment.overallConfidence * 100).toInt()}٪ • الگوریتم ${assessment.algorithmVersion}"
+                    if (isPersian) "میزان اطمینان: ${toPersianDigits((assessment.overallConfidence * 100).toInt().toString())}٪ • نسخهٔ الگوریتم ${toPersianDigits(assessment.algorithmVersion.toString())}"
                     else "Overall confidence: ${(assessment.overallConfidence * 100).toInt()}% • Algorithm ${assessment.algorithmVersion}"
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -438,22 +442,8 @@ private fun HealthCategoryCard(
     onRunSensorTest: () -> Unit,
     onOpenDisplayTest: () -> Unit
 ) {
-    val label = when (result.category) {
-        HealthCategory.BATTERY -> if (isPersian) "باتری" else "Battery"
-        HealthCategory.STORAGE -> if (isPersian) "فضای ذخیره‌سازی" else "Storage"
-        HealthCategory.RAM -> "RAM"
-        HealthCategory.THERMAL -> if (isPersian) "وضعیت حرارتی" else "Thermal"
-        HealthCategory.SENSORS -> if (isPersian) "سنسورها" else "Sensors"
-        HealthCategory.DISPLAY -> if (isPersian) "نمایشگر" else "Display"
-    }
-    val statusText = when (result.status) {
-        HealthDataStatus.AVAILABLE -> if (isPersian) "قابل ارزیابی" else "Assessed"
-        HealthDataStatus.UNKNOWN -> if (isPersian) "نامشخص" else "Unknown"
-        HealthDataStatus.RESTRICTED -> if (isPersian) "محدودشده" else "Restricted"
-        HealthDataStatus.UNSUPPORTED -> if (isPersian) "پشتیبانی نمی‌شود" else "Unsupported"
-        HealthDataStatus.ERROR -> if (isPersian) "خطا" else "Error"
-        HealthDataStatus.NOT_TESTED -> if (isPersian) "تست نشده" else "Not tested"
-    }
+    val label = healthCategoryLabel(result.category, isPersian)
+    val statusText = healthStatusLabel(result.status, isPersian)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -479,7 +469,7 @@ private fun HealthCategoryCard(
                 Text(statusText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
             result.note?.let {
-                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(localizedHealthNote(it, isPersian), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             when (result.category) {
                 HealthCategory.SENSORS -> OutlinedButton(
@@ -546,18 +536,19 @@ private fun HealthHistoryCard(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    saved.assessment.overallScore?.let { "$it/100" } ?: if (isPersian) "نامشخص" else "Unknown",
+                    saved.assessment.overallScore?.let { if (isPersian) "${toPersianDigits(it.toString())} از ۱۰۰" else "$it/100" } ?: if (isPersian) "نامشخص" else "Unknown",
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault())
-                        .format(Date(saved.assessment.assessedAtEpochMs)),
+                        .format(Date(saved.assessment.assessedAtEpochMs))
+                        .let { if (isPersian) toPersianDigits(it) else it },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
                 )
                 Text(
-                    if (isPersian) "پوشش ${saved.assessment.coveragePercent}٪" else "${saved.assessment.coveragePercent}% coverage",
+                    if (isPersian) "پوشش ${toPersianDigits(saved.assessment.coveragePercent.toString())}٪" else "${saved.assessment.coveragePercent}% coverage",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
                 )
