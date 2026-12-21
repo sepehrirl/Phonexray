@@ -93,3 +93,13 @@ internal fun healthAnalysisPrompt(isPersian: Boolean): String =
     } else {
         "Analyze my PhoneXray device health report using the attached diagnostic context. Explain the overall score, coverage and confidence, strengths, areas that need attention, and practical safe recommendations. Do not guess missing or untested data; explain its limitations."
     }
+
+internal fun localizedHealthError(error: String, isPersian: Boolean): String {
+    if (!isPersian) return error
+    return when (error) {
+        "PDF export failed." -> "ساخت یا اشتراک‌گذاری گزارش PDF انجام نشد."
+        "Device health assessment failed." -> "ارزیابی سلامت دستگاه انجام نشد."
+        "Sensor observation failed." -> "آزمایش حسگرها با خطا روبه‌رو شد."
+        else -> "انجام این عملیات با خطا روبه‌رو شد. دوباره تلاش کن."
+    }
+}
