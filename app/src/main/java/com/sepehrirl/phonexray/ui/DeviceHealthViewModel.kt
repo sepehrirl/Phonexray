@@ -83,10 +83,10 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
             score = if (passed) 100 else 20,
             confidence = 0.55f,
             evidence = listOf(
-                if (passed) "User reported no obvious display issue during the color and touch review."
-                else "User reported a visible display or touch issue during the manual review."
+                if (passed) "User reported no obvious display issue during the manual color-pattern review."
+                else "User reported a visible display issue during the manual color-pattern review."
             ),
-            note = "Manual user observation only; this does not replace professional pixel, touch-grid, or panel diagnostics."
+            note = "Manual visual observation only; this does not replace automated pixel, touch-grid, or panel diagnostics."
         )
         runAssessment()
     }
