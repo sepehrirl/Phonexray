@@ -45,7 +45,6 @@ class AiMessageFormattingTest {
         assertFalse(shouldShowAiIntro(hasSeenIntro = true, messageCount = 0))
         assertFalse(shouldShowAiIntro(hasSeenIntro = false, messageCount = 1))
     }
-}
 
     @Test
     fun deviceSuggestionsOfferSixDistinctFollowUpsWithIcons() {
