@@ -71,3 +71,4 @@ class AiMessageFormattingTest {
         assertEquals(6, suggestions.size)
         assertTrue(suggestions.any { it.text.contains("network", ignoreCase = true) })
     }
+}
