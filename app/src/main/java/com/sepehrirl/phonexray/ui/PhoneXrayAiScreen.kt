@@ -268,10 +268,12 @@ fun PhoneXrayAiScreen(
             )
             Text(
                 if (fa) {
-                    if (includeDiagnostics) "خلاصه فنی فعلی همراه هر پیام ارسال می‌شود"
+                    if (includeDiagnostics && diagnosticsContext.isNotBlank()) "خلاصه فنی فعلی همراه هر پیام ارسال می‌شود"
+                    else if (includeDiagnostics) "در حال آماده‌سازی اطلاعات دستگاه…"
                     else "اشتراک‌گذاری خاموش است؛ اطلاعات دستگاه ارسال نمی‌شود"
                 } else {
-                    if (includeDiagnostics) "Current device snapshot is attached to every message"
+                    if (includeDiagnostics && diagnosticsContext.isNotBlank()) "Current device snapshot is attached to every message"
+                    else if (includeDiagnostics) "Preparing device diagnostics…"
                     else "Sharing is off; device data is not attached"
                 },
                 modifier = Modifier.weight(1f),
