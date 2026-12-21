@@ -268,6 +268,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 
             if (selectedTab != 10) {
                 FloatingGlassNavigationBar(
+                    hazeState = hazeState,
                     selectedTab = selectedTab,
                     isPersian = fa,
                     onNavigate = { destination ->
@@ -299,8 +300,10 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     else -> null
 }
 
+@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun FloatingGlassNavigationBar(
+    hazeState: HazeState,
     selectedTab: Int,
     isPersian: Boolean,
     onNavigate: (Int) -> Unit,
