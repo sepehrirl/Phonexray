@@ -43,8 +43,8 @@ Use for changes to PhoneXrayAiScreen, AI message bubbles, composer, suggestion p
 
 ## Upstream patterns adapted
 
-- AI chat interface patterns: https://github.com/YepAPI/skills
-- Official Compose performance guidance: https://github.com/android/skills/tree/main/jetpack-compose/jetpack-compose-performance
-- Android Material 3 and mobile layout guidance: https://www.skills.sh/wshobson/agents/mobile-android-design
+- Assistant UI primitives skill for chat lifecycle, focus and auto-scroll patterns (React-only; principles adapted, runtime not imported): https://github.com/assistant-ui/skills/blob/main/assistant-ui/skills/primitives/SKILL.md
+- Official Jetpack Compose performance skill: https://github.com/android/skills/blob/main/jetpack-compose/jetpack-compose-performance/SKILL.md
+- Native mobile UI design skill with Jetpack Compose and Material 3 guidance: https://github.com/ulugbekeshnazarov409/mobile-design/blob/main/SKILL.md
 
 This skill adapts platform-neutral interaction patterns. React/Vercel hooks, DOM sanitizers, browser-specific APIs and server-side conversation persistence do not belong in this native Kotlin app.
