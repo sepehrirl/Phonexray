@@ -51,6 +51,10 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
         _hasSeenPrivacyNotice.value = true
     }
 
+    fun requestDeviceConsent() {
+        _needsDeviceConsent.value = true
+    }
+
     fun resolveDeviceConsent(allow: Boolean) {
         _deviceContextConsentGranted.value = allow
         _includeDiagnostics.value = allow
