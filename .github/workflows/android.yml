@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, refactor/unified-device-details, feat/ai-assistant-context-v2, feat/ai-per-chat-device-consent-suggestions]
+    branches: [main, refactor/unified-device-details, feat/ai-assistant-context-v2, feat/ai-per-chat-device-consent-suggestions, fix/ai-grounded-persian-responses]
   pull_request:
     branches: [main]
   workflow_dispatch:
