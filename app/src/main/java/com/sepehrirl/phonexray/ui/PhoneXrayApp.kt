@@ -1,6 +1,11 @@
 package com.sepehrirl.phonexray.ui
 
 import com.sepehrirl.phonexray.ai.AiServiceStatus
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import dev.chrisbanes.haze.materials.HazeMaterials
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,8 +26,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.backdropBlur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -160,7 +163,7 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPrefe
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
@@ -184,6 +187,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     }
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
     val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
     BackHandler(enabled = selectedTab != 0) { selectedTab = backTarget }
@@ -223,7 +227,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                 targetState = selectedTab,
                 transitionSpec = {
                     val direction = if (targetState > initialState) 1 else -1
@@ -311,7 +315,11 @@ private fun FloatingGlassNavigationBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .backdropBlur(24.dp, BlurredEdgeTreatment(shape))
+                .hazeEffect(
+                    state = hazeState,
+                    style = HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surface)
+                )
+                .clip(shape)
                 .background(
                     Brush.verticalGradient(
                         listOf(
