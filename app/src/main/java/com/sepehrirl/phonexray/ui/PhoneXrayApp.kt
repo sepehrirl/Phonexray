@@ -316,11 +316,11 @@ private fun FloatingGlassNavigationBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(shape)
                 .hazeEffect(
                     state = hazeState,
                     style = HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surface)
                 )
-                .clip(shape)
                 .background(
                     Brush.verticalGradient(
                         listOf(
