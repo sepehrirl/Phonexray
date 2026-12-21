@@ -113,6 +113,7 @@ fun PhoneXrayAiScreen(
     var draft by rememberSaveable { mutableStateOf("") }
     var pendingMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRetry by rememberSaveable { mutableStateOf(false) }
+    var waitingForMessageConsent by rememberSaveable { mutableStateOf(false) }
     var waitingForHealthSharing by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -130,15 +131,21 @@ fun PhoneXrayAiScreen(
         if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
     }
 
+    fun resolveConsent(allow: Boolean) {
+        viewModel.resolveDeviceConsent(allow)
+        waitingForMessageConsent = false
+    }
+
     fun requestDraftSend() {
         if (draft.isBlank() || status == AiServiceStatus.SENDING) return
         pendingMessage = draft
+        waitingForMessageConsent = true
         if (!needsDeviceConsent) viewModel.requestDeviceConsent()
     }
 
     LaunchedEffect(pendingMessage, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
         val message = pendingMessage
-        if (message != null && !needsDeviceConsent && status != AiServiceStatus.SENDING) {
+        if (message != null && !needsDeviceConsent && !waitingForMessageConsent && status != AiServiceStatus.SENDING) {
             val sent = viewModel.send(message, if (includeDiagnostics) diagnosticsContext else null)
             pendingMessage = null
             if (sent) {
@@ -150,7 +157,7 @@ fun PhoneXrayAiScreen(
     }
 
     LaunchedEffect(pendingRetry, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
-        if (pendingRetry && !needsDeviceConsent && status != AiServiceStatus.SENDING) {
+        if (pendingRetry && !needsDeviceConsent && !waitingForMessageConsent && status != AiServiceStatus.SENDING) {
             viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null)
             pendingRetry = false
         }
@@ -224,7 +231,7 @@ fun PhoneXrayAiScreen(
 
     if (needsDeviceConsent) {
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { viewModel.resolveDeviceConsent(false) },
+            onDismissRequest = { resolveConsent(false) },
             title = { Text(if (fa) "پاسخ‌های دقیق‌تر با اطلاعات گوشی تو" else "Get more accurate answers with device context") },
             text = {
                 Text(
@@ -234,12 +241,12 @@ fun PhoneXrayAiScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
+                TextButton(onClick = { resolveConsent(true) }) {
                     Text(if (fa) "بله، اطلاعات فنی را بفرست" else "Yes, share device context")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
+                TextButton(onClick = { resolveConsent(false) }) {
                     Text(if (fa) "نه، بدون اطلاعات دستگاه ادامه بده" else "No, continue without sharing")
                 }
             }
@@ -487,6 +494,7 @@ fun PhoneXrayAiScreen(
                     if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
                         TextButton(onClick = {
                             pendingRetry = true
+                            waitingForMessageConsent = true
                             if (!needsDeviceConsent) viewModel.requestDeviceConsent()
                         }) {
                             Text(if (fa) "تلاش دوباره" else "Retry")
