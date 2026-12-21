@@ -601,10 +601,6 @@ fun PhoneXrayAiScreen(
     }
 }
 
-internal fun shouldAutoScrollToLatest
-    }
-}
-
 @Composable
 private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnalyze: () -> Unit) {
     val motion = rememberInfiniteTransition(label = "ai-welcome-motion")
@@ -701,6 +697,13 @@ private fun AiTypingIndicator(isPersian: Boolean) {
         Text(if (isPersian) "در حال تحلیل…" else "Analyzing…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
     }
 }
+
+internal fun shouldAutoScrollToLatest(
+    lastVisibleItemIndex: Int,
+    totalItemsCount: Int,
+    threshold: Int = 2
+): Boolean = totalItemsCount <= 0 ||
+    (lastVisibleItemIndex >= 0 && totalItemsCount - 1 - lastVisibleItemIndex <= threshold)
 
 internal fun shouldAutoScrollToLatest(
     lastVisibleItemIndex: Int,
