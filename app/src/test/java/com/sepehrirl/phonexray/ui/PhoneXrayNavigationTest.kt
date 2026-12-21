@@ -2,7 +2,6 @@ package com.sepehrirl.phonexray.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Test
