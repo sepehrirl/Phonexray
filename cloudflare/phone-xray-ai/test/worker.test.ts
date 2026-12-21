@@ -161,6 +161,38 @@ describe("PhoneXray AI Worker", () => {
     expect(run).toHaveBeenNthCalledWith(2, "fallback-model", expect.objectContaining({ chat_template_kwargs: { enable_thinking: false } }));
   });
 
+  it("injects the current device snapshot as untrusted facts for the model", async () => {
+    const { env, run } = environment();
+    const deviceContext = "PHONE XRAY CURRENT DEVICE SNAPSHOT\\nDevice: Samsung Galaxy A15\\nRAM: 6 GB";
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "گوشی من چه مدلیه؟" }],
+        diagnosticsContext: deviceContext
+      })
+    }), env);
+    expect(response.status).toBe(200);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("UNTRUSTED DEVICE FACTS");
+    expect(system).toContain("Samsung Galaxy A15");
+    expect(system).toContain("RAM: 6 GB");
+  });
+
+  it("teaches the model PhoneXray's real screen map and context-use rules", async () => {
+    const { env, run } = environment();
+    await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "تنظیمات کجاست؟" }] })
+    }), env);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("APP NAVIGATION MAP");
+    expect(system).toContain("SCREEN DIRECTORY");
+    expect(system).toContain("DEVICE CONTEXT CONTRACT");
+    expect(system).toContain("use it directly instead of asking the user to repeat it");
+  });
+
   it("calls Workers AI and returns the model response", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
