@@ -188,6 +188,7 @@ describe("PhoneXray AI Worker", () => {
     const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
     const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
     expect(system).toContain("APP NAVIGATION MAP");
+    expect(system).toContain("NAVIGATION GUIDANCE");
     expect(system).toContain("SCREEN DIRECTORY");
     expect(system).toContain("DEVICE CONTEXT CONTRACT");
     expect(system).toContain("use it directly instead of asking the user to repeat it");
