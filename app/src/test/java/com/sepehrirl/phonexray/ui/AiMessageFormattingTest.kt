@@ -16,10 +16,27 @@ class AiMessageFormattingTest {
     }
 
     @Test
+    fun formatsInlineCodeWithoutShowingBackticks() {
+        val formatted = formatAiMessage("از دستور `adb shell` استفاده کن")
+
+        assertEquals("از دستور adb shell استفاده کن", formatted.text)
+        assertTrue(formatted.spanStyles.any { it.item.fontFamily == androidx.compose.ui.text.font.FontFamily.Monospace })
+    }
+
+    @Test
     fun leavesUnmatchedMarkdownMarkersReadable() {
         val formatted = formatAiMessage("این متن **ناقص است")
 
         assertEquals("این متن **ناقص است", formatted.text)
+    }
+
+
+    @Test
+    fun autoScrollKeepsTheReaderNearTheLatestMessageWithoutForcingOlderContent() {
+        assertTrue(shouldAutoScrollToLatest(lastVisibleItemIndex = 9, totalItemsCount = 10))
+        assertTrue(shouldAutoScrollToLatest(lastVisibleItemIndex = 7, totalItemsCount = 10))
+        assertFalse(shouldAutoScrollToLatest(lastVisibleItemIndex = 4, totalItemsCount = 10))
+        assertTrue(shouldAutoScrollToLatest(lastVisibleItemIndex = -1, totalItemsCount = 0))
     }
 
     @Test
