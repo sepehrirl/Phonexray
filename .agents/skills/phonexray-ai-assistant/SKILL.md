@@ -64,8 +64,8 @@ PhoneXray is a Persian-first native Android diagnostics app built with Kotlin an
 
 These references informed the implementation, but their stack-specific instructions are not copied blindly:
 
-- AI chat UX, bounded context, streaming and message controls: https://github.com/YepAPI/skills
-- Official Jetpack Compose performance practices: https://github.com/android/skills/tree/main/jetpack-compose/jetpack-compose-performance
-- Android Material 3, adaptive layout and Compose navigation patterns: https://www.skills.sh/wshobson/agents/mobile-android-design
+- Official Android Jetpack Compose performance skill: https://github.com/android/skills/blob/main/jetpack-compose/jetpack-compose-performance/SKILL.md
+- Assistant UI chat primitives skill (auto-scroll, focus, disabled states and message lifecycle; React-only, patterns adapted): https://github.com/assistant-ui/skills/blob/main/assistant-ui/skills/primitives/SKILL.md
+- Mobile design skill covering native Jetpack Compose and Material 3 patterns: https://github.com/ulugbekeshnazarov409/mobile-design/blob/main/SKILL.md
 
 The Vercel AI SDK, React hooks, Next.js endpoints, server-side chat database persistence, and browser-only DOM sanitizers are not part of PhoneXray's Kotlin/Cloudflare architecture and must not be added merely because an upstream chat skill mentions them.
