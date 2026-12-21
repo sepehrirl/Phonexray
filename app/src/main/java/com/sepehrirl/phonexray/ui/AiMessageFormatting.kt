@@ -8,7 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 
 /** Renders the small, safe Markdown subset used by PhoneXray AI. */
 internal fun formatAiMessage(content: String): AnnotatedString {
-    val markerPattern = Regex("""(\\*\\*|__|`)(.+?)\\1""")
+    val markerPattern = Regex("""(\*\*|__|`)(.+?)\1""")
     return buildAnnotatedString {
         var cursor = 0
         markerPattern.findAll(content).forEach { match ->
