@@ -189,6 +189,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         }
     }
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
+    val healthAssessment by healthViewModel.assessment.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
@@ -264,8 +265,26 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     6 -> system?.let { SystemIntelligenceScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), pageModifier)
                     7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), pageModifier)
                     9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, pageModifier) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", pageModifier)
-                    11 -> DeviceHealthScreen(healthViewModel, fa, pageModifier)
-                    10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = pageModifier)
+                    11 -> DeviceHealthScreen(
+                        viewModel = healthViewModel,
+                        isPersian = fa,
+                        onAnalyzeWithAi = { aiViewModel.refreshStatus(); selectedTab = 10 },
+                        modifier = pageModifier
+                    )
+                    10 -> PhoneXrayAiScreen(
+                        aiViewModel,
+                        fa,
+                        snapshot?.let { s ->
+                            "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}"
+                        }.orEmpty() + healthAssessment?.let { assessment ->
+                            "; Device Health score: ${assessment.overallScore ?: "unknown"}/100; weighted coverage: ${assessment.coveragePercent}%; confidence: ${assessment.overallConfidence}; categories: " +
+                                assessment.categories.joinToString("; ") { category ->
+                                    "${category.category.name}=${category.score ?: category.status.name}"
+                                }
+                        }.orEmpty(),
+                        onBack = { selectedTab = 0 },
+                        modifier = pageModifier
+                    )
                     else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, pageModifier)
                 }
             }
