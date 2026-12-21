@@ -180,102 +180,112 @@ fun PhoneXrayAiScreen(
             }
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (messages.isEmpty()) {
-                if (!hasSeenIntro) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 5.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (messages.isEmpty()) {
                     item {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 3.dp),
-                            shape = RoundedCornerShape(22.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
+                        AiWelcomeHero(
+                            isPersian = fa,
+                            hasDeviceContext = includeDiagnostics && diagnosticsContext.isNotBlank(),
+                            onAnalyze = { draft = if (fa) "گوشی من را بر اساس اطلاعات واقعی PhoneXray کامل بررسی کن و نکات مهم را بگو." else "Analyze my phone using the current PhoneXray device snapshot and highlight important findings." }
+                        )
+                    }
+                    item {
+                        Text(
+                            if (fa) "از کجا شروع کنیم؟" else "Explore your device",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            prompts.chunked(2).forEachIndexed { index, pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    pair.forEachIndexed { itemIndex, prompt ->
+                                        val icon = when ((index * 2) + itemIndex) {
+                                            0 -> Icons.Default.Devices
+                                            1 -> Icons.Default.BatteryChargingFull
+                                            2 -> Icons.Default.Speed
+                                            else -> Icons.Default.Wifi
+                                        }
+                                        Surface(
+                                            modifier = Modifier.weight(1f).clickable { draft = prompt },
+                                            shape = RoundedCornerShape(17.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f),
+                                            border = androidx.compose.foundation.BorderStroke(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+                                            )
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 13.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+                                                Text(prompt, fontSize = 11.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Text(
+                            if (fa) "پاسخ‌ها بر اساس گزارش واقعی دستگاه و اطلاعاتی هستند که اجازه اشتراک‌گذاری‌شان را داده‌ای." else "Answers are grounded in device readings you have chosen to share.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 10.sp,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
+                        )
+                    }
+                } else {
+                    items(messages, key = { it.id }) { message ->
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(tween(190)) + slideInVertically(tween(220)) { it / 7 },
+                            exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.98f)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(17.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(13.dp)
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.primary
-                                ) {
-                                    Icon(
-                                        Icons.Default.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.padding(12.dp).size(25.dp)
-                                    )
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        if (fa) "سلام! من دستیار PhoneXray هستم." else "Hi! I'm PhoneXray's assistant.",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        if (fa) {
-                                            if (includeDiagnostics && diagnosticsContext.isNotBlank()) "خلاصه فعلی گوشی را دارم و می‌توانم بر اساس داده‌های واقعی راهنمایی‌ات کنم."
-                                            else "درباره گوشی، اندروید و ابزارهای PhoneXray کمکت می‌کنم."
-                                        } else {
-                                            if (includeDiagnostics && diagnosticsContext.isNotBlank()) "I have the current device snapshot and can use its reported readings."
-                                            else "I can help with your phone, Android, and PhoneXray tools."
-                                        },
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        lineHeight = 18.sp
-                                    )
-                                }
-                            }
+                            AiMessageBubble(
+                                message = message,
+                                isPersian = fa,
+                                onCopy = { clipboard.setText(AnnotatedString(message.content)) },
+                                onEdit = { if (message.role == "user") draft = message.content }
+                            )
+                        }
+                    }
+                    if (status == AiServiceStatus.SENDING) {
+                        item {
+                            AiTypingIndicator(isPersian = fa)
                         }
                     }
                 }
-                item {
-                    Text(
-                        if (fa) "سؤال‌های پیشنهادی" else "Suggested questions",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 5.dp)
-                    )
-                }
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                        items(prompts) { prompt ->
-                            Surface(
-                                onClick = { draft = prompt },
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Text(
-                                    prompt,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+            }
+            AnimatedVisibility(
+                visible = showJumpToLatest && messages.isNotEmpty(),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
+                enter = fadeIn(tween(160)) + scaleIn(tween(180)),
+                exit = fadeOut(tween(120)) + scaleOut(tween(120))
+            ) {
+                FilledIconButton(
+                    onClick = {
+                        val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                        if (lastIndex > 0) {
+                            androidx.compose.runtime.rememberCoroutineScope
                         }
-                    }
-                }
-            } else {
-                items(messages, key = { it.id }) { message ->
-                    AiMessageBubble(
-                        message = message,
-                        isPersian = fa,
-                        onCopy = { clipboard.setText(AnnotatedString(message.content)) }
-                    )
-                }
-                if (status == AiServiceStatus.SENDING) {
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.size(13.dp), strokeWidth = 1.8.dp)
-                            Text(if (fa) "در حال آماده‌کردن پاسخ…" else "Preparing reply…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                        }
-                    }
+                    },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.ExpandMore, contentDescription = if (fa) "رفتن به آخر گفتگو" else "Jump to latest")
                 }
             }
         }
