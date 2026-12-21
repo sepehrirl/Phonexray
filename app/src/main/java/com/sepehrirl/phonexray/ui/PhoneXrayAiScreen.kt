@@ -171,8 +171,12 @@ fun PhoneXrayAiScreen(
 
     LaunchedEffect(messages.size, status) {
         if (messages.isNotEmpty()) {
-            val lastIndex = messages.size - 1 + if (status == AiServiceStatus.SENDING) 1 else 0
-            listState.animateScrollToItem(lastIndex)
+            val layoutInfo = listState.layoutInfo
+            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            if (shouldAutoScrollToLatest(lastVisibleIndex, layoutInfo.totalItemsCount)) {
+                val lastIndex = messages.size - 1 + if (status == AiServiceStatus.SENDING) 1 else 0
+                listState.animateScrollToItem(lastIndex)
+            }
         }
     }
 
@@ -182,8 +186,8 @@ fun PhoneXrayAiScreen(
             title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
             text = {
                 Text(
-                    if (fa) "با انتخاب «فعال‌سازی پیش‌فرض»، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده همراه پیام‌های AI برای پردازش به سرور PhoneXray روی Cloudflare فرستاده می‌شود. این گزینه برای گفت‌وگوی معمولی است. اگر از صفحهٔ سلامت، تحلیل گزارش را انتخاب کنی، امتیازها، وضعیت‌ها و توضیحات همان گزارش نیز فقط برای آن درخواست ارسال می‌شوند. هر زمان بخواهی می‌توانی اشتراک‌گذاری معمولی را خاموش کنی."
-                    else "If enabled, CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count are sent with normal AI messages to the PhoneXray Cloudflare Worker. If you explicitly choose Analyze health report from the Health screen, that request also includes the assessment scores, statuses, and explanations. You can turn normal device-summary sharing off at any time in Settings or on this screen.",
+                    if (fa) "با فعال‌سازی، خلاصه‌ای از اطلاعات فنی‌ای که PhoneXray از Android جمع‌آوری کرده همراه هر پیام ارسال می‌شود: سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری و دما، نمایشگر، قابلیت‌های سخت‌افزاری، دوربین، شبکه و حسگرهای شناسایی‌شده؛ البته فقط هرجا دستگاه مقدار را ارائه کند. مقادیر ناموجود حدس زده نمی‌شوند. شناسه‌های یکتای ساخت، مخاطبین، پیامک‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. تحلیل گزارش سلامت نیز فقط با انتخاب خودت، امتیازها و وضعیت‌های همان گزارش را اضافه می‌کند. هر زمان بخواهی می‌توانی اشتراک‌گذاری را خاموش کنی."
+                    else "When enabled, each message includes a compact summary of technical data PhoneXray has collected from Android: manufacturer and model, Android version, processor, RAM and storage, battery and temperature, display, hardware capabilities, cameras, network, and detected sensors where the device exposes them. Unavailable values are never guessed. Unique build identifiers, contacts, SMS, calls, location, installed apps, and private files are not sent. A Health report is included only when you explicitly choose its analysis. You can turn sharing off at any time.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
@@ -247,6 +251,36 @@ fun PhoneXrayAiScreen(
             }
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = includeDiagnostics,
+                onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
+                label = {
+                    Text(
+                        if (fa) "اطلاعات دستگاه" else "Device context",
+                        fontSize = 11.sp
+                    )
+                }
+            )
+            Text(
+                if (fa) {
+                    if (includeDiagnostics) "خلاصه فنی فعلی همراه هر پیام ارسال می‌شود"
+                    else "اشتراک‌گذاری خاموش است؛ اطلاعات دستگاه ارسال نمی‌شود"
+                } else {
+                    if (includeDiagnostics) "Current device snapshot is attached to every message"
+                    else "Sharing is off; device data is not attached"
+                },
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 10.sp,
+                lineHeight = 14.sp
+            )
+        }
+
         if (showPrivacyNotice) Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -263,21 +297,11 @@ fun PhoneXrayAiScreen(
                     fontSize = 15.sp
                 )
                 Text(
-                    if (fa) "پیام‌هایی که ارسال می‌کنید برای تولید پاسخ به سرور PhoneXray روی Cloudflare فرستاده می‌شوند. برای محدودسازی درخواست‌ها، نشانی IP درخواست نیز به‌صورت موقت در حافظه Worker استفاده می‌شود و در پایگاه داده برنامه ذخیره نمی‌شود."
-                    else "Messages you send are transmitted to the PhoneXray Cloudflare Worker to generate a reply. The Worker also uses the request IP temporarily in memory for rate limiting; it is not stored in the app database.",
+                    if (fa) "پیام‌ها برای تولید پاسخ به سرور PhoneXray روی Cloudflare فرستاده می‌شوند. اگر اشتراک‌گذاری دستگاه روشن باشد، خلاصه فنی فعلی گوشی هم همراه هر پیام ارسال می‌شود. IP درخواست فقط به‌صورت موقت در حافظه Worker برای محدودسازی درخواست‌ها استفاده می‌شود و در پایگاه داده برنامه ذخیره نمی‌شود."
+                    else "Messages are sent to the PhoneXray Cloudflare Worker to generate replies. If device sharing is enabled, the current technical device summary is sent with each message. The request IP is used temporarily in Worker memory for rate limiting and is not stored in the app database.",
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     fontSize = 14.sp,
                     lineHeight = 20.sp
-                )
-                FilterChip(
-                    selected = includeDiagnostics,
-                    onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
-                    label = {
-                        Text(
-                            if (fa) "ارسال خلاصه اطلاعات دستگاه" else "Share device summary",
-                            fontSize = 11.sp
-                        )
-                    }
                 )
                 Text(
                     if (fa) "پس از تأیید اولیه، این گزینه به‌طور پیش‌فرض روشن می‌ماند و خلاصه محدود مشخصات فنی همراه پیام‌ها ارسال می‌شود. هر زمان بخواهی می‌توانی خاموشش کنی؛ گفت‌وگو بدون آن هم کار می‌کند."
@@ -452,6 +476,13 @@ fun PhoneXrayAiScreen(
         }
     }
 }
+
+internal fun shouldAutoScrollToLatest(
+    lastVisibleItemIndex: Int,
+    totalItemsCount: Int,
+    threshold: Int = 2
+): Boolean = totalItemsCount <= 0 ||
+    (lastVisibleItemIndex >= 0 && totalItemsCount - 1 - lastVisibleItemIndex <= threshold)
 
 @Composable
 private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: () -> Unit) {
