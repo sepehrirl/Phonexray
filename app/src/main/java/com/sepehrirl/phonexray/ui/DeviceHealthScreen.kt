@@ -58,7 +58,6 @@ import com.sepehrirl.phonexray.data.DeviceHealthPdfExporter
 import com.sepehrirl.phonexray.domain.DeviceHealthAssessment
 import com.sepehrirl.phonexray.domain.HealthCategory
 import com.sepehrirl.phonexray.domain.HealthCategoryResult
-import com.sepehrirl.phonexray.domain.HealthDataStatus
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -453,7 +452,7 @@ private fun HealthCategoryCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(
-                    result.score?.let { "$it/100" } ?: statusText,
+                    result.score?.let { if (isPersian) "${toPersianDigits(it.toString())} از ۱۰۰" else "$it/100" } ?: statusText,
                     color = if (result.score == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelMedium
