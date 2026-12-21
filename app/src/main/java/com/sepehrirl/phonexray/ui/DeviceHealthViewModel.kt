@@ -44,7 +44,7 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun runAssessment() {
-        if (_isScanning.value) return
+        if (_isScanning.value || _isRunningSensorTest.value) return
         viewModelScope.launch {
             _isScanning.value = true
             _error.value = null
@@ -67,6 +67,7 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
             _error.value = null
             try {
                 sensorTestResult = sensorTestRunner.runObservation()
+                _isRunningSensorTest.value = false
                 runAssessment()
             } catch (exception: Exception) {
                 _error.value = exception.localizedMessage ?: "Sensor observation failed."
