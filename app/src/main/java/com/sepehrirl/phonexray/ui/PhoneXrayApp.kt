@@ -31,17 +31,23 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,6 +123,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -209,11 +216,20 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     val healthAssessment by healthViewModel.assessment.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var isToolsMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var healthAnalysisRequested by rememberSaveable { mutableStateOf(false) }
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
     val layoutDirection = LocalLayoutDirection.current
     val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
-    BackHandler(enabled = selectedTab != 0) { selectedTab = backTarget }
+    BackHandler(enabled = isToolsMenuExpanded || selectedTab != 0) {
+        if (isToolsMenuExpanded) {
+            isToolsMenuExpanded = false
+        } else {
+            healthAnalysisRequested = false
+            selectedTab = backTarget
+        }
+    }
     Scaffold(
         topBar = {
             if (selectedTab != 10) {
@@ -286,7 +302,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     11 -> DeviceHealthScreen(
                         viewModel = healthViewModel,
                         isPersian = fa,
-                        onAnalyzeWithAi = { aiViewModel.refreshStatus(); selectedTab = 10 },
+                        onAnalyzeWithAi = { healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
                         modifier = pageModifier
                     )
                     10 -> PhoneXrayAiScreen(
@@ -300,11 +316,22 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                                     "${category.category.name}=${category.score ?: category.status.name}"
                                 }
                         }.orEmpty(),
-                        onBack = { selectedTab = 0 },
-                        modifier = pageModifier
+                        onBack = { healthAnalysisRequested = false; selectedTab = 0 },
+                        modifier = pageModifier,
+                        autoAnalyzeHealthReport = healthAnalysisRequested,
+                        onHealthAnalysisHandled = { healthAnalysisRequested = false }
                     )
                     else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, pageModifier)
                 }
+            }
+
+            if (selectedTab != 10 && isToolsMenuExpanded) {
+                NavigationMenuBackdrop(
+                    hazeState = hazeState,
+                    isPersian = fa,
+                    onDismiss = { isToolsMenuExpanded = false },
+                    modifier = Modifier.fillMaxSize()
+                )
             }
 
             if (selectedTab != 10) {
@@ -313,33 +340,74 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     selectedTab = selectedTab,
                     isPersian = fa,
                     onNavigate = { destination ->
+                        isToolsMenuExpanded = false
                         if (destination == 10) aiViewModel.refreshStatus()
                         if (destination != selectedTab) selectedTab = destination
                     },
+                    onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
+                    toolsExpanded = isToolsMenuExpanded,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
+                if (isToolsMenuExpanded) {
+                    ExpandedToolsMenu(
+                        hazeState = hazeState,
+                        isPersian = fa,
+                        onNavigate = { destination ->
+                            isToolsMenuExpanded = false
+                            if (destination != selectedTab) selectedTab = destination
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 22.dp, bottom = 86.dp)
+                    )
+                }
             }
         }
     }
 }
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
-    if (itemTab == 4) currentTab == 4 || currentTab in setOf(5, 6, 7, 9)
+    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 9)
     else currentTab == itemTab
 
 internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
-    1 -> 1
-    2 -> 2
-    3 -> 3
-    10 -> 4
-    11 -> 5
-    4, 5, 6, 7, 9 -> 6
+    10 -> 1
+    11 -> 2
+    1, 2, 3, 4, 5, 6, 7, 9 -> 3
     else -> null
+}
+
+@OptIn(ExperimentalHazeMaterialsApi::class)
+@Composable
+private fun NavigationMenuBackdrop(
+    hazeState: HazeState,
+    isPersian: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .hazeEffect(
+                state = hazeState,
+                style = HazeMaterials.ultraThin(
+                    containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.34f)
+                )
+            )
+            .background(Color.Black.copy(alpha = 0.19f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            )
+            .semantics {
+                contentDescription = if (isPersian) "بستن منوی ابزارها" else "Dismiss tools menu"
+            }
+    )
 }
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
@@ -349,14 +417,14 @@ private fun FloatingGlassNavigationBar(
     selectedTab: Int,
     isPersian: Boolean,
     onNavigate: (Int) -> Unit,
+    onToggleTools: () -> Unit,
+    toolsExpanded: Boolean,
     modifier: Modifier = Modifier
 ) {
     val shape = remember { RoundedCornerShape(30.dp) }
     val activeIndex = floatingNavigationIndexForTab(selectedTab)
 
-    Box(
-        modifier = modifier.shadow(elevation = 18.dp, shape = shape, clip = false)
-    ) {
+    Box(modifier = modifier.shadow(elevation = 18.dp, shape = shape, clip = false)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -388,7 +456,7 @@ private fun FloatingGlassNavigationBar(
                 .padding(6.dp)
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val slotWidth = maxWidth / 7
+                val slotWidth = maxWidth / 4
                 val indicatorOffset by animateDpAsState(
                     targetValue = slotWidth * (activeIndex ?: 0),
                     animationSpec = spring(
@@ -397,7 +465,6 @@ private fun FloatingGlassNavigationBar(
                     ),
                     label = "floating-navigation-indicator"
                 )
-
                 if (activeIndex != null) {
                     Box(
                         modifier = Modifier
@@ -412,7 +479,6 @@ private fun FloatingGlassNavigationBar(
                             )
                     )
                 }
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -423,27 +489,6 @@ private fun FloatingGlassNavigationBar(
                         icon = Icons.Default.Home,
                         label = if (isPersian) "خانه" else "Home",
                         onClick = { if (selectedTab != 0) onNavigate(0) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FloatingNavigationItem(
-                        selected = isFloatingNavigationItemSelected(selectedTab, 1),
-                        icon = Icons.Default.Memory,
-                        label = if (isPersian) "حسگرها" else "Sensors",
-                        onClick = { if (selectedTab != 1) onNavigate(1) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FloatingNavigationItem(
-                        selected = isFloatingNavigationItemSelected(selectedTab, 2),
-                        icon = Icons.Default.Tv,
-                        label = if (isPersian) "نمایشگر" else "Display",
-                        onClick = { if (selectedTab != 2) onNavigate(2) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FloatingNavigationItem(
-                        selected = isFloatingNavigationItemSelected(selectedTab, 3),
-                        icon = Icons.Default.BatteryChargingFull,
-                        label = if (isPersian) "باتری" else "Battery",
-                        onClick = { if (selectedTab != 3) onNavigate(3) },
                         modifier = Modifier.weight(1f)
                     )
                     FloatingNavigationItem(
@@ -462,14 +507,92 @@ private fun FloatingGlassNavigationBar(
                     )
                     FloatingNavigationItem(
                         selected = isFloatingNavigationItemSelected(selectedTab, 4),
-                        icon = Icons.Default.MoreHoriz,
+                        icon = if (toolsExpanded) Icons.Default.MoreHoriz else Icons.Default.MoreHoriz,
                         label = if (isPersian) "ابزارها" else "Tools",
-                        onClick = { if (selectedTab != 4) onNavigate(4) },
+                        onClick = onToggleTools,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalHazeMaterialsApi::class)
+@Composable
+private fun ExpandedToolsMenu(
+    hazeState: HazeState,
+    isPersian: Boolean,
+    onNavigate: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = true,
+        modifier = modifier,
+        enter = fadeIn(tween(150)) +
+            scaleIn(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
+                initialScale = 0.82f,
+                transformOrigin = TransformOrigin(1f, 1f)
+            ) + slideInVertically(tween(190)) { it / 5 },
+        exit = fadeOut(tween(110)) +
+            scaleOut(animationSpec = tween(120), targetScale = 0.94f) +
+            slideOutVertically(tween(120)) { it / 7 }
+    ) {
+        val shape = RoundedCornerShape(25.dp)
+        Column(
+            modifier = Modifier
+                .widthIn(min = 218.dp, max = 270.dp)
+                .shadow(20.dp, shape)
+                .clip(shape)
+                .hazeEffect(
+                    state = hazeState,
+                    style = HazeMaterials.ultraThin(
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+                    )
+                )
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), shape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                if (isPersian) "دسترسی سریع" else "QUICK ACCESS",
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold
+            )
+            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab", onNavigate = { onNavigate(1) })
+            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
+            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
+            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            NavigationMenuItem(Icons.Default.Description, if (isPersian) "گزارش تشخیصی" else "Diagnostic report", onNavigate = { onNavigate(5) })
+            NavigationMenuItem(Icons.Default.Settings, if (isPersian) "اطلاعات سیستم" else "System information", onNavigate = { onNavigate(6) })
+            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "سخت‌افزار" else "Hardware", onNavigate = { onNavigate(7) })
+            NavigationMenuItem(Icons.Default.AutoAwesome, if (isPersian) "بررسی پیشرفته" else "Advanced diagnostics", onNavigate = { onNavigate(9) })
+        }
+    }
+}
+
+@Composable
+private fun NavigationMenuItem(
+    icon: ImageVector,
+    label: String,
+    onNavigate: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(15.dp))
+            .clickable(onClick = onNavigate)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }
 
