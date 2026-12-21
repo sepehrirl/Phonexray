@@ -225,7 +225,9 @@ fun PhoneXrayAiScreen(
             val layoutInfo = listState.layoutInfo
             val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
             if (shouldAutoScrollToLatest(lastVisibleIndex, layoutInfo.totalItemsCount)) {
-                val lastIndex = messages.size - 1 + if (status == AiServiceStatus.SENDING) 1 else 0
+                val hasTrailingContent = status == AiServiceStatus.SENDING ||
+                    (status != AiServiceStatus.SENDING && messages.lastOrNull()?.role == "assistant")
+                val lastIndex = messages.size - 1 + if (hasTrailingContent) 1 else 0
                 listState.animateScrollToItem(lastIndex)
             }
         }
