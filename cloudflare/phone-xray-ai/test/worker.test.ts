@@ -191,6 +191,7 @@ describe("PhoneXray AI Worker", () => {
     expect(system).toContain("NAVIGATION GUIDANCE");
     expect(system).toContain("SCREEN DIRECTORY");
     expect(system).toContain("DEVICE CONTEXT CONTRACT");
+    expect(system).toContain("If no snapshot is attached");
     expect(system).toContain("use it directly instead of asking the user to repeat it");
   });
 
