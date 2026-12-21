@@ -284,7 +284,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             }
         }
     }
-
+}
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
     if (itemTab == 4) currentTab == 4 || currentTab in setOf(5, 6, 7, 9)
