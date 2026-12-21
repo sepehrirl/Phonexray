@@ -6,7 +6,7 @@ import com.sepehrirl.phonexray.data.SensorInfo
 import com.sepehrirl.phonexray.domain.DiagnosticReport
 import com.sepehrirl.phonexray.domain.ReadingStatus
 
-internal const val MAX_AI_DEVICE_CONTEXT_CHARS = 10_000
+internal const val MAX_AI_DEVICE_CONTEXT_CHARS = MAX_AI_REQUEST_CONTEXT_CHARS
 
 private val privateReportFields = setOf(
     "Bootloader",
