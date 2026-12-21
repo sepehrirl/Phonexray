@@ -561,35 +561,9 @@ private fun ExpandedToolsMenu(
                 .clip(shape)
                 .hazeEffect(
                     state = hazeState,
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.64f), shape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                if (isPersian) "دسترسی سریع" else "QUICK ACCESS",
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold
-            )
-            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab", onNavigate = { onNavigate(1) })
-            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
-            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
-            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            NavigationMenuItem(Icons.Default.Description, if (isPersian) "گزارش تشخیصی" else "Diagnostic report", onNavigate = { onNavigate(5) })
-            NavigationMenuItem(Icons.Default.Settings, if (isPersian) "اطلاعات سیستم" else "System information", onNavigate = { onNavigate(6) })
-            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "سخت‌افزار" else "Hardware", onNavigate = { onNavigate(7) })
-            NavigationMenuItem(Icons.Default.AutoAwesome, if (isPersian) "بررسی پیشرفته" else "Advanced diagnostics", onNavigate = { onNavigate(9) })
-        }
-    }
-}
-
-@Composable
-private fun NavigationMenuItem(
+                    style = HazeMaterials.regular(containerColor = MaterialTheme.colorScheme.surface)
                 )
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), shape)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.64f), shape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
