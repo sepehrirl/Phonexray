@@ -361,7 +361,6 @@ fun PhoneXrayAiScreen(
             }
         }
 
-        if (waitingForHealthSharing
         if (waitingForHealthSharing && !includeDiagnostics && !needsDeviceConsent) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
