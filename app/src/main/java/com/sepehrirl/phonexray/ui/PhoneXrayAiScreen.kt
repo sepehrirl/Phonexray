@@ -112,6 +112,7 @@ fun PhoneXrayAiScreen(
     var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
     var draft by rememberSaveable { mutableStateOf("") }
     var pendingMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingRetry by rememberSaveable { mutableStateOf(false) }
     var waitingForHealthSharing by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -145,6 +146,13 @@ fun PhoneXrayAiScreen(
                 showPrivacyNotice = false
                 draft = ""
             }
+        }
+    }
+
+    LaunchedEffect(pendingRetry, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
+        if (pendingRetry && !needsDeviceConsent && status != AiServiceStatus.SENDING) {
+            viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null)
+            pendingRetry = false
         }
     }
 
@@ -477,7 +485,10 @@ fun PhoneXrayAiScreen(
                         lineHeight = 15.sp
                     )
                     if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
-                        TextButton(onClick = { viewModel.retryLast(if (includeDiagnostics) diagnosticsContext else null) }) {
+                        TextButton(onClick = {
+                            pendingRetry = true
+                            if (!needsDeviceConsent) viewModel.requestDeviceConsent()
+                        }) {
                             Text(if (fa) "تلاش دوباره" else "Retry")
                         }
                     }
