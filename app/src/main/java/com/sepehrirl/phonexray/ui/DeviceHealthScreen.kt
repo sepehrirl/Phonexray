@@ -1,5 +1,8 @@
 package com.sepehrirl.phonexray.ui
 
+import android.content.Intent
+import android.os.Build
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +34,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sepehrirl.phonexray.data.SavedHealthAssessment
+import com.sepehrirl.phonexray.data.DeviceHealthPdfExporter
 import com.sepehrirl.phonexray.domain.DeviceHealthAssessment
 import com.sepehrirl.phonexray.domain.HealthCategory
 import com.sepehrirl.phonexray.domain.HealthCategoryResult
@@ -55,6 +61,9 @@ import com.sepehrirl.phonexray.domain.HealthDataStatus
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DeviceHealthScreen(
@@ -67,6 +76,10 @@ fun DeviceHealthScreen(
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
     val isRunningSensorTest by viewModel.isRunningSensorTest.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isExporting by remember { mutableStateOf(false) }
+    var exportError by remember { mutableStateOf<String?>(null) }
     var confirmClearHistory by remember { mutableStateOf(false) }
     var showDisplayTest by remember { mutableStateOf(false) }
 
@@ -167,6 +180,52 @@ fun DeviceHealthScreen(
 
         item {
             HealthScoreCard(assessment, isPersian)
+        }
+
+        if (assessment != null) {
+            item {
+                OutlinedButton(
+                    onClick = {
+                        if (isExporting) return@OutlinedButton
+                        isExporting = true
+                        exportError = null
+                        scope.launch {
+                            try {
+                                val uri = withContext(Dispatchers.IO) {
+                                    DeviceHealthPdfExporter(context).export(
+                                        deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}",
+                                        assessment = assessment!!
+                                    )
+                                }
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/pdf"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(
+                                    shareIntent,
+                                    if (isPersian) "اشتراک‌گذاری گزارش سلامت" else "Share health report"
+                                ))
+                            } catch (exception: Exception) {
+                                exportError = exception.localizedMessage ?: "PDF export failed."
+                            } finally {
+                                isExporting = false
+                            }
+                        }
+                    },
+                    enabled = !isExporting,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (isExporting) {
+                        if (isPersian) "در حال ساخت PDF…" else "Creating PDF…"
+                    } else {
+                        if (isPersian) "خروجی PDF گزارش سلامت" else "Export health report PDF"
+                    })
+                }
+                exportError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
 
         item {
