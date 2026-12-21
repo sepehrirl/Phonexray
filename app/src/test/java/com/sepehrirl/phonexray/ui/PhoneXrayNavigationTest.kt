@@ -1,5 +1,6 @@
 package com.sepehrirl.phonexray.ui
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +34,13 @@ class PhoneXrayNavigationTest {
             assertTrue(floatingNavigationIndexForTab(destination) == 3)
         }
         assertNull(floatingNavigationIndexForTab(8))
+    }
+
+    @Test
+    fun moreToolsShowsOnlyDistinctUsefulDestinations() {
+        assertEquals(listOf(5, 6, 8), moreToolsEntries(true).map { it.destination })
+        assertEquals(listOf(5, 6, 8), moreToolsEntries(false).map { it.destination })
+        assertFalse(moreToolsEntries(true).any { it.destination == 10 })
     }
 
     @Test

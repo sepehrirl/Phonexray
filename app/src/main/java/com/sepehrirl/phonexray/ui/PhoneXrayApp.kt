@@ -298,9 +298,15 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
                     4 -> MoreToolsScreen(fa, pageModifier) { selectedTab = it }
                     5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
-                    6 -> system?.let { SystemIntelligenceScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), pageModifier)
-                    7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), pageModifier)
-                    9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, pageModifier) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", pageModifier)
+                    6, 7, 9 -> DeviceDetailsHub(
+                        system = system,
+                        hardware = hardware,
+                        advanced = advanced,
+                        benchmark = storageBenchmark,
+                        isPersian = fa,
+                        onRunBenchmark = viewModel::runStorageBenchmark,
+                        modifier = pageModifier
+                    )
                     11 -> DeviceHealthScreen(
                         viewModel = healthViewModel,
                         isPersian = fa,
@@ -883,27 +889,25 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 }
 
 
+internal data class MoreToolEntry(val title: String, val description: String, val destination: Int)
+
+internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isPersian) {
+    listOf(
+        MoreToolEntry("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسهٔ گزارش کامل دستگاه", 5),
+        MoreToolEntry("جزئیات دستگاه", "اطلاعات سیستم، سخت‌افزار و سنجش‌های پیشرفته در یک بخش", 6),
+        MoreToolEntry("تنظیمات و حریم خصوصی", "زبان، ظاهر، اعلان‌ها، ویجت‌ها و کنترل داده‌ها", 8)
+    )
+} else {
+    listOf(
+        MoreToolEntry("Xray diagnostic report", "View, save and compare the complete device report", 5),
+        MoreToolEntry("Device details", "System, hardware and advanced measurements in one place", 6),
+        MoreToolEntry("Settings & privacy", "Language, appearance, notifications, widgets and data controls", 8)
+    )
+}
+
 @Composable
 private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    val tools = if (isPersian) {
-        listOf(
-            Triple("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
-            Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
-            Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
-            Triple("آزمایش‌های پیشرفته", "CPU، GPU، باتری، دوربین، حافظه و شبکه", 9),
-            Triple("دستیار هوشمند PhoneXray", "گفت‌وگو و تحلیل هوشمند دستگاه", 10),
-            Triple("تنظیمات و پشتیبانی", "زبان، ظاهر، راهنما، حریم خصوصی و ارتباط", 8)
-        )
-    } else {
-        listOf(
-            Triple("Xray Diagnostic Report", "View, save and compare diagnostic reports", 5),
-            Triple("System Intelligence", "Android build and kernel information", 6),
-            Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
-            Triple("Advanced Diagnostics", "CPU, GPU, battery, cameras, storage and network", 9),
-            Triple("PhoneXray AI", "Chat and intelligent device analysis", 10),
-            Triple("Settings & support", "Language, appearance, guide, privacy and contact", 8)
-        )
-    }
+    val tools = moreToolsEntries(isPersian)
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(
@@ -911,23 +915,20 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Text(if (isPersian) "مرکز ابزارها" else "TOOL CENTER", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text(if (isPersian) "امکانات بیشتر PhoneXray" else "Explore PhoneXray", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                Text(if (isPersian) "گزارش‌ها، اطلاعات عمیق سیستم و تنظیمات برنامه در یکجا." else "Reports, deep system insights and app preferences in one place.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(if (isPersian) "ابزارهای ضروری PhoneXray" else "PhoneXray essentials", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (isPersian) "ابزارهای مرتبط کنار هم قرار گرفته‌اند تا سریع‌تر به نتیجه برسی." else "Related tools are grouped together so you can get useful results faster.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
-        items(tools, key = { it.third }) { tool ->
-            val icon = when (tool.third) {
+        items(tools, key = { it.destination }) { tool ->
+            val icon = when (tool.destination) {
                 5 -> Icons.Default.Description
                 6 -> Icons.Default.Memory
-                7 -> Icons.Default.Tv
-                9 -> Icons.Default.BatteryChargingFull
-                10 -> Icons.Default.AutoAwesome
                 else -> Icons.Default.Settings
             }
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
-                    .clickable(role = Role.Button) { onSelect(tool.third) }
+                    .clickable(role = Role.Button) { onSelect(tool.destination) }
                     .padding(horizontal = 15.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(13.dp)
@@ -936,11 +937,60 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                     Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(tool.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(tool.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(tool.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(tool.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
                 }
                 Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             }
+        }
+    }
+}
+
+@Composable
+private fun DeviceDetailsHub(
+    system: SystemSnapshot?,
+    hardware: HardwareSnapshot?,
+    advanced: AdvancedDiagnosticsSnapshot?,
+    benchmark: AdvancedMetric?,
+    isPersian: Boolean,
+    onRunBenchmark: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedSection by rememberSaveable { mutableStateOf(0) }
+    val sections = if (isPersian) listOf("سیستم", "سخت‌افزار", "آزمایش‌ها") else listOf("System", "Hardware", "Tests")
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            sections.forEachIndexed { index, label ->
+                val selected = selectedSection == index
+                Box(
+                    modifier = Modifier.weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f))
+                        .clickable(role = Role.Tab) { selectedSection = index }
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        when (selectedSection) {
+            0 -> system?.let { SystemIntelligenceScreen(it, isPersian, Modifier.weight(1f)) }
+                ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سیستم…" else "Loading system details…", Modifier.weight(1f))
+            1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f)) }
+                ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سخت‌افزار…" else "Loading hardware details…", Modifier.weight(1f))
+            else -> advanced?.let {
+                AdvancedDiagnosticsScreen(it, benchmark, isPersian, onRunBenchmark, Modifier.weight(1f))
+            } ?: LoadingPanel(if (isPersian) "در حال آماده‌سازی آزمایش‌ها…" else "Preparing diagnostics…", Modifier.weight(1f))
         }
     }
 }
