@@ -16,6 +16,14 @@ class AiMessageFormattingTest {
     }
 
     @Test
+    fun formatsInlineCodeWithoutShowingBackticks() {
+        val formatted = formatAiMessage("از دستور `adb shell` استفاده کن")
+
+        assertEquals("از دستور adb shell استفاده کن", formatted.text)
+        assertTrue(formatted.spanStyles.any { it.item.fontFamily == androidx.compose.ui.text.font.FontFamily.Monospace })
+    }
+
+    @Test
     fun leavesUnmatchedMarkdownMarkersReadable() {
         val formatted = formatAiMessage("این متن **ناقص است")
 
