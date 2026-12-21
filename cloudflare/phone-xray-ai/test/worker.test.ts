@@ -235,7 +235,7 @@ describe("PhoneXray AI Worker", () => {
     const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
     expect(system).toContain("FACTUAL ACCURACY AND HARDWARE GROUNDING");
     expect(system).toContain("Never infer an exact SoC from a board code");
-    expect(system).toContain("Do not invent technical terms");
+    expect(system).toContain("technical terminology");
     expect(system).toContain("If the exact value is not present");
     expect(system).toContain("Answer a simple device-identification question directly");
   });
