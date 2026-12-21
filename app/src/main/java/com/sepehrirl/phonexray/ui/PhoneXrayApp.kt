@@ -337,7 +337,7 @@ private fun FloatingGlassNavigationBar(
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val slotWidth = maxWidth / 6
                 val indicatorOffset by animateDpAsState(
-                    targetValue = slotWidth * activeIndex,
+                    targetValue = slotWidth * (activeIndex ?: 0),
                     animationSpec = spring(
                         stiffness = Spring.StiffnessMediumLow,
                         dampingRatio = Spring.DampingRatioNoBouncy
