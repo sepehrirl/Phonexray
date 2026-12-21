@@ -219,6 +219,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     val healthAssessment by healthViewModel.assessment.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var aiReturnTab by rememberSaveable { mutableStateOf(0) }
     var isToolsMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var healthAnalysisRequested by rememberSaveable { mutableStateOf(false) }
     val hazeState = remember { HazeState() }
@@ -230,7 +231,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             isToolsMenuExpanded = false
         } else {
             healthAnalysisRequested = false
-            selectedTab = backTarget
+            selectedTab = if (selectedTab == 10) aiReturnTarget(aiReturnTab) else backTarget
         }
     }
     Scaffold(
@@ -293,7 +294,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
-                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
                     1 -> SensorLab(sensors, fa, pageModifier)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
@@ -311,7 +312,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     11 -> DeviceHealthScreen(
                         viewModel = healthViewModel,
                         isPersian = fa,
-                        onAnalyzeWithAi = { healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
+                        onAnalyzeWithAi = { aiReturnTab = 11; healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
                         modifier = pageModifier
                     )
                     10 -> PhoneXrayAiScreen(
@@ -320,7 +321,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         remember(report, advanced, sensors, storageBenchmark) {
                             buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
                         },
-                        onBack = { healthAnalysisRequested = false; selectedTab = 0 },
+                        onBack = { healthAnalysisRequested = false; selectedTab = aiReturnTarget(aiReturnTab) },
                         modifier = pageModifier,
                         autoAnalyzeHealthReport = healthAnalysisRequested,
                         healthReportContext = healthAssessment?.let { assessment ->
@@ -356,7 +357,10 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     isPersian = fa,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
-                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination == 10) {
+                            aiReturnTab = selectedTab
+                            aiViewModel.refreshStatus()
+                        }
                         if (destination != selectedTab) selectedTab = destination
                     },
                     onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
@@ -374,7 +378,10 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     visible = isToolsMenuExpanded,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
-                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination == 10) {
+                            aiReturnTab = selectedTab
+                            aiViewModel.refreshStatus()
+                        }
                         if (destination != selectedTab) selectedTab = destination
                     },
                     modifier = Modifier
@@ -389,6 +396,9 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
     if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
     else currentTab == itemTab
+
+internal fun aiReturnTarget(previousTab: Int): Int =
+    if (previousTab == 10) 0 else previousTab
 
 internal fun floatingNavigationBackTarget(tab: Int): Int =
     if (tab in setOf(5, 6, 7, 8, 9)) 4 else 0
