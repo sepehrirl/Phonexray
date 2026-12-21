@@ -20,6 +20,7 @@ class PhoneXrayAiRepository(context: Context) {
         const val BASE_URL = "https://phone-xray-ai.sepehr2sodoury.workers.dev"
         const val MAX_MESSAGE_CHARS = 4_000
         const val MAX_HISTORY = 12
+        const val MAX_CONTEXT_CHARS = 12_000
     }
 
     fun hasValidatedInternet(): Boolean {
@@ -71,7 +72,7 @@ class PhoneXrayAiRepository(context: Context) {
                 it.content.length <= MAX_MESSAGE_CHARS
         }) { "invalid_message" }
         require(messages.last().role == "user") { "last_message_must_be_user" }
-        require(diagnosticsContext == null || diagnosticsContext.length <= 3_000) {
+        require(diagnosticsContext == null || diagnosticsContext.length <= MAX_CONTEXT_CHARS) {
             "diagnostics_context_too_large"
         }
         if (!hasValidatedInternet()) throw AiServiceException("offline")
