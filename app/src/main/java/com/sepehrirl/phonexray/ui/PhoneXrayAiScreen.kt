@@ -403,6 +403,16 @@ fun PhoneXrayAiScreen(
                         )
                     }
                     if (status == AiServiceStatus.SENDING) item { AiTypingIndicator(isPersian = fa) }
+                    val latestQuestion = messages.lastOrNull { it.role == "user" }?.content.orEmpty()
+                    if (status != AiServiceStatus.SENDING && messages.lastOrNull()?.role == "assistant") {
+                        item(key = "ai-follow-up-suggestions") {
+                            AiSuggestedPrompts(
+                                suggestions = suggestedPromptsFor(latestQuestion, fa),
+                                isPersian = fa,
+                                onSelect = { draft = it }
+                            )
+                        }
+                    }
                 }
             }
             val jumpScale by animateFloatAsState(
