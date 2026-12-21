@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.CircularProgressIndicator
@@ -236,8 +237,8 @@ fun PhoneXrayAiScreen(
             title = { Text(if (fa) "پاسخ‌های دقیق‌تر با اطلاعات گوشی تو" else "Get more accurate answers with device context") },
             text = {
                 Text(
-                    if (fa) "ببین داداش، اگر اجازه بدهی خلاصه‌ای از مشخصات و وضعیت فنی گوشی‌ات همراه پیام‌ها برای PhoneXray AI فرستاده می‌شود. این‌طوری دستیار مدل گوشی و داده‌های واقعی مثل باتری، حافظه، پردازنده، نمایشگر و شبکه را می‌شناسد و می‌تواند جواب‌های دقیق‌تر و متناسب با دستگاهت بدهد. اطلاعات شخصی مثل مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌ها ارسال نمی‌شوند؛ مقدارهای ناموجود هم حدس زده نمی‌شوند. این اجازه فقط برای همین پیام است؛ قبل از ارسال پیام بعدی دوباره از تو می‌پرسیم."
-                    else "If you allow it, a compact summary of your phone's technical specifications and readings will accompany your messages to PhoneXray AI. This helps the assistant understand your model and real device data—such as battery, storage, processor, display, and network—so it can give more accurate answers. Personal data such as contacts, SMS, calls, location, installed apps, and private files are not sent; unavailable values are never guessed. This permission applies only to this message; we'll ask again before the next message.",
+                    if (fa) "ببین داداش، اگر اجازه بدهی خلاصه‌ای از مشخصات و وضعیت فنی گوشی‌ات همراه همین پیام برای PhoneXray AI فرستاده می‌شود. این‌طوری دستیار مدل گوشی و داده‌های واقعی مثل باتری، حافظه، پردازنده، نمایشگر و شبکه را می‌شناسد و می‌تواند جواب‌های دقیق‌تر و متناسب با دستگاهت بدهد. اطلاعات شخصی مثل مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌ها ارسال نمی‌شوند؛ مقدارهای ناموجود هم حدس زده نمی‌شوند. این اجازه فقط برای همین پیام است؛ قبل از ارسال پیام بعدی دوباره از تو می‌پرسیم."
+                    else "If you allow it, a compact summary of your phone's technical specifications and readings will accompany this message to PhoneXray AI. This helps the assistant understand your model and real device data—such as battery, storage, processor, display, and network—so it can give more accurate answers. Personal data such as contacts, SMS, calls, location, installed apps, and private files are not sent; unavailable values are never guessed. This permission applies only to this message; we'll ask again before the next message.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
@@ -717,7 +718,7 @@ private fun aiSuggestionIcon(icon: AiSuggestionIcon): ImageVector = when (icon) 
     AiSuggestionIcon.BATTERY -> Icons.Default.BatteryChargingFull
     AiSuggestionIcon.PERFORMANCE -> Icons.Default.Speed
     AiSuggestionIcon.NETWORK -> Icons.Default.Wifi
-    AiSuggestionIcon.STORAGE -> Icons.Default.Refresh
+    AiSuggestionIcon.STORAGE -> Icons.Default.Storage
     AiSuggestionIcon.DIAGNOSTICS -> Icons.Default.AutoAwesome
 }
 
