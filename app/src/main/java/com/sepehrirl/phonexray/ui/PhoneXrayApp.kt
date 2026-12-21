@@ -189,6 +189,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
+    val layoutDirection = LocalLayoutDirection.current
     val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
     BackHandler(enabled = selectedTab != 0) { selectedTab = backTarget }
     Scaffold(
@@ -230,7 +231,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                 targetState = selectedTab,
                 transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
+                    val isForward = targetState > initialState
+                    val direction = if (isForward == (layoutDirection == LayoutDirection.Ltr)) 1 else -1
                     (fadeIn(animationSpec = tween(180)) +
                         slideInHorizontally(
                             animationSpec = spring(
