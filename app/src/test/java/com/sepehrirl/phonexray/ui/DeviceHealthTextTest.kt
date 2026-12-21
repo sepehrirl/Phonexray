@@ -30,6 +30,16 @@ class DeviceHealthTextTest {
     }
 
     @Test
+    fun manualDisplayObservationExplanationIsPersian() {
+        assertTrue(
+            localizedHealthNote(
+                "Manual visual observation only; this does not replace automated pixel, touch-grid, or panel diagnostics.",
+                true
+            ).contains("مشاهدهٔ چشمی")
+        )
+    }
+
+    @Test
     fun unknownEnglishNotesDoNotLeakIntoPersianUi() {
         assertEquals("جزئیات این بخش در دسترس نیست.", localizedHealthNote("An unfamiliar English diagnostic note.", true))
     }
