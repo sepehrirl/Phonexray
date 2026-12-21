@@ -705,13 +705,6 @@ internal fun shouldAutoScrollToLatest(
 ): Boolean = totalItemsCount <= 0 ||
     (lastVisibleItemIndex >= 0 && totalItemsCount - 1 - lastVisibleItemIndex <= threshold)
 
-internal fun shouldAutoScrollToLatest(
-    lastVisibleItemIndex: Int,
-    totalItemsCount: Int,
-    threshold: Int = 2
-): Boolean = totalItemsCount <= 0 ||
-    (lastVisibleItemIndex >= 0 && totalItemsCount - 1 - lastVisibleItemIndex <= threshold)
-
 @Composable
 private fun AiMessageBubble(
     message: AiChatMessage,
