@@ -22,6 +22,15 @@ class AiMessageFormattingTest {
         assertEquals("این متن **ناقص است", formatted.text)
     }
 
+
+    @Test
+    fun autoScrollKeepsTheReaderNearTheLatestMessageWithoutForcingOlderContent() {
+        assertTrue(shouldAutoScrollToLatest(lastVisibleItemIndex = 9, totalItemsCount = 10))
+        assertTrue(shouldAutoScrollToLatest(lastVisibleItemIndex = 7, totalItemsCount = 10))
+        assertFalse(shouldAutoScrollToLatest(lastVisibleItemIndex = 4, totalItemsCount = 10))
+        assertTrue(shouldAutoScrollToLatest(lastVisibleItemIndex = -1, totalItemsCount = 0))
+    }
+
     @Test
     fun introIsShownOnlyBeforeFirstMessageAndBeforeItWasSeen() {
         assertTrue(shouldShowAiIntro(hasSeenIntro = false, messageCount = 0))
