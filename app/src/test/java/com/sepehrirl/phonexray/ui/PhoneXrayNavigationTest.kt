@@ -1,6 +1,7 @@
 package com.sepehrirl.phonexray.ui
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,6 +33,7 @@ class PhoneXrayNavigationTest {
         listOf(4, 5, 6, 7, 9).forEach { destination ->
             assertTrue(floatingNavigationIndexForTab(destination) == 5)
         }
+        assertNull(floatingNavigationIndexForTab(8))
     }
 
     @Test
