@@ -10,6 +10,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
+import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
+import com.sepehrirl.phonexray.ui.DeviceHealthScreen
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -63,6 +65,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
@@ -157,15 +160,15 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel) {
+fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
     CompositionLocalProvider(LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel)
+        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel) {
+private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val sensors by viewModel.sensors.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
@@ -261,6 +264,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     6 -> system?.let { SystemIntelligenceScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), pageModifier)
                     7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), pageModifier)
                     9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, pageModifier) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", pageModifier)
+                    11 -> DeviceHealthScreen(healthViewModel, fa, pageModifier)
                     10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = pageModifier)
                     else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, pageModifier)
                 }
@@ -296,7 +300,8 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     2 -> 2
     3 -> 3
     10 -> 4
-    4, 5, 6, 7, 9 -> 5
+    11 -> 5
+    4, 5, 6, 7, 9 -> 6
     else -> null
 }
 
@@ -346,7 +351,7 @@ private fun FloatingGlassNavigationBar(
                 .padding(6.dp)
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val slotWidth = maxWidth / 6
+                val slotWidth = maxWidth / 7
                 val indicatorOffset by animateDpAsState(
                     targetValue = slotWidth * (activeIndex ?: 0),
                     animationSpec = spring(
@@ -409,6 +414,13 @@ private fun FloatingGlassNavigationBar(
                         icon = Icons.Default.AutoAwesome,
                         label = if (isPersian) "هوش مصنوعی" else "AI",
                         onClick = { if (selectedTab != 10) onNavigate(10) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FloatingNavigationItem(
+                        selected = isFloatingNavigationItemSelected(selectedTab, 11),
+                        icon = Icons.Default.Favorite,
+                        label = if (isPersian) "سلامت" else "Health",
+                        onClick = { if (selectedTab != 11) onNavigate(11) },
                         modifier = Modifier.weight(1f)
                     )
                     FloatingNavigationItem(
