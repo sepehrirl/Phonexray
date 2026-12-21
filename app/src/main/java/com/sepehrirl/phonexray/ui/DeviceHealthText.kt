@@ -103,3 +103,20 @@ internal fun localizedHealthError(error: String, isPersian: Boolean): String {
         else -> "انجام این عملیات با خطا روبه‌رو شد. دوباره تلاش کن."
     }
 }
+
+internal fun shouldAutoSubmitHealthAnalysis(
+    requestPending: Boolean,
+    waitingForSharing: Boolean,
+    consentDialogVisible: Boolean,
+    diagnosticsEnabled: Boolean,
+    aiReady: Boolean
+): Boolean = (requestPending || waitingForSharing) &&
+    !consentDialogVisible && diagnosticsEnabled && aiReady
+
+internal fun shouldRequestHealthSharingForAnalysis(
+    requestPending: Boolean,
+    waitingForSharing: Boolean,
+    consentDialogVisible: Boolean,
+    diagnosticsEnabled: Boolean
+): Boolean = (requestPending || waitingForSharing) &&
+    !consentDialogVisible && !diagnosticsEnabled
