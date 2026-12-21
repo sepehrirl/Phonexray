@@ -138,6 +138,7 @@ fun PhoneXrayAiScreen(
 
     fun requestDraftSend() {
         if (draft.isBlank() || status == AiServiceStatus.SENDING) return
+        pendingRetry = false
         pendingMessage = draft
         waitingForMessageConsent = true
         if (!needsDeviceConsent) viewModel.requestDeviceConsent()
@@ -493,6 +494,7 @@ fun PhoneXrayAiScreen(
                     )
                     if (error != "out_of_scope" && messages.lastOrNull()?.role == "user" && status != AiServiceStatus.SENDING) {
                         TextButton(onClick = {
+                            pendingMessage = null
                             pendingRetry = true
                             waitingForMessageConsent = true
                             if (!needsDeviceConsent) viewModel.requestDeviceConsent()
