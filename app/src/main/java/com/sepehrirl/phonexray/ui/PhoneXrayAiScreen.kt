@@ -111,6 +111,7 @@ fun PhoneXrayAiScreen(
     val needsDeviceConsent by viewModel.needsDeviceConsent.collectAsStateWithLifecycle()
     var showPrivacyNotice by rememberSaveable { mutableStateOf(!hasSeenPrivacyNotice) }
     var draft by rememberSaveable { mutableStateOf("") }
+    var pendingMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var waitingForHealthSharing by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -126,6 +127,25 @@ fun PhoneXrayAiScreen(
 
     LaunchedEffect(Unit) {
         if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
+    }
+
+    fun requestDraftSend() {
+        if (draft.isBlank() || status == AiServiceStatus.SENDING) return
+        pendingMessage = draft
+        if (!needsDeviceConsent) viewModel.requestDeviceConsent()
+    }
+
+    LaunchedEffect(pendingMessage, needsDeviceConsent, includeDiagnostics, diagnosticsContext, status) {
+        val message = pendingMessage
+        if (message != null && !needsDeviceConsent && status != AiServiceStatus.SENDING) {
+            val sent = viewModel.send(message, if (includeDiagnostics) diagnosticsContext else null)
+            pendingMessage = null
+            if (sent) {
+                viewModel.markIntroSeen()
+                showPrivacyNotice = false
+                draft = ""
+            }
+        }
     }
 
     LaunchedEffect(
@@ -499,13 +519,7 @@ fun PhoneXrayAiScreen(
                         )
                         FilledIconButton(
                             onClick = {
-                                if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                                    if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) {
-                                        viewModel.markIntroSeen()
-                                        showPrivacyNotice = false
-                                        draft = ""
-                                    }
-                                }
+                                requestDraftSend()
                             },
                             enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
                             modifier = Modifier.size(50.dp).graphicsLayer { scaleX = sendScale; scaleY = sendScale },
@@ -530,13 +544,7 @@ fun PhoneXrayAiScreen(
                             ),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = {
-                                if (draft.isNotBlank() && status != AiServiceStatus.SENDING) {
-                                    if (viewModel.send(draft, if (includeDiagnostics) diagnosticsContext else null)) {
-                                        viewModel.markIntroSeen()
-                                        showPrivacyNotice = false
-                                        draft = ""
-                                    }
-                                }
+                                requestDraftSend()
                             })
                         )
                     }
