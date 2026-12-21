@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.ai.AiChatMessage
 import com.sepehrirl.phonexray.ai.AiServiceStatus
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun PhoneXrayAiScreen(
@@ -117,6 +118,7 @@ fun PhoneXrayAiScreen(
     var waitingForHealthSharing by rememberSaveable { mutableStateOf(false) }
     var showContextDetails by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val showJumpToLatest by remember {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -279,9 +281,7 @@ fun PhoneXrayAiScreen(
                 FilledIconButton(
                     onClick = {
                         val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
-                        if (lastIndex > 0) {
-                            androidx.compose.runtime.rememberCoroutineScope
-                        }
+                        scope.launch { listState.animateScrollToItem(lastIndex) }
                     },
                     modifier = Modifier.size(44.dp)
                 ) {
