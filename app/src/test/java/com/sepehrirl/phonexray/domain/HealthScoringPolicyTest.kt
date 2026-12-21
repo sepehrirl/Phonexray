@@ -51,7 +51,7 @@ class HealthScoringPolicyTest {
 
         assertNull(result.overallScore)
         assertEquals(0, result.coveragePercent)
-        assertEquals(0f, result.overallConfidence)
+        assertEquals(0f, result.overallConfidence, 0.0001f)
     }
 
     @Test
@@ -94,6 +94,6 @@ class HealthScoringPolicyTest {
 
         assertEquals(100, result.overallScore)
         assertEquals(100, result.coveragePercent)
-        assertEquals(1f, result.overallConfidence)
+        assertEquals(1f, result.overallConfidence, 0.0001f)
     }
 }
