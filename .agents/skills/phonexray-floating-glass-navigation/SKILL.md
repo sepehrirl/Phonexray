@@ -18,9 +18,11 @@ description: Product-specific acceptance criteria for PhoneXray's detached float
 2. The selected icon scales subtly and its tint changes smoothly.
 3. Page changes use a short, restrained fade/slide transition.
 4. Tapping the current destination does not restart an animation.
-5. Tools remains selected for its nested destinations.
+5. Tools remains selected for its nested destinations, including Settings & Privacy (destination 8).
 6. AI screen hides the bottom navigation, preserving existing behavior.
 7. RTL and LTR layouts both place the indicator under the correct item.
+8. The pill is centered and constrained to a sensible maximum width on large screens.
+9. Back from Settings & Privacy returns to More Tools, not Home.
 
 ## Release safety
 - Implement on the existing feature branch and keep changes inside its pull request.
