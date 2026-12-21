@@ -319,7 +319,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         healthReportContext = healthAssessment?.let { assessment ->
                             "Device Health report: overall_score=${assessment.overallScore ?: "unknown"}/100; weighted_coverage=${assessment.coveragePercent}%; overall_confidence=${assessment.overallConfidence}; assessed_at_epoch_ms=${assessment.assessedAtEpochMs}; algorithm_version=${assessment.algorithmVersion}; categories: " +
                                 assessment.categories.joinToString("; ") { category ->
-                                    "${category.category.name}(weight=${category.weight}%, score=${category.score ?: "unknown"}, status=${category.status.name}, confidence=${category.confidence}, evidence=${category.evidence.joinToString(", ")}, note=${category.note ?: "none"})"
+                                    "${category.category.name}(weight=${category.weight}%, score=${category.score ?: "unknown"}, status=${category.status.name}, confidence=${category.confidence}, note=${category.note ?: "none"})"
                                 }
                         }.orEmpty(),
                         onHealthAnalysisHandled = { healthAnalysisRequested = false }
