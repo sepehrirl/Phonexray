@@ -39,6 +39,7 @@ Other non-MIT metadata in the toolchain graph includes CC0-1.0, BSD-2-Clause, BS
 ## Existing bundled assets and notices
 
 - Estedad variable font: SIL Open Font License 1.1; full notice at `app/src/main/assets/fonts/OFL-Estedad.txt`.
+- Haze 1.5.4: Apache License 2.0; source and license at https://github.com/chrisbanes/haze/tree/1.5.4 and notice in `THIRD_PARTY_NOTICES.md`.
 - Android UI engineering skill materials: MIT; upstream notice retained in `.github/skills/android-ui-engineering/LICENSE`.
 - Modern Jetpack Compose skill materials: MIT; upstream notice retained in `.github/skills/modern-jetpack-compose/LICENSE`.
 - PhoneXray name, logo, and original screenshots are project branding/assets and are not granted under the source-code MIT license; see `THIRD_PARTY_NOTICES.md`.
