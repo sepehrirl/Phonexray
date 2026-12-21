@@ -453,37 +453,31 @@ fun PhoneXrayAiScreen(
                     }
                 } else {
                     items(messages, key = { it.id }) { message ->
-                        AnimatedVisibility(
-                            visible = true,
-                            enter = fadeIn(tween(190)) + slideInVertically(tween(220)) { it / 7 },
-                            exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.98f)
-                        ) {
-                            AiMessageBubble(
-                                message = message,
-                                isPersian = fa,
-                                onCopy = { clipboard.setText(AnnotatedString(message.content)) },
-                                onEdit = { if (message.role == "user") draft = message.content }
-                            )
-                        }
+                        AiMessageBubble(
+                            message = message,
+                            isPersian = fa,
+                            onCopy = { clipboard.setText(AnnotatedString(message.content)) },
+                            onEdit = { if (message.role == "user") draft = message.content }
+                        )
                     }
                     if (status == AiServiceStatus.SENDING) item { AiTypingIndicator(isPersian = fa) }
                 }
             }
-            AnimatedVisibility(
-                visible = showJumpToLatest && messages.isNotEmpty(),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
-                enter = fadeIn(tween(160)) + scaleIn(tween(180)),
-                exit = fadeOut(tween(120)) + scaleOut(tween(120))
+            val jumpScale by animateFloatAsState(
+                targetValue = if (showJumpToLatest && messages.isNotEmpty()) 1f else 0f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+                label = "jump-to-latest-scale"
+            )
+            FilledIconButton(
+                onClick = {
+                    val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                    scope.launch { listState.animateScrollToItem(lastIndex) }
+                },
+                enabled = showJumpToLatest && messages.isNotEmpty(),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(44.dp)
+                    .graphicsLayer { alpha = jumpScale; scaleX = jumpScale; scaleY = jumpScale }
             ) {
-                FilledIconButton(
-                    onClick = {
-                        val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
-                        scope.launch { listState.animateScrollToItem(lastIndex) }
-                    },
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(Icons.Default.ExpandMore, contentDescription = if (fa) "رفتن به آخر گفتگو" else "Jump to latest")
-                }
+                Icon(Icons.Default.ExpandMore, contentDescription = if (fa) "رفتن به آخر گفتگو" else "Jump to latest")
             }
         }
 
