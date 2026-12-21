@@ -65,8 +65,10 @@ fun DeviceHealthScreen(
     val assessment by viewModel.assessment.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
+    val isRunningSensorTest by viewModel.isRunningSensorTest.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var confirmClearHistory by remember { mutableStateOf(false) }
+    var showDisplayTest by remember { mutableStateOf(false) }
 
     if (confirmClearHistory) {
         AlertDialog(
@@ -83,6 +85,52 @@ fun DeviceHealthScreen(
                 TextButton(onClick = { confirmClearHistory = false }) {
                     Text(if (isPersian) "انصراف" else "Cancel")
                 }
+            }
+        )
+    }
+
+    if (showDisplayTest) {
+        AlertDialog(
+            onDismissRequest = { showDisplayTest = false },
+            title = { Text(if (isPersian) "آزمایش دستی نمایشگر" else "Manual display check") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (isPersian) "رنگ‌ها و ناحیه‌های لمسی را بررسی کن. اگر نقطه غیرعادی، تغییر رنگ یا اختلال لمس دیدی، گزینه وجود مشکل را انتخاب کن."
+                        else "Review the color panels and touch areas. Choose the issue option if you notice unusual pixels, color changes, or touch problems.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    listOf(
+                        Color.Black to "BLACK",
+                        Color.White to "WHITE",
+                        Color.Red to "RED",
+                        Color.Green to "GREEN",
+                        Color.Blue to "BLUE"
+                    ).forEach { (color, label) ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                            color = color,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(label, color = if (color == Color.White || color == Color.Green) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.recordDisplayTest(false)
+                    showDisplayTest = false
+                }) { Text(if (isPersian) "مشکل مشاهده کردم" else "I noticed an issue") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    viewModel.recordDisplayTest(true)
+                    showDisplayTest = false
+                }) { Text(if (isPersian) "مشکل مشخصی نبود" else "No obvious issue") }
             }
         )
     }
@@ -174,7 +222,14 @@ fun DeviceHealthScreen(
             }
         } else {
             items(categories, key = { it.category.name }) { result ->
-                HealthCategoryCard(result, isPersian)
+                HealthCategoryCard(
+                    result = result,
+                    isPersian = isPersian,
+                    isBusy = isScanning || isRunningSensorTest,
+                    isRunningSensorTest = isRunningSensorTest,
+                    onRunSensorTest = viewModel::runSensorTest,
+                    onOpenDisplayTest = { showDisplayTest = true }
+                )
             }
         }
 
@@ -298,7 +353,14 @@ private fun HealthScoreCard(assessment: DeviceHealthAssessment?, isPersian: Bool
 }
 
 @Composable
-private fun HealthCategoryCard(result: HealthCategoryResult, isPersian: Boolean) {
+private fun HealthCategoryCard(
+    result: HealthCategoryResult,
+    isPersian: Boolean,
+    isBusy: Boolean,
+    isRunningSensorTest: Boolean,
+    onRunSensorTest: () -> Unit,
+    onOpenDisplayTest: () -> Unit
+) {
     val label = when (result.category) {
         HealthCategory.BATTERY -> if (isPersian) "باتری" else "Battery"
         HealthCategory.STORAGE -> if (isPersian) "فضای ذخیره‌سازی" else "Storage"
@@ -341,6 +403,31 @@ private fun HealthCategoryCard(result: HealthCategoryResult, isPersian: Boolean)
             }
             result.note?.let {
                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            when (result.category) {
+                HealthCategory.SENSORS -> OutlinedButton(
+                    onClick = onRunSensorTest,
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isRunningSensorTest) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.size(8.dp))
+                    }
+                    Text(if (isRunningSensorTest) {
+                        if (isPersian) "در حال آزمایش سنسورها…" else "Observing sensors…"
+                    } else {
+                        if (isPersian) "اجرای تست سنسورها" else "Run sensor test"
+                    })
+                }
+                HealthCategory.DISPLAY -> OutlinedButton(
+                    onClick = onOpenDisplayTest,
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (isPersian) "اجرای تست نمایشگر" else "Run display check")
+                }
+                else -> Unit
             }
         }
     }
