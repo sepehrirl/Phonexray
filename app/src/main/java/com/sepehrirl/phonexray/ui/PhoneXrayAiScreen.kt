@@ -131,6 +131,221 @@ fun PhoneXrayAiScreen(
     val fa = isPersian
 
     LaunchedEffect(Unit) {
+        if (showPrivacyNotice) viewModel.markPrivacyNoticeSeen()
+    }
+
+    LaunchedEffect(
+        autoAnalyzeHealthReport,
+        waitingForHealthSharing,
+        needsDeviceConsent,
+        includeDiagnostics,
+        status
+    ) {
+        if (
+            shouldRequestHealthSharingForAnalysis(
+                requestPending = autoAnalyzeHealthReport,
+                waitingForSharing = waitingForHealthSharing,
+                consentDialogVisible = needsDeviceConsent,
+                diagnosticsEnabled = includeDiagnostics
+            )
+        ) {
+            waitingForHealthSharing = true
+            onHealthAnalysisHandled()
+            return@LaunchedEffect
+        }
+
+        if (
+            shouldAutoSubmitHealthAnalysis(
+                requestPending = autoAnalyzeHealthReport,
+                waitingForSharing = waitingForHealthSharing,
+                consentDialogVisible = needsDeviceConsent,
+                diagnosticsEnabled = includeDiagnostics,
+                aiReady = status == AiServiceStatus.READY
+            )
+        ) {
+            if (viewModel.send(healthAnalysisPrompt(fa), listOf(healthReportContext, diagnosticsContext).filter { it.isNotBlank() }.joinToString("\n\n"))) {
+                viewModel.markIntroSeen()
+                showPrivacyNotice = false
+                waitingForHealthSharing = false
+                onHealthAnalysisHandled()
+            }
+        }
+    }
+
+    val statusLabel = when (status) {
+        AiServiceStatus.CHECKING -> if (fa) "در حال بررسی" else "Checking"
+        AiServiceStatus.OFFLINE -> if (fa) "بدون اینترنت" else "Offline"
+        AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرور در دسترس نیست" else "Service unavailable"
+        AiServiceStatus.READY -> if (fa) "آماده پاسخ‌گویی" else "Ready"
+        AiServiceStatus.SENDING -> if (fa) "در حال پاسخ…" else "Replying…"
+        AiServiceStatus.ERROR -> if (fa) "خطا در ارسال" else "Request error"
+    }
+    val statusColor = when (status) {
+        AiServiceStatus.READY -> MaterialTheme.colorScheme.primary
+        AiServiceStatus.CHECKING, AiServiceStatus.SENDING -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.error
+    }
+    val prompts = if (fa) listOf(
+        "گوشی من را کامل بررسی کن",
+        "چرا باتری زود خالی می‌شود؟",
+        "علت کندی و داغی گوشی چیست؟",
+        "وضعیت وای‌فای و شبکه را تحلیل کن"
+    ) else listOf(
+        "Analyze my device",
+        "Why does my battery drain quickly?",
+        "Why is my phone slow or hot?",
+        "Analyze Wi-Fi and network status"
+    )
+
+    LaunchedEffect(messages.size, status) {
+        if (messages.isNotEmpty()) {
+            val layoutInfo = listState.layoutInfo
+            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            if (shouldAutoScrollToLatest(lastVisibleIndex, layoutInfo.totalItemsCount)) {
+                val lastIndex = messages.size - 1 + if (status == AiServiceStatus.SENDING) 1 else 0
+                listState.animateScrollToItem(lastIndex)
+            }
+        }
+    }
+
+    if (needsDeviceConsent) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { viewModel.resolveDeviceConsent(false) },
+            title = { Text(if (fa) "فعال‌سازی پیش‌فرض ارسال خلاصه دستگاه؟" else "Enable device summary by default?") },
+            text = {
+                Text(
+                    if (fa) "با فعال‌سازی، خلاصه‌ای از اطلاعات فنی‌ای که PhoneXray از Android جمع‌آوری کرده همراه هر پیام ارسال می‌شود: سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری و دما، نمایشگر، قابلیت‌های سخت‌افزاری، دوربین، شبکه و حسگرهای شناسایی‌شده؛ البته فقط هرجا دستگاه مقدار را ارائه کند. مقادیر ناموجود حدس زده نمی‌شوند. شناسه‌های یکتای ساخت، مخاطبین، پیامک‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. تحلیل گزارش سلامت نیز فقط با انتخاب خودت، امتیازها و وضعیت‌های همان گزارش را اضافه می‌کند. هر زمان بخواهی می‌توانی اشتراک‌گذاری را خاموش کنی."
+                    else "When enabled, each message includes a compact summary of technical data PhoneXray has collected from Android: manufacturer and model, Android version, processor, RAM and storage, battery and temperature, display, hardware capabilities, cameras, network, and detected sensors where the device exposes them. Unavailable values are never guessed. Unique build identifiers, contacts, SMS, calls, location, installed apps, and private files are not sent. A Health report is included only when you explicitly choose its analysis. You can turn sharing off at any time.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.resolveDeviceConsent(true) }) {
+                    Text(if (fa) "فعال‌سازی پیش‌فرض" else "Enable by default")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.resolveDeviceConsent(false) }) {
+                    Text(if (fa) "ادامه بدون ارسال" else "Continue without sharing")
+                }
+            }
+        )
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = if (fa) "بازگشت" else "Back")
+                }
+                Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(10.dp).size(23.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("PhoneXray AI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Surface(shape = CircleShape, color = statusColor, modifier = Modifier.size(7.dp)) {}
+                        AnimatedContent(targetState = status, label = "assistant-status") { target ->
+                            Text(
+                                when (target) {
+                                    AiServiceStatus.CHECKING -> if (fa) "در حال اتصال" else "Connecting"
+                                    AiServiceStatus.OFFLINE -> if (fa) "آفلاین" else "Offline"
+                                    AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرویس در دسترس نیست" else "Unavailable"
+                                    AiServiceStatus.READY -> if (fa) "آماده گفت‌وگو" else "Ready to chat"
+                                    AiServiceStatus.SENDING -> if (fa) "در حال فکر کردن…" else "Thinking…"
+                                    AiServiceStatus.ERROR -> if (fa) "نیازمند بررسی" else "Needs attention"
+                                },
+                                color = statusColor,
+                                fontSize = 10.sp,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = viewModel::refreshStatus, modifier = Modifier.size(42.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = if (fa) "بررسی اتصال" else "Refresh connection")
+                }
+                IconButton(onClick = viewModel::clearConversation, modifier = Modifier.size(42.dp)) {
+                    Icon(Icons.Default.AddComment, contentDescription = if (fa) "گفت‌وگوی جدید" else "New chat")
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth().animateContentSize(),
+            shape = RoundedCornerShape(19.dp),
+            color = if (includeDiagnostics) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(
+                        Icons.Default.Devices,
+                        contentDescription = null,
+                        tint = if (includeDiagnostics) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(if (fa) "هوش دستگاه" else "Device intelligence", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (fa) {
+                                if (includeDiagnostics && diagnosticsContext.isNotBlank()) "خلاصه فنی آماده است و همراه پیام ارسال می‌شود"
+                                else if (includeDiagnostics) "در حال آماده‌سازی خلاصه فنی…"
+                                else "اشتراک‌گذاری اطلاعات دستگاه خاموش است"
+                            } else {
+                                if (includeDiagnostics && diagnosticsContext.isNotBlank()) "Device snapshot ready and attached to messages"
+                                else if (includeDiagnostics) "Preparing device snapshot…"
+                                else "Device context sharing is off"
+                            },
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 14.sp
+                        )
+                    }
+                    FilterChip(
+                        selected = includeDiagnostics,
+                        onClick = { viewModel.setIncludeDiagnostics(!includeDiagnostics) },
+                        label = { Text(if (fa) "ارسال" else "Share", fontSize = 10.sp) }
+                    )
+                    IconButton(onClick = { showContextDetails = !showContextDetails }, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Default.ExpandMore, contentDescription = if (fa) "جزئیات اطلاعات" else "Context details")
+                    }
+                }
+                AnimatedVisibility(
+                    visible = showContextDetails,
+                    enter = fadeIn(tween(160)) + slideInVertically(tween(180)) { -it / 3 },
+                    exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { -it / 3 }
+                ) {
+                    Text(
+                        if (fa) "فقط مقادیر فنی‌ای که خود PhoneXray از Android دریافت کرده ارسال می‌شوند؛ اطلاعات شخصی و شناسه‌های یکتای ساخت دستگاه ارسال نمی‌شوند. خلاصه و تاریخچه گفتگو به‌صورت خودکار محدود می‌شوند تا درخواست بیش از حد بزرگ نشود."
+                        else "Only technical readings collected by PhoneXray from Android are shared. Personal data and unique build identifiers are excluded. The device snapshot and conversation history are automatically bounded to prevent oversized requests.",
+                        modifier = Modifier.padding(top = 8.dp, start = 27.dp, end = 4.dp),
+                        fontSize = 10.sp,
+                        lineHeight = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         AnimatedVisibility(
             visible = showPrivacyNotice,
             enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { -it / 4 },
@@ -142,12 +357,7 @@ fun PhoneXrayAiScreen(
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
-                        if (fa) "حریم خصوصی دستیار" else "Assistant privacy",
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
+                    Text(if (fa) "حریم خصوصی دستیار" else "Assistant privacy", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
                         if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری PhoneXray فرستاده می‌شوند. در صورت روشن بودن اشتراک‌گذاری، خلاصه محدود و فنی گوشی نیز همراه درخواست می‌رود. این داده‌ها برای ساخت پاسخ استفاده می‌شوند و در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
                         else "Messages are sent to the PhoneXray Cloudflare Worker. When sharing is enabled, a bounded technical device summary is included. These facts are used to generate the reply and are not stored in a conversation database.",
@@ -159,25 +369,28 @@ fun PhoneXrayAiScreen(
             }
         }
 
+        if (waitingForHealthSharing
         if (waitingForHealthSharing && !includeDiagnostics && !needsDeviceConsent) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.tertiaryContainer
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
-                        if (fa) "برای تحلیل گزارش سلامت، اشتراک‌گذاری داده لازم است."
-                        else "Device sharing is required to analyze this health report.",
-                        modifier = Modifier.weight(1f),
+                        if (fa) "برای تحلیل گزارش سلامت، اشتراک‌گذاری داده‌های تشخیصی لازم است."
+                        else "Diagnostic sharing is required to analyze the health report.",
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                         style = MaterialTheme.typography.bodySmall
                     )
-                    TextButton(onClick = { viewModel.setIncludeDiagnostics(true) }) {
-                        Text(if (fa) "تأیید" else "Allow")
+                    TextButton(
+                        onClick = { viewModel.setIncludeDiagnostics(true) },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        Text(if (fa) "تأیید و تحلیل گزارش" else "Allow and analyze report")
                     }
                 }
             }
@@ -195,7 +408,10 @@ fun PhoneXrayAiScreen(
                         AiWelcomeHero(
                             isPersian = fa,
                             hasDeviceContext = includeDiagnostics && diagnosticsContext.isNotBlank(),
-                            onAnalyze = { draft = if (fa) "گوشی من را بر اساس اطلاعات واقعی PhoneXray کامل بررسی کن و نکات مهم را بگو." else "Analyze my phone using the current PhoneXray device snapshot and highlight important findings." }
+                            onAnalyze = {
+                                draft = if (fa) "گوشی من را بر اساس اطلاعات واقعی PhoneXray کامل بررسی کن و نکات مهم را بگو."
+                                else "Analyze my phone using the current PhoneXray device snapshot and highlight important findings."
+                            }
                         )
                     }
                     item {
@@ -222,10 +438,7 @@ fun PhoneXrayAiScreen(
                                             modifier = Modifier.weight(1f).clickable { draft = prompt },
                                             shape = RoundedCornerShape(17.dp),
                                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
-                                            )
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 13.dp),
@@ -244,7 +457,8 @@ fun PhoneXrayAiScreen(
                     }
                     item {
                         Text(
-                            if (fa) "پاسخ‌ها بر اساس گزارش واقعی دستگاه و اطلاعاتی هستند که اجازه اشتراک‌گذاری‌شان را داده‌ای." else "Answers are grounded in device readings you have chosen to share.",
+                            if (fa) "پاسخ‌ها بر اساس گزارش واقعی دستگاه و اطلاعاتی هستند که اجازه اشتراک‌گذاری‌شان را داده‌ای."
+                            else "Answers are grounded in device readings you have chosen to share.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 10.sp,
                             lineHeight = 15.sp,
@@ -266,11 +480,7 @@ fun PhoneXrayAiScreen(
                             )
                         }
                     }
-                    if (status == AiServiceStatus.SENDING) {
-                        item {
-                            AiTypingIndicator(isPersian = fa)
-                        }
-                    }
+                    if (status == AiServiceStatus.SENDING) item { AiTypingIndicator(isPersian = fa) }
                 }
             }
             AnimatedVisibility(
@@ -327,10 +537,7 @@ fun PhoneXrayAiScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(25.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-            )
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
             Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(
@@ -345,11 +552,7 @@ fun PhoneXrayAiScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        "${draft.length}/4000",
-                        fontSize = 9.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text("${draft.length}/4000", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
@@ -377,11 +580,8 @@ fun PhoneXrayAiScreen(
                             shape = RoundedCornerShape(18.dp)
                         ) {
                             AnimatedContent(targetState = status == AiServiceStatus.SENDING, label = "send-state") { sending ->
-                                if (sending) {
-                                    CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Icon(Icons.Default.Send, contentDescription = if (fa) "ارسال پیام" else "Send")
-                                }
+                                if (sending) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
+                                else Icon(Icons.Default.Send, contentDescription = if (fa) "ارسال پیام" else "Send")
                             }
                         }
                         OutlinedTextField(
@@ -411,15 +611,16 @@ fun PhoneXrayAiScreen(
                 }
             }
         }
+
+    }
+}
+
+internal fun shouldAutoScrollToLatest
     }
 }
 
 @Composable
-private fun AiWelcomeHero(
-    isPersian: Boolean,
-    hasDeviceContext: Boolean,
-    onAnalyze: () -> Unit
-) {
+private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnalyze: () -> Unit) {
     val motion = rememberInfiniteTransition(label = "ai-welcome-motion")
     val pulse by motion.animateFloat(
         initialValue = 0.88f,
@@ -436,88 +637,47 @@ private fun AiWelcomeHero(
     Box(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(29.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.tertiary,
-                        MaterialTheme.colorScheme.primaryContainer
-                    )
-                )
-            )
+            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primaryContainer)))
             .padding(18.dp)
     ) {
         Box(
-            modifier = Modifier.align(Alignment.TopEnd)
-                .padding(top = 4.dp, end = 2.dp)
-                .size(108.dp)
-                .graphicsLayer { scaleX = pulse; scaleY = pulse; rotationZ = orbit }
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 2.dp)
+                .size(108.dp).graphicsLayer { scaleX = pulse; scaleY = pulse; rotationZ = orbit }
                 .border(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.24f), CircleShape)
         )
         Box(
-            modifier = Modifier.align(Alignment.TopEnd)
-                .padding(top = 18.dp, end = 16.dp)
-                .size(78.dp)
-                .graphicsLayer { scaleX = 1.08f / pulse; scaleY = 1.08f / pulse }
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = 16.dp)
+                .size(78.dp).graphicsLayer { scaleX = 1.08f / pulse; scaleY = 1.08f / pulse }
                 .border(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f), CircleShape)
         )
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)) {
-                    Icon(
-                        Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.padding(12.dp).size(28.dp)
-                    )
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(12.dp).size(28.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        if (isPersian) "هوش همراه گوشی تو" else "Your device intelligence",
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        "PhoneXray AI",
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Text(if (isPersian) "هوش همراه گوشی تو" else "Your device intelligence", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("PhoneXray AI", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Text(
-                if (isPersian) "گوشی‌ات را بهتر بشناس؛ از داده‌های واقعی تا راه‌حل‌های کاربردی." else "Understand your phone, turn real diagnostics into useful answers.",
+                if (isPersian) "گوشی‌ات را بهتر بشناس؛ از داده‌های واقعی تا راه‌حل‌های کاربردی."
+                else "Understand your phone, turn real diagnostics into useful answers.",
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f),
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
                 modifier = Modifier.widthIn(max = 280.dp)
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
-                        Text(
-                            if (isPersian) {
-                                if (hasDeviceContext) "متصل به اطلاعات گوشی" else "آماده برای راهنمایی"
-                            } else {
-                                if (hasDeviceContext) "Device context connected" else "Ready to assist"
-                            },
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)) {
+                Row(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
+                    Text(
+                        if (isPersian) { if (hasDeviceContext) "متصل به اطلاعات گوشی" else "آماده برای راهنمایی" }
+                        else { if (hasDeviceContext) "Device context connected" else "Ready to assist" },
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
             Surface(
@@ -526,17 +686,9 @@ private fun AiWelcomeHero(
                 color = MaterialTheme.colorScheme.onPrimary,
                 contentColor = MaterialTheme.colorScheme.primary
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
+                Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(
-                        if (isPersian) "تحلیل هوشمند گوشی من" else "Analyze my device",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(if (isPersian) "تحلیل هوشمند گوشی من" else "Analyze my device", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -546,40 +698,21 @@ private fun AiWelcomeHero(
 @Composable
 private fun AiTypingIndicator(isPersian: Boolean) {
     val motion = rememberInfiniteTransition(label = "ai-typing")
-    Row(
-        modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
-    ) {
+    Row(modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Surface(shape = RoundedCornerShape(17.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-            Row(
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
+            Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 repeat(3) { index ->
                     val scale by motion.animateFloat(
                         initialValue = 0.55f,
                         targetValue = 1.25f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(520, delayMillis = index * 130),
-                            repeatMode = RepeatMode.Reverse
-                        ),
+                        animationSpec = infiniteRepeatable(tween(520, delayMillis = index * 130), repeatMode = RepeatMode.Reverse),
                         label = "typing-dot-$index"
                     )
-                    Box(
-                        modifier = Modifier.size(7.dp)
-                            .graphicsLayer { scaleX = scale; scaleY = scale }
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    )
+                    Box(modifier = Modifier.size(7.dp).graphicsLayer { scaleX = scale; scaleY = scale }.background(MaterialTheme.colorScheme.primary, CircleShape))
                 }
             }
         }
-        Text(
-            if (isPersian) "در حال تحلیل…" else "Analyzing…",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 10.sp
-        )
+        Text(if (isPersian) "در حال تحلیل…" else "Analyzing…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
     }
 }
 
@@ -604,10 +737,7 @@ private fun AiMessageBubble(
         shape = RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = if (user) 21.dp else 6.dp, bottomEnd = if (user) 6.dp else 21.dp),
         border = if (user) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f))
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
+        Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = CircleShape,
@@ -647,7 +777,6 @@ private fun AiMessageBubble(
         }
     }
 }
-
 internal fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "out_of_scope" -> if (fa) "من فقط درباره PhoneXray، گوشی‌ها و اندروید کمک می‌کنم. یک سؤال مرتبط بپرس." else "I can only help with PhoneXray, phones, and Android. Ask a related question."
     "rate_limited" -> if (fa) "درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره امتحان کن." else "Too many requests. Try again shortly."
