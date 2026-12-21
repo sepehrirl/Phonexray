@@ -15,7 +15,7 @@ class PhoneXrayNavigationTest {
 
     @Test
     fun directNavigationItemsAreSelectedOnlyForTheirOwnDestination() {
-        listOf(0, 1, 2, 3, 10).forEach { destination ->
+        listOf(0, 1, 2, 3, 10, 11).forEach { destination ->
             assertTrue(isFloatingNavigationItemSelected(destination, destination))
             listOf(0, 1, 2, 3, 10).filter { it != destination }.forEach { otherItem ->
                 assertFalse(isFloatingNavigationItemSelected(destination, otherItem))
@@ -30,15 +30,16 @@ class PhoneXrayNavigationTest {
         assertTrue(floatingNavigationIndexForTab(2) == 2)
         assertTrue(floatingNavigationIndexForTab(3) == 3)
         assertTrue(floatingNavigationIndexForTab(10) == 4)
+        assertTrue(floatingNavigationIndexForTab(11) == 5)
         listOf(4, 5, 6, 7, 9).forEach { destination ->
-            assertTrue(floatingNavigationIndexForTab(destination) == 5)
+            assertTrue(floatingNavigationIndexForTab(destination) == 6)
         }
         assertNull(floatingNavigationIndexForTab(8))
     }
 
     @Test
     fun toolsItemIsNotSelectedOnUnrelatedDestinations() {
-        listOf(0, 1, 2, 3, 10, 8).forEach { destination ->
+        listOf(0, 1, 2, 3, 10, 11, 8).forEach { destination ->
             assertFalse(isFloatingNavigationItemSelected(destination, 4))
         }
     }
