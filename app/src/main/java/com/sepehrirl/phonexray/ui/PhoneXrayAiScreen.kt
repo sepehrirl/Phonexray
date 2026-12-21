@@ -413,6 +413,175 @@ fun PhoneXrayAiScreen(
     }
 }
 
+@Composable
+private fun AiWelcomeHero(
+    isPersian: Boolean,
+    hasDeviceContext: Boolean,
+    onAnalyze: () -> Unit
+) {
+    val motion = rememberInfiniteTransition(label = "ai-welcome-motion")
+    val pulse by motion.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(tween(1_650), repeatMode = RepeatMode.Reverse),
+        label = "ai-orb-pulse"
+    )
+    val orbit by motion.animateFloat(
+        initialValue = -8f,
+        targetValue = 8f,
+        animationSpec = infiniteRepeatable(tween(3_200), repeatMode = RepeatMode.Reverse),
+        label = "ai-orb-orbit"
+    )
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(29.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.tertiary,
+                        MaterialTheme.colorScheme.primaryContainer
+                    )
+                )
+            )
+            .padding(18.dp)
+    ) {
+        Box(
+            modifier = Modifier.align(Alignment.TopEnd)
+                .padding(top = 4.dp, end = 2.dp)
+                .size(108.dp)
+                .graphicsLayer { scaleX = pulse; scaleY = pulse; rotationZ = orbit }
+                .border(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.24f), CircleShape)
+        )
+        Box(
+            modifier = Modifier.align(Alignment.TopEnd)
+                .padding(top = 18.dp, end = 16.dp)
+                .size(78.dp)
+                .graphicsLayer { scaleX = 1.08f / pulse; scaleY = 1.08f / pulse }
+                .border(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f), CircleShape)
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(12.dp).size(28.dp)
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        if (isPersian) "هوش همراه گوشی تو" else "Your device intelligence",
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "PhoneXray AI",
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+            Text(
+                if (isPersian) "گوشی‌ات را بهتر بشناس؛ از داده‌های واقعی تا راه‌حل‌های کاربردی." else "Understand your phone, turn real diagnostics into useful answers.",
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f),
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.widthIn(max = 280.dp)
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
+                        Text(
+                            if (isPersian) {
+                                if (hasDeviceContext) "متصل به اطلاعات گوشی" else "آماده برای راهنمایی"
+                            } else {
+                                if (hasDeviceContext) "Device context connected" else "Ready to assist"
+                            },
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+            Surface(
+                onClick = onAnalyze,
+                shape = RoundedCornerShape(15.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                contentColor = MaterialTheme.colorScheme.primary
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(
+                        if (isPersian) "تحلیل هوشمند گوشی من" else "Analyze my device",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiTypingIndicator(isPersian: Boolean) {
+    val motion = rememberInfiniteTransition(label = "ai-typing")
+    Row(
+        modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Surface(shape = RoundedCornerShape(17.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+            Row(
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                repeat(3) { index ->
+                    val scale by motion.animateFloat(
+                        initialValue = 0.55f,
+                        targetValue = 1.25f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(520, delayMillis = index * 130),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "typing-dot-$index"
+                    )
+                    Box(
+                        modifier = Modifier.size(7.dp)
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    )
+                }
+            }
+        }
+        Text(
+            if (isPersian) "در حال تحلیل…" else "Analyzing…",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 10.sp
+        )
+    }
+}
+
 internal fun shouldAutoScrollToLatest(
     lastVisibleItemIndex: Int,
     totalItemsCount: Int,
@@ -421,42 +590,59 @@ internal fun shouldAutoScrollToLatest(
     (lastVisibleItemIndex >= 0 && totalItemsCount - 1 - lastVisibleItemIndex <= threshold)
 
 @Composable
-private fun AiMessageBubble(message: AiChatMessage, isPersian: Boolean, onCopy: () -> Unit) {
+private fun AiMessageBubble(
+    message: AiChatMessage,
+    isPersian: Boolean,
+    onCopy: () -> Unit,
+    onEdit: () -> Unit
+) {
     val user = message.role == "user"
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (user) Arrangement.End else Arrangement.Start
+    Surface(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        color = if (user) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
+        shape = RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = if (user) 21.dp else 6.dp, bottomEnd = if (user) 6.dp else 21.dp),
+        border = if (user) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f))
     ) {
-        Surface(
-            color = if (user) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(if (user) 18.dp else 18.dp),
-            modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 560.dp)
+        Column(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (user) (if (isPersian) "شما" else "You") else "PhoneXray AI",
-                        modifier = Modifier.weight(1f),
-                        color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (user) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(23.dp)
+                ) {
+                    Icon(
+                        if (user) Icons.Default.Devices else Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(5.dp)
                     )
-                    if (!user) {
-                        IconButton(onClick = onCopy, modifier = Modifier.size(27.dp)) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = if (isPersian) "کپی پاسخ" else "Copy reply", modifier = Modifier.size(14.dp))
-                        }
-                    }
                 }
                 Text(
-                    formatAiMessage(message.content),
-                    color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
+                    if (user) (if (isPersian) "شما" else "You") else "PhoneXray AI",
+                    modifier = Modifier.weight(1f).padding(start = 7.dp),
+                    color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
                 )
+                if (user) {
+                    IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Default.Edit, contentDescription = if (isPersian) "ویرایش پیام" else "Edit message", modifier = Modifier.size(14.dp))
+                    }
+                } else {
+                    IconButton(onClick = onCopy, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = if (isPersian) "کپی پاسخ" else "Copy reply", modifier = Modifier.size(14.dp))
+                    }
+                }
             }
+            Text(
+                formatAiMessage(message.content),
+                color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                fontSize = 13.sp,
+                lineHeight = 20.sp
+            )
         }
     }
 }
