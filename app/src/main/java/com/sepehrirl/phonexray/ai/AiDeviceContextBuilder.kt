@@ -12,6 +12,7 @@ private val privateReportFields = setOf(
     "Bootloader",
     "Build fingerprint",
     "Build tags",
+    "Incremental build",
     "Device identifier",
     "Product identifier"
 )
