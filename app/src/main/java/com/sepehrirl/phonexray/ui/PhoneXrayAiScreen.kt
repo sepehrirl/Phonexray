@@ -613,6 +613,103 @@ private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnaly
     }
 }
 
+internal enum class AiSuggestionIcon { DEVICE, BATTERY, PERFORMANCE, NETWORK, STORAGE, DIAGNOSTICS }
+
+internal data class AiSuggestedPrompt(val text: String, val icon: AiSuggestionIcon)
+
+internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean): List<AiSuggestedPrompt> {
+    val question = lastQuestion.lowercase()
+    val batteryTopic = listOf("باتری", "شارژ", "داغ", "battery", "charge", "heat", "hot").any(question::contains)
+    val networkTopic = listOf("وای", "شبکه", "اینترنت", "wifi", "wi-fi", "network", "signal", "internet").any(question::contains)
+    return when {
+        batteryTopic && isPersian -> listOf(
+            AiSuggestedPrompt("سلامت و ظرفیت باتری را بررسی کن", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("چرا گوشی هنگام شارژ داغ می‌شود؟", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("چطور مصرف باتری را کمتر کنم؟", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("وضعیت حافظه و فضای خالی را تحلیل کن", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("عملکرد RAM و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("چه تست دیگری برای گوشی پیشنهاد می‌کنی؟", AiSuggestionIcon.DIAGNOSTICS)
+        )
+        networkTopic && isPersian -> listOf(
+            AiSuggestedPrompt("وضعیت وای‌فای و قدرت سیگنال را بررسی کن", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("چرا اینترنت گوشی قطع و وصل می‌شود؟", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("تنظیمات شبکه را چطور بهینه کنم؟", AiSuggestionIcon.DIAGNOSTICS),
+            AiSuggestedPrompt("مصرف باتری هنگام استفاده از شبکه چقدر است؟", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("عملکرد گوشی و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("یک گزارش کامل از وضعیت گوشی بده", AiSuggestionIcon.DEVICE)
+        )
+        isPersian -> listOf(
+            AiSuggestedPrompt("مدل و مشخصات سخت‌افزاری گوشی من چیست؟", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("سلامت باتری و وضعیت شارژ را بررسی کن", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("عملکرد پردازنده و RAM چطور است؟", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("وضعیت وای‌فای و شبکه را تحلیل کن", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("فضای ذخیره‌سازی را بررسی و راهکار بده", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("چه آزمایش‌هایی برای گوشی انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
+        )
+        batteryTopic -> listOf(
+            AiSuggestedPrompt("Check battery health and estimated capacity", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Why does my phone heat up while charging?", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("How can I reduce battery drain?", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Analyze storage and free space", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("Check RAM and processor performance", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("What other device test do you recommend?", AiSuggestionIcon.DIAGNOSTICS)
+        )
+        networkTopic -> listOf(
+            AiSuggestedPrompt("Check Wi-Fi status and signal strength", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Why does my mobile internet disconnect?", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("How can I optimize network settings?", AiSuggestionIcon.DIAGNOSTICS),
+            AiSuggestedPrompt("How does network use affect battery life?", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Analyze processor and device performance", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("Give me a complete device status report", AiSuggestionIcon.DEVICE)
+        )
+        else -> listOf(
+            AiSuggestedPrompt("What is my phone model and hardware?", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("Check battery health and charging", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Analyze processor and RAM performance", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("Analyze Wi-Fi and network status", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Check storage and available space", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("Which diagnostic tests should I run?", AiSuggestionIcon.DIAGNOSTICS)
+        )
+    }
+}
+
+private fun aiSuggestionIcon(icon: AiSuggestionIcon): ImageVector = when (icon) {
+    AiSuggestionIcon.DEVICE -> Icons.Default.Devices
+    AiSuggestionIcon.BATTERY -> Icons.Default.BatteryChargingFull
+    AiSuggestionIcon.PERFORMANCE -> Icons.Default.Speed
+    AiSuggestionIcon.NETWORK -> Icons.Default.Wifi
+    AiSuggestionIcon.STORAGE -> Icons.Default.Refresh
+    AiSuggestionIcon.DIAGNOSTICS -> Icons.Default.AutoAwesome
+}
+
+@Composable
+private fun AiSuggestedPrompts(
+    suggestions: List<AiSuggestedPrompt>,
+    isPersian: Boolean,
+    onSelect: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(if (isPersian) "ادامه‌ی پیشنهادی گفتگو" else "Suggested follow-ups", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        suggestions.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { suggestion ->
+                    Surface(
+                        modifier = Modifier.weight(1f).clickable { onSelect(suggestion.text) },
+                        shape = RoundedCornerShape(15.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+                    ) {
+                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Icon(aiSuggestionIcon(suggestion.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Text(suggestion.text, fontSize = 10.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AiTypingIndicator(isPersian: Boolean) {
     val motion = rememberInfiniteTransition(label = "ai-typing")
