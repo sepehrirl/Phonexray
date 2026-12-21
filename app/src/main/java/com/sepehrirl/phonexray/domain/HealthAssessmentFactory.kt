@@ -9,7 +9,7 @@ data class HealthTestResult(
 ) {
     init {
         require(confidence in 0f..1f)
-        require(status == HealthDataStatus.AVAILABLE || score == null)
+        require((status == HealthDataStatus.AVAILABLE) == (score != null))
         require(score == null || score in 0..100)
     }
 }
