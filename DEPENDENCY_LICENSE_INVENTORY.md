@@ -10,7 +10,8 @@ This is a resolved dependency metadata inventory for the audited Android release
 - **117 resolved artifacts** in `releaseRuntimeClasspath`.
 - **116 artifacts** report Apache-2.0 metadata (two equivalent upstream labels: “The Apache Software License, Version 2.0” and “The Apache License, Version 2.0”).
 - **1 artifact** reports BSD-3-Clause.
-- All 117 entries include both a license name and license URL.
+- All 144 entries include both a license name and license URL.
+- Haze 1.5.4 and its Android/materials artifacts are included and report Apache-2.0.
 - The report's `importedModules` list is empty; this report does not prove that every Gradle build plugin or plugin transitive is covered.
 
 The machine-readable Android report and HTML inventory were uploaded in the CI artifact `PhoneXray-dependency-license-audit`.
@@ -39,6 +40,7 @@ Other non-MIT metadata in the toolchain graph includes CC0-1.0, BSD-2-Clause, BS
 ## Existing bundled assets and notices
 
 - Estedad variable font: SIL Open Font License 1.1; full notice at `app/src/main/assets/fonts/OFL-Estedad.txt`.
+- Haze 1.5.4: Apache License 2.0; source and license at https://github.com/chrisbanes/haze/tree/1.5.4 and notice in `THIRD_PARTY_NOTICES.md`.
 - Android UI engineering skill materials: MIT; upstream notice retained in `.github/skills/android-ui-engineering/LICENSE`.
 - Modern Jetpack Compose skill materials: MIT; upstream notice retained in `.github/skills/modern-jetpack-compose/LICENSE`.
 - PhoneXray name, logo, and original screenshots are project branding/assets and are not granted under the source-code MIT license; see `THIRD_PARTY_NOTICES.md`.

@@ -1,6 +1,11 @@
 package com.sepehrirl.phonexray.ui
 
 import com.sepehrirl.phonexray.ai.AiServiceStatus
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import dev.chrisbanes.haze.materials.HazeMaterials
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,6 +20,24 @@ import com.sepehrirl.phonexray.widgets.PhoneXrayLargeWidgetProvider
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,12 +81,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -141,7 +163,7 @@ fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPrefe
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
@@ -165,7 +187,9 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     }
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
+    val layoutDirection = LocalLayoutDirection.current
     val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
     BackHandler(enabled = selectedTab != 0) { selectedTab = backTarget }
     Scaffold(
@@ -199,33 +223,264 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             )
             }
         },
-        bottomBar = {
-            if (selectedTab != 10) {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) {
-                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = null) }, label = { Text(if (fa) "خانه" else "Home", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Memory, contentDescription = null) }, label = { Text(if (fa) "حسگرها" else "Sensors", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Tv, contentDescription = null) }, label = { Text(if (fa) "نمایشگر" else "Display", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.BatteryChargingFull, contentDescription = null) }, label = { Text(if (fa) "باتری" else "Battery", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 10, onClick = { aiViewModel.refreshStatus(); selectedTab = 10 }, icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) }, label = { Text(if (fa) "هوش مصنوعی" else "AI", fontSize = 10.sp) })
-                NavigationBarItem(selected = selectedTab == 4 || selectedTab in setOf(5, 6, 7, 9), onClick = { selectedTab = 4 }, icon = { Icon(Icons.Default.MoreHoriz, contentDescription = null) }, label = { Text(if (fa) "ابزارها" else "Tools", fontSize = 10.sp) })
-            }
-            }
-        },
+        bottomBar = {},
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        when (selectedTab) {
-            0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), Modifier.padding(padding)) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, Modifier.padding(padding))
-            1 -> SensorLab(sensors, fa, Modifier.padding(padding))
-            2 -> display?.let { DisplayDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Reading display specifications…", fa), Modifier.padding(padding))
-            3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", Modifier.padding(padding))
-            4 -> MoreToolsScreen(fa, Modifier.padding(padding)) { selectedTab = it }
-            5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Preparing Xray report…", fa), Modifier.padding(padding))
-            6 -> system?.let { SystemIntelligenceScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), Modifier.padding(padding))
-            7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, Modifier.padding(padding)) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), Modifier.padding(padding))
-            9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, Modifier.padding(padding)) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", Modifier.padding(padding))
-            10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = Modifier.padding(padding))
-            else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, Modifier.padding(padding))
+        Box(Modifier.fillMaxSize()) {
+            AnimatedContent(
+                modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                targetState = selectedTab,
+                transitionSpec = {
+                    val isForward = targetState > initialState
+                    val direction = if (isForward == (layoutDirection == LayoutDirection.Ltr)) 1 else -1
+                    (fadeIn(animationSpec = tween(180)) +
+                        slideInHorizontally(
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessMediumLow,
+                                dampingRatio = Spring.DampingRatioNoBouncy
+                            )
+                        ) { direction * it / 12 }) togetherWith
+                        (fadeOut(animationSpec = tween(140)) +
+                            slideOutHorizontally(
+                                animationSpec = spring(
+                                    stiffness = Spring.StiffnessMediumLow,
+                                    dampingRatio = Spring.DampingRatioNoBouncy
+                                )
+                            ) { -direction * it / 16 })
+                },
+                label = "PhoneXray page transition"
+            ) { tab ->
+                val pageModifier = Modifier.padding(padding)
+                when (tab) {
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
+                    1 -> SensorLab(sensors, fa, pageModifier)
+                    2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
+                    3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
+                    4 -> MoreToolsScreen(fa, pageModifier) { selectedTab = it }
+                    5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
+                    6 -> system?.let { SystemIntelligenceScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), pageModifier)
+                    7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), pageModifier)
+                    9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, pageModifier) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", pageModifier)
+                    10 -> PhoneXrayAiScreen(aiViewModel, fa, snapshot?.let { s -> "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}" }.orEmpty(), onBack = { selectedTab = 0 }, modifier = pageModifier)
+                    else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, pageModifier)
+                }
+            }
+
+            if (selectedTab != 10) {
+                FloatingGlassNavigationBar(
+                    hazeState = hazeState,
+                    selectedTab = selectedTab,
+                    isPersian = fa,
+                    onNavigate = { destination ->
+                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination != selectedTab) selectedTab = destination
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
         }
+    }
+}
+
+internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
+    if (itemTab == 4) currentTab == 4 || currentTab in setOf(5, 6, 7, 9)
+    else currentTab == itemTab
+
+internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
+    0 -> 0
+    1 -> 1
+    2 -> 2
+    3 -> 3
+    10 -> 4
+    4, 5, 6, 7, 9 -> 5
+    else -> null
+}
+
+@OptIn(ExperimentalHazeMaterialsApi::class)
+@Composable
+private fun FloatingGlassNavigationBar(
+    hazeState: HazeState,
+    selectedTab: Int,
+    isPersian: Boolean,
+    onNavigate: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = remember { RoundedCornerShape(30.dp) }
+    val activeIndex = floatingNavigationIndexForTab(selectedTab)
+
+    Box(
+        modifier = modifier.shadow(elevation = 18.dp, shape = shape, clip = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .hazeEffect(
+                    state = hazeState,
+                    style = HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surface)
+                )
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.14f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.08f)
+                        )
+                    ),
+                    shape
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.42f),
+                            Color.White.copy(alpha = 0.12f),
+                            Color.White.copy(alpha = 0.28f)
+                        )
+                    ),
+                    shape = shape
+                )
+                .padding(6.dp)
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val slotWidth = maxWidth / 6
+                val indicatorOffset by animateDpAsState(
+                    targetValue = slotWidth * (activeIndex ?: 0),
+                    animationSpec = spring(
+                        stiffness = Spring.StiffnessMediumLow,
+                        dampingRatio = Spring.DampingRatioNoBouncy
+                    ),
+                    label = "floating-navigation-indicator"
+                )
+
+                if (activeIndex != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = indicatorOffset)
+                            .width(slotWidth)
+                            .height(56.dp)
+                            .padding(horizontal = 2.dp, vertical = 1.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.76f),
+                                RoundedCornerShape(23.dp)
+                            )
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FloatingNavigationItem(
+                        selected = isFloatingNavigationItemSelected(selectedTab, 0),
+                        icon = Icons.Default.Home,
+                        label = if (isPersian) "خانه" else "Home",
+                        onClick = { if (selectedTab != 0) onNavigate(0) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FloatingNavigationItem(
+                        selected = isFloatingNavigationItemSelected(selectedTab, 1),
+                        icon = Icons.Default.Memory,
+                        label = if (isPersian) "حسگرها" else "Sensors",
+                        onClick = { if (selectedTab != 1) onNavigate(1) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FloatingNavigationItem(
+                        selected = isFloatingNavigationItemSelected(selectedTab, 2),
+                        icon = Icons.Default.Tv,
+                        label = if (isPersian) "نمایشگر" else "Display",
+                        onClick = { if (selectedTab != 2) onNavigate(2) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FloatingNavigationItem(
+                        selected = isFloatingNavigationItemSelected(selectedTab, 3),
+                        icon = Icons.Default.BatteryChargingFull,
+                        label = if (isPersian) "باتری" else "Battery",
+                        onClick = { if (selectedTab != 3) onNavigate(3) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FloatingNavigationItem(
+                        selected = isFloatingNavigationItemSelected(selectedTab, 10),
+                        icon = Icons.Default.AutoAwesome,
+                        label = if (isPersian) "هوش مصنوعی" else "AI",
+                        onClick = { if (selectedTab != 10) onNavigate(10) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FloatingNavigationItem(
+                        selected = isFloatingNavigationItemSelected(selectedTab, 4),
+                        icon = Icons.Default.MoreHoriz,
+                        label = if (isPersian) "ابزارها" else "Tools",
+                        onClick = { if (selectedTab != 4) onNavigate(4) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingNavigationItem(
+    selected: Boolean,
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = spring(
+            stiffness = Spring.StiffnessMedium,
+            dampingRatio = Spring.DampingRatioNoBouncy
+        ),
+        label = "navigation-item-content"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.12f else 1f,
+        animationSpec = spring(
+            stiffness = Spring.StiffnessMedium,
+            dampingRatio = Spring.DampingRatioNoBouncy
+        ),
+        label = "navigation-item-icon-scale"
+    )
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = label
+                role = Role.Tab
+                stateDescription = if (selected) "Selected" else "Not selected"
+            }
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 1.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier
+                .size(22.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
+        )
+        Text(
+            text = label,
+            color = contentColor,
+            fontSize = 9.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }
 
@@ -242,7 +497,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -470,7 +725,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             Triple("Settings & support", "Language, appearance, guide, privacy and contact", 8)
         )
     }
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
@@ -528,7 +783,7 @@ private fun AdvancedDiagnosticsScreen(
         (if (isPersian) "شبکه" else "Network") to snapshot.network,
         (if (isPersian) "حافظه ذخیره‌سازی" else "Storage") to snapshot.storage
     )
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             DiagnosticScreenHeader(
                 eyebrow = if (isPersian) "آزمایشگاه سخت‌افزار" else "ADVANCED HARDWARE LAB",
@@ -579,7 +834,7 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -659,7 +914,7 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -740,7 +995,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -868,7 +1123,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -1012,7 +1267,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -1602,7 +1857,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     var showDeviceContextConsent by rememberSaveable { mutableStateOf(false) }
     val includeDeviceContext by aiViewModel.includeDiagnostics.collectAsStateWithLifecycle()
     val fa = preferences.language == AppLanguage.PERSIAN
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (fa) "شخصی‌سازی" else "PERSONALIZATION", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
