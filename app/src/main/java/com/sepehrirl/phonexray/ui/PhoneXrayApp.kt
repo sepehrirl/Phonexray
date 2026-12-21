@@ -285,13 +285,14 @@ internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Bo
     if (itemTab == 4) currentTab == 4 || currentTab in setOf(5, 6, 7, 9)
     else currentTab == itemTab
 
-internal fun floatingNavigationIndexForTab(tab: Int): Int = when (tab) {
+internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     1 -> 1
     2 -> 2
     3 -> 3
     10 -> 4
-    else -> 5
+    4, 5, 6, 7, 9 -> 5
+    else -> null
 }
 
 @Composable
@@ -344,18 +345,20 @@ private fun FloatingGlassNavigationBar(
                     label = "floating-navigation-indicator"
                 )
 
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = indicatorOffset)
-                        .width(slotWidth)
-                        .height(56.dp)
-                        .padding(horizontal = 2.dp, vertical = 1.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.76f),
-                            RoundedCornerShape(23.dp)
-                        )
-                )
+                if (activeIndex != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = indicatorOffset)
+                            .width(slotWidth)
+                            .height(56.dp)
+                            .padding(horizontal = 2.dp, vertical = 1.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.76f),
+                                RoundedCornerShape(23.dp)
+                            )
+                    )
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
