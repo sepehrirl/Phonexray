@@ -17,9 +17,11 @@ The Android SBOM uses resolved Gradle dependency graphs. The Worker SBOM is base
 
 ## Vulnerability and update monitoring
 
-- `.github/workflows/codeql.yml` analyzes Java/Kotlin and JavaScript/TypeScript with the CodeQL security-extended query suite.
+- `.github/workflows/codeql.yml` analyzes Java/Kotlin and JavaScript/TypeScript in separate jobs. Java/Kotlin uses a traced Gradle build; JavaScript/TypeScript uses source-based extraction.
 - `.github/workflows/dependency-review.yml` reviews dependency changes in pull requests and fails on high or critical severity advisories.
 - `.github/dependabot.yml` schedules weekly update checks for Gradle, npm and GitHub Actions.
+
+**Repository prerequisite:** GitHub Dependency Review requires the repository Dependency Graph feature to be enabled. The first run on this branch reported that Dependency Graph is currently disabled for this repository. Until an administrator enables it under repository Settings → Security → Code security and analysis → Dependency graph, that check cannot execute. This is a repository setting, not an application-code failure.
 
 These systems identify known advisories and code patterns; they do not prove that the application is secure. Findings require human triage and remediation.
 
@@ -29,7 +31,8 @@ The SBOM workflow does not build, sign, publish or replace the Android applicati
 
 ## Remaining work
 
-- [ ] Verify all workflows pass on GitHub Actions.
+- [ ] Verify all workflows pass on GitHub Actions after the CodeQL build-mode correction.
+- [ ] Enable GitHub Dependency Graph and rerun Dependency Review.
 - [ ] Inspect SBOM component counts, metadata and dependency relationships.
 - [ ] Repair and commit a valid npm lockfile before claiming reproducible Worker dependency resolution.
 - [ ] Triage CodeQL and Dependency Review findings.
