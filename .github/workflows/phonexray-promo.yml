@@ -37,8 +37,15 @@ jobs:
         run: npx remotion browser ensure
       - name: Typecheck
         run: npm run typecheck
-      - name: Render MP4
+      - name: Render and master MP4
         run: npm run render
+      - name: Validate MP4 metadata
+        run: |
+          test -s out/PhoneXray-Promo.mp4
+          video="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0:s=x out/PhoneXray-Promo.mp4)"
+          test "$video" = "1080x1920x30/1"
+          audio="$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of csv=p=0:s=x out/PhoneXray-Promo.mp4)"
+          test "$audio" = "aacx48000x2"
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
         with:

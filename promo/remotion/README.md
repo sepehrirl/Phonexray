@@ -10,7 +10,7 @@ A standalone Remotion project for a Persian-first vertical PhoneXray launch film
 - Duration: 26 seconds
 - Language: Persian-first, with the official English tagline
 - Voiceover: none
-- Audio: original procedural ambient bed and original synthesized UI effects
+- Audio: original procedural ambient bed and original synthesized UI effects, mastered for social playback
 
 ## Creative direction
 
@@ -25,7 +25,7 @@ A dark, high-contrast hardware-lab visual system using the actual PhoneXray gree
 
 ## Run locally
 
-Requires Node.js 22+.
+Requires Node.js 22+ and FFmpeg/ffprobe available on `PATH`.
 
 ```bash
 npm install
@@ -33,7 +33,7 @@ npm run typecheck
 npm run render
 ```
 
-The render command creates original audio files, then writes:
+The render command creates original audio files, renders the film, and masters the soundtrack to approximately -16 LUFS integrated loudness with a -1.5 dBTP ceiling. It writes:
 
 `out/PhoneXray-Promo.mp4`
 
@@ -46,7 +46,7 @@ npx remotion studio src/index.ts
 
 ## GitHub Actions
 
-The dedicated workflow is included in this PR. GitHub only starts pull_request workflows that already exist on the default branch, so this first PR will not trigger its newly added workflow by itself. After this workflow is merged into the default branch, later PR changes to this folder trigger the type-check + render job, and the workflow can also be started manually with workflow_dispatch.
+The `pull_request` workflow runs the type-check, renders the MP4, validates its video/audio stream metadata, and uploads a successful output as the `PhoneXray-Promo-1080x1920` artifact.
 
 ## Source assets
 
