@@ -46,7 +46,7 @@ npx remotion studio src/index.ts
 
 ## GitHub Actions
 
-Opening or updating a PR that changes this folder triggers the dedicated workflow. The workflow type-checks the project, generates its original audio, renders the MP4, and uploads the file as a workflow artifact.
+The dedicated workflow is included in this PR. GitHub only starts pull_request workflows that already exist on the default branch, so this first PR will not trigger its newly added workflow by itself. After this workflow is merged into the default branch, later PR changes to this folder trigger the type-check + render job, and the workflow can also be started manually with workflow_dispatch.
 
 ## Source assets
 
