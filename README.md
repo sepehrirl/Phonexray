@@ -20,7 +20,16 @@ Active MVP development. The app currently includes a native device overview, a s
 
 ## License and contributions
 
-PhoneXray-owned source code is licensed under the MIT License; third-party assets and materials remain subject to their own licenses. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions are welcome; please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues should be reported privately using [SECURITY.md](SECURITY.md).
+PhoneXray-owned source code is licensed under the MIT License; third-party assets and materials remain subject to their own licenses. See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the [open-source compliance process](docs/OPEN_SOURCE_COMPLIANCE.md). Contributions are welcome; please read [CONTRIBUTING.md](CONTRIBUTING.md). Security issues should be reported privately using [SECURITY.md](SECURITY.md).
+
+## Privacy and security
+
+- [PhoneXray Privacy Policy](PRIVACY_POLICY.md)
+- [Data-flow map](docs/DATA_FLOW.md)
+- [Security controls and limitations](docs/SECURITY_CONTROLS.md)
+- [Legal and compliance readiness roadmap](docs/LEGAL_COMPLIANCE_ROADMAP.md)
+
+These documents describe the repository's current documented behavior; they are not third-party certifications or legal advice. Review them against the exact release commit before each store submission.
 
 ## Online AI service
 
@@ -51,7 +60,8 @@ The debug APK is for testing only; a separately signed release build is required
 - Battery status, Android-reported health state, charging source, voltage, temperature, current, and charge counter when exposed
 - Unified report with per-reading value, status, source, confidence, capture timestamp, and API-availability coverage
 - Local PDF export and Android share sheet; report data is not automatically uploaded
-- Hardware Explorer: SoC model when exposed (Android 12+), board/hardware/device/product identifiers, supported ABIs, app process bitness, reported OpenGL ES version, and normalized Android system-feature inventory\n- System build information: device codename, product, hardware, bootloader string, build fingerprint, build type/tags, security patch, kernel version, supported ABIs, process bitness, and uptime
+- Hardware Explorer: SoC model when exposed (Android 12+), board/hardware/device/product identifiers, supported ABIs, app process bitness, reported OpenGL ES version, and normalized Android system-feature inventory
+- System build information: device codename, product, hardware, bootloader string, build fingerprint, build type/tags, security patch, kernel version, supported ABIs, process bitness, and uptime
 - Public Android thermal status and power-save mode when available
 - Persistent app preferences using DataStore: English/Persian selection, RTL layout direction, and dark/light/system Material theme mode (custom diagnostic panels retain the dark brand palette)
 - Opt-in smart status and warning notifications; status shows the last snapshot collected while the app is active, and alerts are evaluated during app refreshes rather than through continuous background monitoring
@@ -69,6 +79,8 @@ Android does not expose every chipset, GPU, CPU frequency, battery-health, or th
 Core diagnostics and saved reports are processed and stored locally. A minimal widget snapshot and notification preferences are also stored in app-private storage on this device. The smart status notification and widgets show the latest snapshot collected while the app is active; widgets support manual refresh and Android-managed periodic updates. PhoneXray does not run continuous background polling for these features. Device alerts are evaluated when diagnostics refresh in the app. The optional online AI assistant sends the messages you submit to the PhoneXray Cloudflare Worker for inference. A short hardware summary is enabled by default after the first-use approval prompt; users can disable it in Settings or the AI screen. PhoneXray does not require an account and does not include ads or advertising-ID tracking.
 
 The app uses Android internet and network-state permissions. Android's notification permission is requested only when you turn on notifications in Settings. It does not request contacts, SMS, call logs, location, camera, or microphone access.
+
+For the full data-handling explanation, read the [Privacy Policy](PRIVACY_POLICY.md) and [Data Flow Map](docs/DATA_FLOW.md).
 
 ## Developer support
 
