@@ -98,8 +98,8 @@ const PhoneFrame: React.FC<{scale?:number;tilt?:number}> = ({scale=1,tilt=0}) =>
         <div style={{borderRadius:24,padding:22,background:"rgba(155,234,112,.08)",border:"1px solid rgba(155,234,112,.24)"}}>
           <div style={{fontFamily:FONT,fontSize:22,color:TEXT,fontWeight:800}}>Hardware diagnostics</div>
           <div style={{fontFamily:FONT,fontSize:17,color:MUTED,marginTop:8}}>A clearer view of your device</div>
-          <div style={{height:8,background:"rgba(255,255,255,.08)",borderRadius:12,marginTop:24,overflow:"hidden"}}>
-            <div style={{height:"100%",width:"78%",background:GREEN,borderRadius:12}}/>
+          <div style={{display:"flex",gap:8,marginTop:24}}>
+            {["CPU","BATTERY","DISPLAY"].map((item)=><span key={item} style={{padding:"7px 12px",borderRadius:999,border:"1px solid rgba(155,234,112,.2)",background:"rgba(155,234,112,.07)",color:GREEN,fontFamily:FONT,fontSize:13,letterSpacing:1}}>{item}</span>)}
           </div>
         </div>
         {["Processor & memory","Battery diagnostics","Display information","Sensor inventory"].map((item,i)=>(
@@ -222,10 +222,10 @@ const ReportScene: React.FC = () => {
         {["VALUE","SOURCE","STATUS"].map(x=><div key={x} style={{flex:1,fontFamily:FONT,fontSize:16,color:MUTED,textAlign:"center",letterSpacing:1}}>{x}</div>)}
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
-        <ReportRow name="Battery" detail="Recorded" delay={12}/>
-        <ReportRow name="Display" detail="Recorded" delay={20}/>
-        <ReportRow name="Sensors" detail="Available" delay={28}/>
-        <ReportRow name="System" detail="Recorded" delay={36}/>
+        <ReportRow name="Battery" detail="Source tracked" delay={12}/>
+        <ReportRow name="Display" detail="Status tracked" delay={20}/>
+        <ReportRow name="Sensors" detail="Availability-aware" delay={28}/>
+        <ReportRow name="System" detail="Time recorded" delay={36}/>
       </div>
       <div style={{marginTop:24,padding:22,borderRadius:18,background:"rgba(155,234,112,.07)",border:"1px solid rgba(155,234,112,.18)"}}>
         <div style={{fontFamily:FONT,fontSize:22,color:GREEN,fontWeight:800}}>Source-aware readings</div>
