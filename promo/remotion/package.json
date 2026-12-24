@@ -6,7 +6,7 @@
   "scripts": {
     "generate-audio": "node scripts/generate-audio.mjs",
     "typecheck": "tsc --noEmit",
-    "render": "npm run generate-audio && remotion render src/index.ts PhoneXrayAd out/PhoneXray-Promo-raw.mp4 --codec=h264 --crf=18 && ffmpeg -y -i out/PhoneXray-Promo-raw.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11 -map 0:v:0 -map 0:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 -movflags +faststart out/PhoneXray-Promo.mp4 && rm out/PhoneXray-Promo-raw.mp4"
+    "render": "npm run generate-audio && remotion render src/index.ts PhoneXrayAd out/PhoneXray-Promo-raw.mp4 --codec=h264 --crf=18 && ffmpeg -y -i out/PhoneXray-Promo-raw.mp4 -af loudnorm=I=-14:TP=-1.5:LRA=11 -map 0:v:0 -map 0:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 -movflags +faststart out/PhoneXray-Promo.mp4 && rm out/PhoneXray-Promo-raw.mp4"
   },
   "dependencies": {
     "@remotion/media": "4.0.551",
