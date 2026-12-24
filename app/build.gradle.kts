@@ -1,6 +1,7 @@
 import com.github.jk1.license.render.InventoryHtmlReportRenderer
 import com.github.jk1.license.render.JsonReportRenderer
 import com.github.jk1.license.render.ReportRenderer
+import org.cyclonedx.gradle.CyclonedxDirectTask
 import java.util.Properties
 
 plugins {
@@ -121,6 +122,14 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// The Android SBOM describes the shipped release runtime graph, not test/debug-only
+// dependencies. Root build/plugin dependencies are captured by the root direct SBOM.
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+    includeConfigs = listOf("releaseRuntimeClasspath")
+    includeBuildEnvironment = true
+    failOnUnresolvedDependencies = true
 }
 
 licenseReport {
