@@ -22,21 +22,23 @@ The Android SBOM uses resolved Gradle dependency graphs. The Worker SBOM is base
 - `.github/workflows/codeql.yml` analyzes Java/Kotlin and JavaScript/TypeScript in separate jobs. Java/Kotlin uses a traced Gradle build; JavaScript/TypeScript uses source-based extraction.
 - `.github/workflows/dependency-review.yml` reviews dependency changes in pull requests and fails on high or critical severity advisories.
 - `.github/dependabot.yml` schedules weekly update checks for Gradle, npm and GitHub Actions.
+- The SBOM workflow runs weekly and on dependency-related pull requests/pushes. Its OSV-Scanner job downloads the generated SBOM artifact and checks CycloneDX and SPDX Package URLs against the OSV vulnerability database. Results are uploaded to GitHub code scanning as SARIF.
 
-**Repository prerequisite:** GitHub Dependency Review requires the repository Dependency Graph feature to be enabled. The first run on this branch reported that Dependency Graph is currently disabled for this repository. Until an administrator enables it under repository Settings → Security → Code security and analysis → Dependency graph, that check cannot execute. This is a repository setting, not an application-code failure.
+**OSV enforcement mode:** The first integration is informational (`fail-on-vuln: false)). This allows maintainers to review and triage pre-existing findings without unexpectedly blocking unrelated pull requests. After establishing and reviewing the baseline, the project can consider a stricter merge gate. A clean scan is not proof that software has no vulnerabilities; it means no matching known advisories were reported for the scanned package identifiers at that time.
+
+**Repository prerequisite:** GitHub Dependency Review requires the repository Dependency Graph feature to be enabled. It is now enabled and the Dependency Review check passed on the SPDX branch's latest verification run.
 
 These systems identify known advisories and code patterns; they do not prove that the application is secure. Findings require human triage and remediation.
 
 ## Artifact scope
 
-The SBOM workflow does not build, sign, publish or replace the Android application. It produces dependency inventory documents only. No submitted Myket APK is modified by this workflow.
+The SBOM workflow does not build, sign, publish or replace the Android application. It produces dependency inventory documents and vulnerability scan results only. No submitted Myket APK is modified by this workflow.
 
 ## Remaining work
 
-- [ ] Verify all workflows pass on GitHub Actions after the CodeQL build-mode correction.
-- [ ] Enable GitHub Dependency Graph and rerun Dependency Review.
-- [ ] Inspect SBOM component counts, metadata and dependency relationships in both formats.
+- [ ] Verify all workflows pass, including the OSV reusable workflow, on GitHub Actions.
+- [ ] Inspect SBOM component counts, metadata, Package URL coverage and dependency relationships in both formats.
 - [ ] Repair and commit a valid npm lockfile before claiming reproducible Worker dependency resolution.
-- [ ] Triage CodeQL and Dependency Review findings.
+- [ ] Triage any OSV, CodeQL and Dependency Review findings.
 - [ ] Evaluate signed provenance/attestation separately.
 - [ ] Update the main compliance roadmap after this automation PR is accepted.
