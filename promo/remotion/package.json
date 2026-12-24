@@ -1,0 +1,23 @@
+{
+  "name": "phonexray-promo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A vertical Persian-first PhoneXray promotional film built with Remotion.",
+  "scripts": {
+    "generate-audio": "node scripts/generate-audio.mjs",
+    "typecheck": "tsc --noEmit",
+    "render": "npm run generate-audio && remotion render src/index.ts PhoneXrayAd out/PhoneXray-Promo.mp4 --codec=h264 --crf=18"
+  },
+  "dependencies": {
+    "@remotion/media": "4.0.557",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.557"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.557",
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.8",
+    "typescript": "^5.7.3"
+  }
+}

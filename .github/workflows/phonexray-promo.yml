@@ -1,0 +1,48 @@
+name: PhoneXray Promo Render
+
+on:
+  pull_request:
+    paths:
+      - "promo/remotion/**"
+      - ".github/workflows/phonexray-promo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phonexray-promo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Typecheck and render vertical promo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: promo/remotion
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: promo/remotion/package.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Remotion browser
+        run: npx remotion browser ensure
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Render MP4
+        run: npm run render
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneXray-Promo-1080x1920
+          path: promo/remotion/out/PhoneXray-Promo.mp4
+          if-no-files-found: error
+          retention-days: 30
