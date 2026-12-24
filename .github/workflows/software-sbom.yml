@@ -30,6 +30,10 @@ jobs:
   generate-sbom:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -116,6 +120,19 @@ jobs:
                   raise SystemExit(f"Missing SPDX JSON-LD @graph in {path}")
               print(f"Validated {path}: {len(spdx['@graph'])} graph elements")
           PY
+
+      - name: Generate signed provenance attestations for SBOM files
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            build/reports/cyclonedx/bom.json
+            build/reports/cyclonedx/bom.spdx.json
+            app/build/reports/cyclonedx-direct/bom.json
+            app/build/reports/cyclonedx-direct/bom.spdx.json
+            build/reports/cyclonedx-direct/bom.json
+            build/reports/cyclonedx-direct/bom.spdx.json
+            cloudflare/phone-xray-ai/worker-bom.cdx.json
+            cloudflare/phone-xray-ai/worker-bom.spdx.json
 
       - name: Upload CycloneDX and SPDX SBOM artifacts
         uses: actions/upload-artifact@v4

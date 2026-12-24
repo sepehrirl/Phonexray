@@ -1,6 +1,6 @@
 # PhoneXray Supply-chain Automation
 
-**Status:** Implemented on the `security/sbom-dependency-scanning` branch; pending CI verification and review.
+**Status:** Implemented across the stacked security pull requests; final GitHub Actions verification is pending.
 
 ## SBOM generation
 
@@ -24,21 +24,37 @@ The Android SBOM uses resolved Gradle dependency graphs. The Worker SBOM is base
 - `.github/dependabot.yml` schedules weekly update checks for Gradle, npm and GitHub Actions.
 - The SBOM workflow runs weekly and on dependency-related pull requests/pushes. Its OSV-Scanner job downloads the generated SBOM artifact and checks CycloneDX and SPDX Package URLs against the OSV vulnerability database. Results are uploaded to GitHub code scanning as SARIF.
 
-**OSV enforcement mode:** The first integration is informational (`fail-on-vuln: false)). This allows maintainers to review and triage pre-existing findings without unexpectedly blocking unrelated pull requests. After establishing and reviewing the baseline, the project can consider a stricter merge gate. A clean scan is not proof that software has no vulnerabilities; it means no matching known advisories were reported for the scanned package identifiers at that time.
+**OSV enforcement mode:** The first integration is informational (`fail-on-vuln: false`). This allows maintainers to review and triage pre-existing findings without unexpectedly blocking unrelated pull requests. After establishing and reviewing the baseline, the project can consider a stricter merge gate. A clean scan is not proof that software has no vulnerabilities; it means no matching known advisories were reported for the scanned package identifiers at that time.
 
 **Repository prerequisite:** GitHub Dependency Review requires the repository Dependency Graph feature to be enabled. It is now enabled and the Dependency Review check passed on the SPDX branch's latest verification run.
 
 These systems identify known advisories and code patterns; they do not prove that the application is secure. Findings require human triage and remediation.
 
+## Artifact provenance attestations
+
+After validating the generated CycloneDX and SPDX documents, the workflow uses GitHub's `actions/attest` action to create signed provenance attestations for the SBOM files themselves. The attestation records verifiable provenance for each SBOM file digest and links it to the GitHub Actions workflow context.
+
+The attestation job receives only the additional `id-token: write` and `attestations: write` permissions required to request a short-lived Sigstore signing certificate and publish the attestation. These permissions are scoped to the SBOM-generation job.
+
+These attestations establish the provenance of the SBOM documents; they do **not** attest to an Android APK, certify that the dependency inventory is complete or vulnerability-free, or replace APK signing. The submitted Myket APK is not built, signed, published, or changed by this workflow.
+
+After a successful workflow run, an SBOM file's attestation can be checked with GitHub CLI, for example:
+
+```bash
+gh attestation verify path/to/bom.json -R sepehrirl/Phonexray
+```
+
+Verification must succeed against the expected repository identity before trusting the provenance claim.
+
 ## Artifact scope
 
-The SBOM workflow does not build, sign, publish or replace the Android application. It produces dependency inventory documents and vulnerability scan results only. No submitted Myket APK is modified by this workflow.
+The SBOM workflow produces dependency inventory documents, provenance attestations for those documents, and vulnerability scan results only. It does not build, sign, publish or replace the Android application. No submitted Myket APK is modified by this workflow.
 
 ## Remaining work
 
-- [ ] Verify all workflows pass, including the OSV reusable workflow, on GitHub Actions.
+- [ ] Verify all workflows pass, including the OSV reusable workflow and attestation step, on GitHub Actions.
 - [ ] Inspect SBOM component counts, metadata, Package URL coverage and dependency relationships in both formats.
 - [ ] Repair and commit a valid npm lockfile before claiming reproducible Worker dependency resolution.
 - [ ] Triage any OSV, CodeQL and Dependency Review findings.
-- [ ] Evaluate signed provenance/attestation separately.
+- [ ] Consider pinning all third-party GitHub Actions to reviewed full commit SHAs.
 - [ ] Update the main compliance roadmap after this automation PR is accepted.
