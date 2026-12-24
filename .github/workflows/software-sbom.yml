@@ -1,0 +1,97 @@
+name: Software Bill of Materials
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - "cloudflare/phone-xray-ai/**"
+      - ".github/workflows/software-sbom.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - "cloudflare/phone-xray-ai/**"
+      - ".github/workflows/software-sbom.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-sbom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Generate Android aggregate and direct CycloneDX SBOMs
+        run: gradle cyclonedxBom --no-daemon --stacktrace
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve Worker dependency tree
+        working-directory: cloudflare/phone-xray-ai
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Generate Worker CycloneDX SBOM
+        working-directory: cloudflare/phone-xray-ai
+        run: npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --spec-version 1.6 --output-file worker-bom.cdx.json
+
+      - name: Validate SBOM outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          paths = [
+              Path("build/reports/cyclonedx/bom.json"),
+              Path("app/build/reports/cyclonedx-direct/bom.json"),
+              Path("build/reports/cyclonedx-direct/bom.json"),
+              Path("cloudflare/phone-xray-ai/worker-bom.cdx.json"),
+          ]
+          for path in paths:
+              if not path.is_file():
+                  raise SystemExit(f"Missing expected SBOM: {path}")
+              bom = json.loads(path.read_text(encoding="utf-8"))
+              if bom.get("bomFormat") != "CycloneDX":
+                  raise SystemExit(f"Unexpected BOM format in {path}")
+              if not bom.get("specVersion") or not isinstance(bom.get("components"), list):
+                  raise SystemExit(f"Malformed CycloneDX document: {path}")
+              print(f"Validated {path}: {len(bom['components'])} components, CycloneDX {bom['specVersion']}")
+          PY
+
+      - name: Upload CycloneDX SBOM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneXray-CycloneDX-SBOM
+          path: |
+            build/reports/cyclonedx/**
+            build/reports/cyclonedx-direct/**
+            app/build/reports/cyclonedx-direct/**
+            cloudflare/phone-xray-ai/worker-bom.cdx.json
+          if-no-files-found: error
+          retention-days: 30
