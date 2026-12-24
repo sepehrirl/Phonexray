@@ -64,7 +64,7 @@ Pinned action releases currently include:
 
 Pinning prevents a mutable version tag from silently changing the code executed by a workflow. It does not eliminate vulnerabilities in the pinned action itself; pins must be reviewed and deliberately updated as upstream releases and security advisories evolve. Dependabot can propose updates to SHA-pinned GitHub Actions, but those changes still require review.
 
-The Gitleaks container in `secret-history-scan.yml` is version-tagged separately and is not a GitHub Action reference. Its image-digest pinning is a separate follow-up.
+The Gitleaks scanner in `secret-history-scan.yml` uses the official `ghcr.io/gitleaks/gitleaks` v8.24.2 multi-platform image, pinned by its immutable OCI index digest (`sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4`). This prevents the workflow from silently receiving different image contents if a version tag is ever moved. The digest must be deliberately refreshed when upgrading Gitleaks; digest pinning does not replace review of upstream security advisories.
 
 ## Artifact scope
 
@@ -76,5 +76,6 @@ The SBOM workflow produces dependency inventory documents, provenance attestatio
 - [ ] Inspect SBOM component counts, metadata, Package URL coverage and dependency relationships in both formats.
 - [ ] Repair and commit a valid npm lockfile before claiming reproducible Worker dependency resolution.
 - [ ] Triage any OSV, CodeQL and Dependency Review findings.
-- [ ] Consider pinning all third-party GitHub Actions to reviewed full commit SHAs.
+- [x] Pin all GitHub Actions and reusable workflows to reviewed full commit SHAs.
+- [x] Pin the Gitleaks container to an immutable image digest.
 - [ ] Update the main compliance roadmap after this automation PR is accepted.
