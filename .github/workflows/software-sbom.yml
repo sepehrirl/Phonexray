@@ -59,6 +59,20 @@ jobs:
         working-directory: cloudflare/phone-xray-ai
         run: npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --spec-version 1.6 --output-file worker-bom.cdx.json
 
+      - name: Set up Node.js for SPDX conversion
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Convert CycloneDX SBOMs to SPDX 3.0.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes --package=@cdxgen/cdxgen@13.11.0 cdx-convert -i build/reports/cyclonedx/bom.json -o build/reports/cyclonedx/bom.spdx.json
+          npx --yes --package=@cdxgen/cdxgen@13.11.0 cdx-convert -i app/build/reports/cyclonedx-direct/bom.json -o app/build/reports/cyclonedx-direct/bom.spdx.json
+          npx --yes --package=@cdxgen/cdxgen@13.11.0 cdx-convert -i build/reports/cyclonedx-direct/bom.json -o build/reports/cyclonedx-direct/bom.spdx.json
+          npx --yes --package=@cdxgen/cdxgen@13.11.0 cdx-convert -i cloudflare/phone-xray-ai/worker-bom.cdx.json -o cloudflare/phone-xray-ai/worker-bom.spdx.json
+
       - name: Validate SBOM outputs
         shell: bash
         run: |
@@ -67,13 +81,20 @@ jobs:
           import json
           from pathlib import Path
 
-          paths = [
+          cyclonedx_paths = [
               Path("build/reports/cyclonedx/bom.json"),
               Path("app/build/reports/cyclonedx-direct/bom.json"),
               Path("build/reports/cyclonedx-direct/bom.json"),
               Path("cloudflare/phone-xray-ai/worker-bom.cdx.json"),
           ]
-          for path in paths:
+          spdx_paths = [
+              Path("build/reports/cyclonedx/bom.spdx.json"),
+              Path("app/build/reports/cyclonedx-direct/bom.spdx.json"),
+              Path("build/reports/cyclonedx-direct/bom.spdx.json"),
+              Path("cloudflare/phone-xray-ai/worker-bom.spdx.json"),
+          ]
+
+          for path in cyclonedx_paths:
               if not path.is_file():
                   raise SystemExit(f"Missing expected SBOM: {path}")
               bom = json.loads(path.read_text(encoding="utf-8"))
@@ -82,16 +103,27 @@ jobs:
               if not bom.get("specVersion") or not isinstance(bom.get("components"), list):
                   raise SystemExit(f"Malformed CycloneDX document: {path}")
               print(f"Validated {path}: {len(bom['components'])} components, CycloneDX {bom['specVersion']}")
+
+          for path in spdx_paths:
+              if not path.is_file():
+                  raise SystemExit(f"Missing expected SPDX document: {path}")
+              spdx = json.loads(path.read_text(encoding="utf-8"))
+              if not isinstance(spdx.get("@context"), (str, dict)):
+                  raise SystemExit(f"Missing SPDX JSON-LD @context in {path}")
+              if not isinstance(spdx.get("@graph"), list):
+                  raise SystemExit(f"Missing SPDX JSON-LD @graph in {path}")
+              print(f"Validated {path}: {len(spdx['@graph'])} graph elements")
           PY
 
-      - name: Upload CycloneDX SBOM artifacts
+      - name: Upload CycloneDX and SPDX SBOM artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PhoneXray-CycloneDX-SBOM
+          name: PhoneXray-CycloneDX-SPDX-SBOM
           path: |
             build/reports/cyclonedx/**
             build/reports/cyclonedx-direct/**
             app/build/reports/cyclonedx-direct/**
             cloudflare/phone-xray-ai/worker-bom.cdx.json
+            cloudflare/phone-xray-ai/worker-bom.spdx.json
           if-no-files-found: error
           retention-days: 30
