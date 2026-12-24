@@ -46,6 +46,26 @@ gh attestation verify path/to/bom.json -R sepehrirl/Phonexray
 
 Verification must succeed against the expected repository identity before trusting the provenance claim.
 
+## GitHub Actions pinning
+
+All third-party GitHub Actions and the OSV reusable workflow referenced by the repository's workflow files are pinned to full 40-character commit SHAs. A short version comment is retained beside each reference for maintainability. The pins were resolved from the upstream repositories' Git references; where the upstream tag was annotated, its target commit was used rather than the tag-object SHA.
+
+Pinned action releases currently include:
+
+- `actions/checkout` v4
+- `actions/setup-java` v4.9.1
+- `gradle/actions/setup-gradle` v4.4.3
+- `actions/upload-artifact` v4.6.2
+- `actions/setup-node` v4.4.0
+- `github/codeql-action` v4
+- `actions/dependency-review-action` v4.7.4
+- `actions/attest` v4.2.2
+- `google/osv-scanner-action` v2.7.1 reusable workflow
+
+Pinning prevents a mutable version tag from silently changing the code executed by a workflow. It does not eliminate vulnerabilities in the pinned action itself; pins must be reviewed and deliberately updated as upstream releases and security advisories evolve. Dependabot can propose updates to SHA-pinned GitHub Actions, but those changes still require review.
+
+The Gitleaks container in `secret-history-scan.yml` is version-tagged separately and is not a GitHub Action reference. Its image-digest pinning is a separate follow-up.
+
 ## Artifact scope
 
 The SBOM workflow produces dependency inventory documents, provenance attestations for those documents, and vulnerability scan results only. It does not build, sign, publish or replace the Android application. No submitted Myket APK is modified by this workflow.
