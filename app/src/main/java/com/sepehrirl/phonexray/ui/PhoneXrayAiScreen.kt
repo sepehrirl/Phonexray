@@ -847,5 +847,6 @@ internal fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "timeout" -> if (fa) "پاسخ‌گویی سرور بیش از حد طول کشید. دوباره تلاش کن." else "The server took too long to reply. Please retry."
     "invalid_response" -> if (fa) "پاسخ سرور قابل‌خواندن نبود. لطفاً دوباره تلاش کن." else "The server response could not be read. Please retry."
     "request_too_large", "invalid_request" -> if (fa) "درخواست معتبر نیست یا بیش از حد بزرگ است." else "The request is invalid or too large."
+    "response_too_large" -> if (fa) "پاسخ سرور بیش از حد بزرگ بود. کمی بعد دوباره تلاش کن." else "The server response was too large. Please retry shortly."
     else -> if (fa) "ارسال پیام انجام نشد. کمی بعد دوباره تلاش کن." else "Message could not be sent. Please try again later."
 }
