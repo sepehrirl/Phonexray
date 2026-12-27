@@ -212,6 +212,34 @@ describe("PhoneXray AI Worker", () => {
     expect(system).toContain("use it directly instead of asking the user to repeat it");
   });
 
+  it("sets a conservative sampling temperature for more consistent technical answers", async () => {
+    const { env, run } = environment();
+    await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "گوشی من چه مدلیه؟" }] })
+    }), env);
+    const call = run.mock.calls[0] as unknown as [string, { temperature?: number }];
+    expect(call[1].temperature).toBe(0.2);
+  });
+
+  it("requires evidence-grounded hardware answers and natural Persian without invented jargon", async () => {
+    const { env, run } = environment();
+    await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "پردازنده گوشی من چیه؟" }],
+        diagnosticsContext: "PHONE XRAY CURRENT DEVICE SNAPSHOT\nDevice: Samsung Galaxy A15\nModel: SM-A155F\nBoard: mt6789"
+      })
+    }), env);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("FACTUAL ACCURACY AND HARDWARE GROUNDING");
+    expect(system).toContain("Never infer an exact SoC from a board code");
+    expect(system).toContain("technical terminology");
+    expect(system).toContain("If the exact value is not present");
+    expect(system).toContain("If a device-identification question can be answered from the Device or Model field");
+  });
+
   it("calls Workers AI and returns the model response", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
