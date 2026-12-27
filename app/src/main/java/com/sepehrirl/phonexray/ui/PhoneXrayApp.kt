@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
+import com.sepehrirl.phonexray.ai.buildAiDeviceContext
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
@@ -218,18 +219,19 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     val healthAssessment by healthViewModel.assessment.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var aiReturnTab by rememberSaveable { mutableStateOf(0) }
     var isToolsMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var healthAnalysisRequested by rememberSaveable { mutableStateOf(false) }
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
     val layoutDirection = LocalLayoutDirection.current
-    val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
+    val backTarget = floatingNavigationBackTarget(selectedTab)
     BackHandler(enabled = isToolsMenuExpanded || selectedTab != 0) {
         if (isToolsMenuExpanded) {
             isToolsMenuExpanded = false
         } else {
             healthAnalysisRequested = false
-            selectedTab = backTarget
+            selectedTab = if (selectedTab == 10) aiReturnTarget(aiReturnTab) else backTarget
         }
     }
     Scaffold(
@@ -292,28 +294,34 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
-                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
                     1 -> SensorLab(sensors, fa, pageModifier)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
                     4 -> MoreToolsScreen(fa, pageModifier) { selectedTab = it }
                     5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
-                    6 -> system?.let { SystemIntelligenceScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting Android build information…", fa), pageModifier)
-                    7 -> hardware?.let { HardwareDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Inspecting hardware capabilities…", fa), pageModifier)
-                    9 -> advanced?.let { AdvancedDiagnosticsScreen(it, storageBenchmark, fa, viewModel::runStorageBenchmark, pageModifier) } ?: LoadingPanel(if (fa) "در حال بررسی عمیق سخت‌افزار…" else "Inspecting advanced hardware…", pageModifier)
+                    6, 7, 9 -> DeviceDetailsHub(
+                        system = system,
+                        hardware = hardware,
+                        advanced = advanced,
+                        benchmark = storageBenchmark,
+                        isPersian = fa,
+                        onRunBenchmark = viewModel::runStorageBenchmark,
+                        modifier = pageModifier
+                    )
                     11 -> DeviceHealthScreen(
                         viewModel = healthViewModel,
                         isPersian = fa,
-                        onAnalyzeWithAi = { healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
+                        onAnalyzeWithAi = { aiReturnTab = 11; healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
                         modifier = pageModifier
                     )
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
                         fa,
-                        snapshot?.let { s ->
-                            "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}"
-                        }.orEmpty(),
-                        onBack = { healthAnalysisRequested = false; selectedTab = 0 },
+                        remember(report, advanced, sensors, storageBenchmark) {
+                            buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
+                        },
+                        onBack = { healthAnalysisRequested = false; selectedTab = aiReturnTarget(aiReturnTab) },
                         modifier = pageModifier,
                         autoAnalyzeHealthReport = healthAnalysisRequested,
                         healthReportContext = healthAssessment?.let { assessment ->
@@ -349,13 +357,17 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     isPersian = fa,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
-                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination == 10) {
+                            aiReturnTab = selectedTab
+                            aiViewModel.refreshStatus()
+                        }
                         if (destination != selectedTab) selectedTab = destination
                     },
                     onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
                     toolsExpanded = isToolsMenuExpanded,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -366,7 +378,10 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     visible = isToolsMenuExpanded,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
-                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination == 10) {
+                            aiReturnTab = selectedTab
+                            aiViewModel.refreshStatus()
+                        }
                         if (destination != selectedTab) selectedTab = destination
                     },
                     modifier = Modifier
@@ -379,8 +394,14 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 }
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
-    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 9)
+    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
     else currentTab == itemTab
+
+internal fun aiReturnTarget(previousTab: Int): Int =
+    if (previousTab == 10) 0 else previousTab
+
+internal fun floatingNavigationBackTarget(tab: Int): Int =
+    if (tab in setOf(5, 6, 7, 8, 9)) 4 else 0
 
 internal fun floatingNavigationIndicatorDirection(layoutDirection: LayoutDirection): Int =
     if (layoutDirection == LayoutDirection.Ltr) 1 else -1
@@ -389,7 +410,7 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     10 -> 1
     11 -> 2
-    1, 2, 3, 4, 5, 6, 7, 9 -> 3
+    1, 2, 3, 4, 5, 6, 7, 8, 9 -> 3
     else -> null
 }
 
@@ -883,27 +904,25 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 }
 
 
+internal data class MoreToolEntry(val title: String, val description: String, val destination: Int)
+
+internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isPersian) {
+    listOf(
+        MoreToolEntry("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسهٔ گزارش کامل دستگاه", 5),
+        MoreToolEntry("جزئیات دستگاه", "اطلاعات سیستم، سخت‌افزار و سنجش‌های پیشرفته در یک بخش", 6),
+        MoreToolEntry("تنظیمات و حریم خصوصی", "زبان، ظاهر، اعلان‌ها، ویجت‌ها و کنترل داده‌ها", 8)
+    )
+} else {
+    listOf(
+        MoreToolEntry("Xray diagnostic report", "View, save and compare the complete device report", 5),
+        MoreToolEntry("Device details", "System, hardware and advanced measurements in one place", 6),
+        MoreToolEntry("Settings & privacy", "Language, appearance, notifications, widgets and data controls", 8)
+    )
+}
+
 @Composable
 private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    val tools = if (isPersian) {
-        listOf(
-            Triple("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسه گزارش‌ها", 5),
-            Triple("هوشمندی سیستم", "اطلاعات ساخت اندروید و کرنل", 6),
-            Triple("کاوشگر سخت‌افزار", "شناسه‌ها و قابلیت‌های سخت‌افزاری", 7),
-            Triple("آزمایش‌های پیشرفته", "CPU، GPU، باتری، دوربین، حافظه و شبکه", 9),
-            Triple("دستیار هوشمند PhoneXray", "گفت‌وگو و تحلیل هوشمند دستگاه", 10),
-            Triple("تنظیمات و پشتیبانی", "زبان، ظاهر، راهنما، حریم خصوصی و ارتباط", 8)
-        )
-    } else {
-        listOf(
-            Triple("Xray Diagnostic Report", "View, save and compare diagnostic reports", 5),
-            Triple("System Intelligence", "Android build and kernel information", 6),
-            Triple("Hardware Explorer", "Hardware identifiers and declared capabilities", 7),
-            Triple("Advanced Diagnostics", "CPU, GPU, battery, cameras, storage and network", 9),
-            Triple("PhoneXray AI", "Chat and intelligent device analysis", 10),
-            Triple("Settings & support", "Language, appearance, guide, privacy and contact", 8)
-        )
-    }
+    val tools = moreToolsEntries(isPersian)
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(
@@ -911,23 +930,20 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Text(if (isPersian) "مرکز ابزارها" else "TOOL CENTER", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text(if (isPersian) "امکانات بیشتر PhoneXray" else "Explore PhoneXray", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                Text(if (isPersian) "گزارش‌ها، اطلاعات عمیق سیستم و تنظیمات برنامه در یکجا." else "Reports, deep system insights and app preferences in one place.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(if (isPersian) "ابزارهای ضروری PhoneXray" else "PhoneXray essentials", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (isPersian) "ابزارهای مرتبط کنار هم قرار گرفته‌اند تا سریع‌تر به نتیجه برسی." else "Related tools are grouped together so you can get useful results faster.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
-        items(tools, key = { it.third }) { tool ->
-            val icon = when (tool.third) {
+        items(tools, key = { it.destination }) { tool ->
+            val icon = when (tool.destination) {
                 5 -> Icons.Default.Description
                 6 -> Icons.Default.Memory
-                7 -> Icons.Default.Tv
-                9 -> Icons.Default.BatteryChargingFull
-                10 -> Icons.Default.AutoAwesome
                 else -> Icons.Default.Settings
             }
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
-                    .clickable(role = Role.Button) { onSelect(tool.third) }
+                    .clickable(role = Role.Button) { onSelect(tool.destination) }
                     .padding(horizontal = 15.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(13.dp)
@@ -936,11 +952,60 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                     Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(tool.first, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(tool.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(tool.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(tool.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
                 }
                 Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             }
+        }
+    }
+}
+
+@Composable
+private fun DeviceDetailsHub(
+    system: SystemSnapshot?,
+    hardware: HardwareSnapshot?,
+    advanced: AdvancedDiagnosticsSnapshot?,
+    benchmark: AdvancedMetric?,
+    isPersian: Boolean,
+    onRunBenchmark: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedSection by rememberSaveable { mutableStateOf(0) }
+    val sections = if (isPersian) listOf("سیستم", "سخت‌افزار", "آزمایش‌ها") else listOf("System", "Hardware", "Tests")
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            sections.forEachIndexed { index, label ->
+                val selected = selectedSection == index
+                Box(
+                    modifier = Modifier.weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f))
+                        .clickable(role = Role.Tab) { selectedSection = index }
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        when (selectedSection) {
+            0 -> system?.let { SystemIntelligenceScreen(it, isPersian, Modifier.weight(1f)) }
+                ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سیستم…" else "Loading system details…", Modifier.weight(1f))
+            1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f)) }
+                ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سخت‌افزار…" else "Loading hardware details…", Modifier.weight(1f))
+            else -> advanced?.let {
+                AdvancedDiagnosticsScreen(it, benchmark, isPersian, onRunBenchmark, Modifier.weight(1f))
+            } ?: LoadingPanel(if (isPersian) "در حال آماده‌سازی آزمایش‌ها…" else "Preparing diagnostics…", Modifier.weight(1f))
         }
     }
 }
@@ -2162,7 +2227,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         } }
         item { SettingsGroup(if (fa) "اشتراک‌گذاری اطلاعات با دستیار هوشمند" else "AI DEVICE DATA SHARING") {
             Text(
-                if (fa) "پس از تأیید اولیه، خلاصه محدود فنی دستگاه به‌طور پیش‌فرض همراه پیام‌های دستیار آنلاین به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
+                if (fa) "پس از تأیید اولیه، خلاصه ساختاریافته‌ای از اطلاعات فنی جمع‌آوری‌شده دستگاه، هر بار همراه پیام AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
                 else "After first-use approval, a limited technical device summary is sent by default with online assistant messages to the PhoneXray Cloudflare Worker. This is optional and can be disabled at any time.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
@@ -2203,8 +2268,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             title = { Text(if (fa) "اجازه ارسال خلاصه دستگاه" else "Allow device summary sharing") },
             text = {
                 Text(
-                    if (fa) "با فعال‌کردن این گزینه، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده همراه پیام‌های AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست و هر زمان می‌توانی آن را خاموش کنی."
-                    else "When enabled, CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count are sent with AI messages to the PhoneXray Cloudflare Worker. This is not required for chat and can be disabled at any time."
+                    if (fa) "با فعال‌کردن این گزینه، خلاصه‌ای از مقادیر فنی موجود مانند سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری، نمایشگر، سخت‌افزار، دوربین، شبکه و حسگرها همراه هر پیام به سرور PhoneXray روی Cloudflare ارسال می‌شود؛ فقط مقادیر در دسترس Android فرستاده می‌شوند و شناسه‌های یکتای ساخت حذف می‌شوند. این کار برای گفت‌وگو ضروری نیست و هر زمان می‌توانی خاموشش کنی."
+                    else "When enabled, a summary of available technical readings—manufacturer and model, Android version, processor, RAM and storage, battery, display, hardware, cameras, network, and sensors—is sent with each message to the PhoneXray Cloudflare Worker. Only values exposed by Android are included; unique build identifiers are excluded. Chat works without sharing, and you can disable it at any time."
                 )
             },
             confirmButton = {
@@ -2238,7 +2303,7 @@ private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
 ۲. ابزارها: گزارش تشخیصی، حسگرها، اطلاعات سیستم و آزمایش‌های سخت‌افزاری را باز کن.
 ۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
 ۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
-۵. پس از تأیید اولیه، ارسال خلاصه محدود اطلاعات فنی دستگاه به‌طور پیش‌فرض روشن است؛ هر زمان می‌توانی آن را در تنظیمات یا صفحه AI خاموش کنی.
+۵. پس از تأیید اولیه، ارسال خلاصه‌ای از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض روشن است؛ این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد. فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند؛ شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. هر زمان می‌توانی اشتراک‌گذاری را در تنظیمات یا صفحه AI خاموش کنی.
 ۶. اعلان‌ها و ویجت‌ها: اعلان وضعیت و هشدارها را در تنظیمات فعال کن. از همان بخش می‌توانی ویجت کوچک، متوسط یا داشبورد بزرگ را مستقیماً به صفحه اصلی اضافه کنی. ویجت‌ها اطلاعات آخرین بررسی را نشان می‌دهند و تازه‌سازی دستی دارند؛ پایش دائمی پس‌زمینه ندارند.
 """ .trimIndent() else """
 PhoneXray quick guide
@@ -2291,7 +2356,7 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. اگر اعلان‌ها را در تنظیمات فعال کنید، مجوز اعلان اندروید درخواست می‌شود. ردکردن این مجوز مانع استفاده از سایر قابلیت‌های برنامه نیست. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای محدود از مشخصات فنی دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه شامل تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده است؛ مخاطبین، پیام‌ها، موقعیت مکانی یا فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای ساختاریافته از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد؛ فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند. شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
@@ -2327,7 +2392,7 @@ If you choose Export and share PDF, Android opens the system share sheet. The fi
 The app uses internet and network-state access for connectivity checks and its online AI assistant. If you enable notifications in Settings, Android's notification permission is requested; declining it does not block other app features. The app does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the PhoneXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a minimized technical device summary is sent by default with AI requests. It includes CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count; contacts, messages, location, and personal files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
+The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the PhoneXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a structured summary of available technical device readings is sent by default with AI requests. It may include manufacturer and model, Android version, processor, RAM and storage, battery and thermal state, display specifications, hardware capabilities, cameras, Wi-Fi signal strength, and detected sensor names; only values exposed by Android are included. Unique build identifiers such as Build fingerprint and Bootloader, contacts, messages, calls, location, installed apps, and private files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
