@@ -37,7 +37,7 @@ jobs:
           root = ET.parse("app/src/main/AndroidManifest.xml").getroot()
           android = "{http://schemas.android.com/apk/res/android}"
           found = {e.get(android + "name") for e in root if e.tag == "uses-permission"}
-          allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"}
+          allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.ACCESS_WIFI_STATE", "android.permission.POST_NOTIFICATIONS"}
           if found != allowed:
               raise SystemExit("Unexpected Android permissions declared in manifest: " + repr(found))
 
@@ -122,7 +122,7 @@ jobs:
               element.get(android + "name"): element.get(android + "protectionLevel")
               for element in root.findall("permission")
           }
-          allowed_permissions = {expected_permission, "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"}
+          allowed_permissions = {expected_permission, "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.ACCESS_WIFI_STATE", "android.permission.POST_NOTIFICATIONS"}
           unexpected = set(found) - allowed_permissions
           if unexpected or "android.permission.INTERNET" not in found or "android.permission.ACCESS_NETWORK_STATE" not in found:
               print("Unexpected or missing permissions in merged manifest:", ", ".join(found))
