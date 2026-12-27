@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.sepehrirl.phonexray.data.NetworkConnectivityReport
 import com.sepehrirl.phonexray.data.NetworkDiagnosticsRepository
 import com.sepehrirl.phonexray.data.NetworkSnapshot
+import com.sepehrirl.phonexray.data.NetworkStabilityProgress
+import com.sepehrirl.phonexray.data.NetworkStabilityResult
 import com.sepehrirl.phonexray.data.SpeedTestProgress
 import com.sepehrirl.phonexray.data.SpeedTestResult
 import kotlinx.coroutines.CancellationException
@@ -46,10 +48,20 @@ class NetworkHealthViewModel(application: Application) : AndroidViewModel(applic
     private val _speedTestResult = MutableStateFlow<SpeedTestResult?>(null)
     val speedTestResult: StateFlow<SpeedTestResult?> = _speedTestResult.asStateFlow()
 
+    private val _isStabilityTestRunning = MutableStateFlow(false)
+    val isStabilityTestRunning: StateFlow<Boolean> = _isStabilityTestRunning.asStateFlow()
+
+    private val _stabilityProgress = MutableStateFlow<NetworkStabilityProgress?>(null)
+    val stabilityProgress: StateFlow<NetworkStabilityProgress?> = _stabilityProgress.asStateFlow()
+
+    private val _stabilityResult = MutableStateFlow<NetworkStabilityResult?>(null)
+    val stabilityResult: StateFlow<NetworkStabilityResult?> = _stabilityResult.asStateFlow()
+
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
     private var speedTestJob: Job? = null
+    private var stabilityTestJob: Job? = null
 
     init {
         runCatching { connectivityManager.registerDefaultNetworkCallback(networkCallback) }
@@ -67,7 +79,7 @@ class NetworkHealthViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun runConnectivityChecks() {
-        if (_isChecking.value) return
+        if (_isChecking.value || _isSpeedTestRunning.value || _isStabilityTestRunning.value) return
         viewModelScope.launch {
             _isChecking.value = true
             _error.value = null
@@ -85,7 +97,7 @@ class NetworkHealthViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun startSpeedTest() {
-        if (_isSpeedTestRunning.value) return
+        if (_isSpeedTestRunning.value || _isStabilityTestRunning.value || _isChecking.value) return
         _error.value = null
         _speedTestResult.value = null
         _speedTestProgress.value = null
@@ -110,5 +122,33 @@ class NetworkHealthViewModel(application: Application) : AndroidViewModel(applic
         speedTestJob?.cancel()
         speedTestJob = null
         _isSpeedTestRunning.value = false
+    }
+
+    fun startStabilityTest() {
+        if (_isStabilityTestRunning.value || _isSpeedTestRunning.value || _isChecking.value) return
+        _error.value = null
+        _stabilityResult.value = null
+        _stabilityProgress.value = null
+        stabilityTestJob = viewModelScope.launch {
+            _isStabilityTestRunning.value = true
+            try {
+                _stabilityResult.value = repository.runStabilityTest { progress ->
+                    _stabilityProgress.value = progress
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                _error.value = failure.localizedMessage ?: "Network stability test failed."
+            } finally {
+                _isStabilityTestRunning.value = false
+                stabilityTestJob = null
+            }
+        }
+    }
+
+    fun cancelStabilityTest() {
+        stabilityTestJob?.cancel()
+        stabilityTestJob = null
+        _isStabilityTestRunning.value = false
     }
 }
