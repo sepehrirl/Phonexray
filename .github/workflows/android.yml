@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, refactor/unified-device-details, feat/ai-assistant-context-v2, feat/ai-per-chat-device-consent-suggestions, fix/ai-grounded-persian-responses]
+    branches: [main, release/1.3.0, refactor/unified-device-details, feat/ai-assistant-context-v2, feat/ai-per-chat-device-consent-suggestions, fix/ai-grounded-persian-responses]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -122,6 +122,14 @@ jobs:
 
           print("Merged manifest verified: documented permissions, keyboard resize, backup disabled, FileProvider non-exported.")
           PY
+
+      - name: Upload Room schema snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneXray-room-schemas
+          path: app/schemas/**/*.json
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
