@@ -13,6 +13,8 @@ import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ai.buildAiDeviceContext
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
+import com.sepehrirl.phonexray.ui.NetworkHealthScreen
+import com.sepehrirl.phonexray.ui.NetworkHealthViewModel
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
 import com.sepehrirl.phonexray.notifications.NotificationPermissionPolicy
 import android.appwidget.AppWidgetManager
@@ -171,15 +173,15 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
+fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel, networkHealthViewModel: NetworkHealthViewModel) {
     CompositionLocalProvider(LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel)
+        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel, networkHealthViewModel)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
+private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel, networkHealthViewModel: NetworkHealthViewModel) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val sensors by viewModel.sensors.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
@@ -315,6 +317,11 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         onAnalyzeWithAi = { aiReturnTab = 11; healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
                         modifier = pageModifier
                     )
+                    12 -> NetworkHealthScreen(
+                        viewModel = networkHealthViewModel,
+                        isPersian = fa,
+                        modifier = pageModifier
+                    )
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
                         fa,
@@ -394,14 +401,14 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 }
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
-    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
+    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 12)
     else currentTab == itemTab
 
 internal fun aiReturnTarget(previousTab: Int): Int =
     if (previousTab == 10) 0 else previousTab
 
 internal fun floatingNavigationBackTarget(tab: Int): Int =
-    if (tab in setOf(5, 6, 7, 8, 9)) 4 else 0
+    if (tab in setOf(5, 6, 7, 8, 9, 12)) 4 else 0
 
 internal fun floatingNavigationIndicatorDirection(layoutDirection: LayoutDirection): Int =
     if (layoutDirection == LayoutDirection.Ltr) 1 else -1
@@ -410,7 +417,7 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     10 -> 1
     11 -> 2
-    1, 2, 3, 4, 5, 6, 7, 8, 9 -> 3
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 12 -> 3
     else -> null
 }
 
