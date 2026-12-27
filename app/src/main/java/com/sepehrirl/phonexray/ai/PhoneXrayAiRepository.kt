@@ -3,6 +3,7 @@ package com.sepehrirl.phonexray.ai
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -47,13 +48,15 @@ class PhoneXrayAiRepository(context: Context) {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 AiServiceStatus.SERVICE_UNAVAILABLE
             } else {
-                val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val response = readAiResponseBody(connection.inputStream)
                 if (JSONObject(response).optString("status") == "ok") {
                     AiServiceStatus.READY
                 } else {
                     AiServiceStatus.SERVICE_UNAVAILABLE
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             AiServiceStatus.SERVICE_UNAVAILABLE
         } finally {
@@ -109,7 +112,7 @@ class PhoneXrayAiRepository(context: Context) {
             connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payloadJson) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = readAiResponseBody(stream)
             if (code !in 200..299) {
                 val errorCode = runCatching {
                     JSONObject(body).getJSONObject("error").optString("code")
@@ -130,6 +133,8 @@ class PhoneXrayAiRepository(context: Context) {
             )
         } catch (failure: AiServiceException) {
             throw failure
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: SocketTimeoutException) {
             throw AiServiceException("timeout", failure)
         } catch (failure: UnknownHostException) {
