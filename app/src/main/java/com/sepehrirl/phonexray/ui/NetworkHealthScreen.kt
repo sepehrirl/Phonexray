@@ -68,6 +68,7 @@ fun NetworkHealthScreen(
     val stabilityResult by viewModel.stabilityResult.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var showSpeedTestPrivacy by remember { mutableStateOf(false) }
+    var pendingTestMode by remember { mutableStateOf("speed") }
 
     LaunchedEffect(viewModel) {
         viewModel.refresh()
@@ -76,11 +77,11 @@ fun NetworkHealthScreen(
     if (showSpeedTestPrivacy) {
         AlertDialog(
             onDismissRequest = { showSpeedTestPrivacy = false },
-            title = { Text(if (isPersian) "اطلاع‌رسانی تست سرعت" else "Speed test privacy") },
+            title = { Text(if (isPersian) "اطلاع‌رسانی آزمایش شبکه" else "Network test privacy") },
             text = {
                 Text(
                     if (isPersian) {
-                        "برای اندازه‌گیری واقعی، داده آزمایشی به سرورهای عمومی LibreSpeed ارسال و از آن‌ها دریافت می‌شود. سرویس فهرست سرورها و اپراتور سرور انتخاب‌شده می‌توانند IP عمومی اتصال و حجم تبادل‌شده را مشاهده کنند و ممکن است طبق سیاست خودشان گزارش شبکه نگه دارند. PhoneXray نتیجه را به سرویس آمار یا AI ارسال نمی‌کند. تست می‌تواند تا حدود ۱۹۲ مگابایت داده مصرف کند."
+                        "برای آزمایش شبکه، درخواست‌هایی به سرویس فهرست سرورها و سرورهای عمومی LibreSpeed ارسال می‌شود. اپراتورهای مربوطه می‌توانند IP عمومی اتصال و حجم تبادل‌شده را مشاهده کنند و ممکن است طبق سیاست خودشان گزارش شبکه نگه دارند. PhoneXray نتیجه را به سرویس آمار یا AI ارسال نمی‌کند. تست سرعت می‌تواند تا حدود ۱۹۲ مگابایت داده مصرف کند؛ تست پایداری داده بسیار کمی مصرف می‌کند."
                     } else {
                         "A real test transfers sample data to and from public LibreSpeed servers. The selected server operator can see your public IP address and the amount of data transferred, and may log connection details under its own policy. PhoneXray does not send results to telemetry or AI services. A test may use up to about 192 MB of data."
                     }
@@ -89,7 +90,8 @@ fun NetworkHealthScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showSpeedTestPrivacy = false
-                    viewModel.startSpeedTest()
+                    if (pendingTestMode == "stability") viewModel.startStabilityTest()
+                    else viewModel.startSpeedTest()
                 }) { Text(if (isPersian) "متوجه شدم و شروع کن" else "Continue and start") }
             },
             dismissButton = {
@@ -304,7 +306,7 @@ fun NetworkHealthScreen(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = { showSpeedTestPrivacy = true },
+                        onClick = { pendingTestMode = "speed"; showSpeedTestPrivacy = true },
                         enabled = !isSpeedTestRunning && !isStabilityTestRunning && snapshot.validated,
                         modifier = Modifier.weight(1f)
                     ) {
