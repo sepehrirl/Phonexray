@@ -300,7 +300,7 @@ fun NetworkHealthScreen(
                 icon = Icons.Default.Speed
             ) {
                 Text(
-                    if (isPersian) "سرور مناسب به‌صورت خودکار با کمترین تأخیر انتخاب می‌شود. تست شامل Ping، نوسان تأخیر، Packet Loss، دانلود و آپلود چنداتصالی است." else "The server is selected automatically by lowest measured latency. The test measures ping, jitter, packet loss, multi-stream download and upload.",
+                    if (isPersian) "سرور مناسب به‌صورت خودکار با کمترین تأخیر انتخاب می‌شود. تست شامل تأخیر HTTP، نوسان تأخیر، اتلاف درخواست‌های HTTP، دانلود و آپلود چنداتصالی است." else "The server is selected automatically by lowest measured latency. The test measures HTTP latency, jitter, HTTP probe loss, multi-stream download and upload.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -369,7 +369,7 @@ private fun StabilityResultCard(result: NetworkStabilityResult, isPersian: Boole
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpeedMetric("Jitter", result.jitterMillis, Modifier.weight(1f), "ms")
-        SpeedMetric(if (isPersian) "اتلاف" else "Loss", result.requestLossPercent, Modifier.weight(1f), "%")
+        SpeedMetric(if (isPersian) "اتلاف درخواست" else "HTTP loss", result.requestLossPercent, Modifier.weight(1f), "%")
     }
     NetworkInfoRow(if (isPersian) "سرور" else "Server", result.serverName)
     NetworkInfoRow(
@@ -391,9 +391,9 @@ private fun SpeedTestResultCard(result: SpeedTestResult, isPersian: Boolean) {
         SpeedMetric(if (isPersian) "آپلود" else "Upload", result.uploadMbps, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedMetric("Ping", result.pingMillis, Modifier.weight(1f), "ms")
+        SpeedMetric("HTTP Ping", result.pingMillis, Modifier.weight(1f), "ms")
         SpeedMetric("Jitter", result.jitterMillis, Modifier.weight(1f), "ms")
-        SpeedMetric(if (isPersian) "اتلاف" else "Loss", result.packetLossPercent, Modifier.weight(1f), "%")
+        SpeedMetric(if (isPersian) "اتلاف درخواست" else "HTTP loss", result.packetLossPercent, Modifier.weight(1f), "%")
     }
     NetworkInfoRow(if (isPersian) "سرور تست" else "Test server", result.serverName)
     NetworkInfoRow(if (isPersian) "میزبان" else "Host", result.serverHost)
