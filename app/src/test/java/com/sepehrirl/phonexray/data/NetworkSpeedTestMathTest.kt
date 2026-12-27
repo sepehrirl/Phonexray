@@ -11,7 +11,7 @@ class NetworkSpeedTestMathTest {
 
     @Test
     fun calculatesJitterAsMeanAbsoluteDifferenceBetweenAdjacentSamples() {
-        assertEquals(7.5, NetworkSpeedTestMath.jitterMillis(listOf(10.0, 20.0, 15.0, 25.0)), 0.001)
+        assertEquals(25.0 / 3.0, NetworkSpeedTestMath.jitterMillis(listOf(10.0, 20.0, 15.0, 25.0)), 0.001)
     }
 
     @Test
