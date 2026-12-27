@@ -415,6 +415,8 @@ class NetworkDiagnosticsRepository(context: Context) {
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (_: Exception) {
                         break
                     } finally {
@@ -458,6 +460,8 @@ class NetworkDiagnosticsRepository(context: Context) {
                         synchronized(lock) {
                             onProgress(total.coerceAtMost(MAX_UPLOAD_BYTES), (elapsedMillis(started).toFloat() / TRANSFER_DURATION_MILLIS).coerceIn(0f, 1f))
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (_: Exception) {
                         break
                     } finally {
