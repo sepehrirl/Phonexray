@@ -81,9 +81,9 @@ fun NetworkHealthScreen(
             text = {
                 Text(
                     if (isPersian) {
-                        "برای آزمایش شبکه، درخواست‌هایی به سرویس فهرست سرورها و سرورهای عمومی LibreSpeed ارسال می‌شود. اپراتورهای مربوطه می‌توانند IP عمومی اتصال و حجم تبادل‌شده را مشاهده کنند و ممکن است طبق سیاست خودشان گزارش شبکه نگه دارند. PhoneXray نتیجه را به سرویس آمار یا AI ارسال نمی‌کند. تست سرعت می‌تواند تا حدود ۱۹۲ مگابایت داده مصرف کند؛ تست پایداری داده بسیار کمی مصرف می‌کند."
+                        "برای آزمایش شبکه، درخواست‌هایی به سرویس فهرست سرورها و سرورهای عمومی LibreSpeed ارسال می‌شود. اپراتورهای مربوطه می‌توانند IP عمومی اتصال و حجم تبادل‌شده را مشاهده کنند و ممکن است طبق سیاست خودشان گزارش شبکه نگه دارند. PhoneXray نتیجه را به سرویس آمار یا AI ارسال نمی‌کند و نتیجه‌ها فقط در حافظه نشست فعلی برنامه می‌مانند. تست سرعت می‌تواند تا حدود ۱۹۲ مگابایت داده مصرف کند؛ تست پایداری داده بسیار کمی مصرف می‌کند."
                     } else {
-                        "Network tests send requests to the LibreSpeed server directory and public test servers. Their operators can see your public IP address and the amount of data transferred, and may log connection details under their own policies. PhoneXray does not send results to telemetry or AI services. A speed test may use up to about 192 MB; the stability test uses very little data."
+                        "Network tests send requests to the LibreSpeed server directory and public test servers. Their operators can see your public IP address and the amount of data transferred, and may log connection details under their own policies. PhoneXray does not send results to telemetry or AI services; results stay only in the current app session. A speed test may use up to about 192 MB; the stability test uses very little data."
                     }
                 )
             },
