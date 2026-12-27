@@ -13,6 +13,7 @@ import com.sepehrirl.phonexray.ui.AppPreferencesViewModel
 import com.sepehrirl.phonexray.ui.DiagnosticsViewModel
 import com.sepehrirl.phonexray.ui.PhoneXrayApp
 import com.sepehrirl.phonexray.ui.ReportHistoryViewModel
+import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ui.theme.PhoneXrayTheme
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
@@ -41,7 +42,8 @@ class MainActivity : ComponentActivity() {
                 }
                 val reportHistoryViewModel: ReportHistoryViewModel = viewModel()
                 val aiViewModel: PhoneXrayAiViewModel = viewModel()
-                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel, aiViewModel)
+                val healthViewModel: DeviceHealthViewModel = viewModel()
+                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel, aiViewModel, healthViewModel)
             }
         }
     }

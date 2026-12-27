@@ -2,7 +2,7 @@ name: PhoneXray AI Worker
 
 on:
   push:
-    branches: [main, feature/phone-xray-ai]
+    branches: [main, feature/phone-xray-ai, feat/ai-assistant-context-v2]
     paths:
       - "cloudflare/phone-xray-ai/**"
       - ".github/workflows/phone-xray-ai-worker.yml"

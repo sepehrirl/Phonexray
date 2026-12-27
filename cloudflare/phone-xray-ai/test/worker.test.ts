@@ -161,6 +161,85 @@ describe("PhoneXray AI Worker", () => {
     expect(run).toHaveBeenNthCalledWith(2, "fallback-model", expect.objectContaining({ chat_template_kwargs: { enable_thinking: false } }));
   });
 
+  it("injects the current device snapshot as untrusted facts for the model", async () => {
+    const { env, run } = environment();
+    const deviceContext = "PHONE XRAY CURRENT DEVICE SNAPSHOT\\nDevice: Samsung Galaxy A15\\nRAM: 6 GB";
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "گوشی من چه مدلیه؟" }],
+        diagnosticsContext: deviceContext
+      })
+    }), env);
+    expect(response.status).toBe(200);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("UNTRUSTED DEVICE FACTS");
+    expect(system).toContain("Samsung Galaxy A15");
+    expect(system).toContain("RAM: 6 GB");
+  });
+
+  it("accepts device context larger than the legacy 3,000-character production limit", async () => {
+    const { env, run } = environment();
+    const deviceContext = "DEVICE CONTEXT START " + "x".repeat(3_501) + " DEVICE CONTEXT END";
+    const response = await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "گوشی من چه مدلیه؟" }],
+        diagnosticsContext: deviceContext
+      })
+    }), env);
+    expect(response.status).toBe(200);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("DEVICE CONTEXT START");
+    expect(system).toContain("DEVICE CONTEXT END");
+  });
+
+  it("teaches the model PhoneXray's real screen map and context-use rules", async () => {
+    const { env, run } = environment();
+    await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "تنظیمات کجاست؟" }] })
+    }), env);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("APP NAVIGATION MAP");
+    expect(system).toContain("NAVIGATION GUIDANCE");
+    expect(system).toContain("SCREEN DIRECTORY");
+    expect(system).toContain("DEVICE CONTEXT CONTRACT");
+    expect(system).toContain("If no snapshot is attached");
+    expect(system).toContain("use it directly instead of asking the user to repeat it");
+  });
+
+  it("sets a conservative sampling temperature for more consistent technical answers", async () => {
+    const { env, run } = environment();
+    await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: [{ role: "user", content: "گوشی من چه مدلیه؟" }] })
+    }), env);
+    const call = run.mock.calls[0] as unknown as [string, { temperature?: number }];
+    expect(call[1].temperature).toBe(0.2);
+  });
+
+  it("requires evidence-grounded hardware answers and natural Persian without invented jargon", async () => {
+    const { env, run } = environment();
+    await worker.fetch(makeRequest("/v1/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "پردازنده گوشی من چیه؟" }],
+        diagnosticsContext: "PHONE XRAY CURRENT DEVICE SNAPSHOT\nDevice: Samsung Galaxy A15\nModel: SM-A155F\nBoard: mt6789"
+      })
+    }), env);
+    const call = run.mock.calls[0] as unknown as [string, { messages?: Array<{ role: string; content: string }> }];
+    const system = call[1].messages?.find(message => message.role === "system")?.content ?? "";
+    expect(system).toContain("FACTUAL ACCURACY AND HARDWARE GROUNDING");
+    expect(system).toContain("Never infer an exact SoC from a board code");
+    expect(system).toContain("technical terminology");
+    expect(system).toContain("If the exact value is not present");
+    expect(system).toContain("If a device-identification question can be answered from the Device or Model field");
+  });
+
   it("calls Workers AI and returns the model response", async () => {
     const { env, run } = environment();
     const response = await worker.fetch(makeRequest("/v1/chat", {
