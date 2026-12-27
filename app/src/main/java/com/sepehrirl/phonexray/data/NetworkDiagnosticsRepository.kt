@@ -548,7 +548,7 @@ class NetworkDiagnosticsRepository(context: Context) {
 
     companion object {
         private const val SERVER_LIST_URL = "https://librespeed.org/backend-servers/servers.php"
-        private const val MAX_SERVER_CANDIDATES = 20
+        private const val MAX_SERVER_CANDIDATES = 32
         private const val SERVER_SELECTION_PINGS = 3
         private const val PING_SAMPLE_COUNT = 10
         private const val STABILITY_SAMPLE_COUNT = 20
