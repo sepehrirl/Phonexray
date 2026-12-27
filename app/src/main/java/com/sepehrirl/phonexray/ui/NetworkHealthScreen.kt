@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sepehrirl.phonexray.data.SpeedTestResult
-import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
@@ -68,10 +67,6 @@ fun NetworkHealthScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.refresh()
-        while (true) {
-            delay(4_000L)
-            viewModel.refresh()
-        }
     }
 
     if (showSpeedTestPrivacy) {
@@ -81,7 +76,7 @@ fun NetworkHealthScreen(
             text = {
                 Text(
                     if (isPersian) {
-                        "برای اندازه‌گیری واقعی، داده آزمایشی به سرورهای عمومی LibreSpeed ارسال و از آن‌ها دریافت می‌شود. اپراتور سرور انتخاب‌شده می‌تواند IP عمومی اتصال و حجم تبادل‌شده را مشاهده کند و ممکن است طبق سیاست خودش گزارش شبکه نگه دارد. PhoneXray نتیجه را به سرویس آمار یا AI ارسال نمی‌کند. تست می‌تواند تا حدود ۱۹۲ مگابایت داده مصرف کند."
+                        "برای اندازه‌گیری واقعی، داده آزمایشی به سرورهای عمومی LibreSpeed ارسال و از آن‌ها دریافت می‌شود. سرویس فهرست سرورها و اپراتور سرور انتخاب‌شده می‌توانند IP عمومی اتصال و حجم تبادل‌شده را مشاهده کنند و ممکن است طبق سیاست خودشان گزارش شبکه نگه دارند. PhoneXray نتیجه را به سرویس آمار یا AI ارسال نمی‌کند. تست می‌تواند تا حدود ۱۹۲ مگابایت داده مصرف کند."
                     } else {
                         "A real test transfers sample data to and from public LibreSpeed servers. The selected server operator can see your public IP address and the amount of data transferred, and may log connection details under its own policy. PhoneXray does not send results to telemetry or AI services. A test may use up to about 192 MB of data."
                     }
