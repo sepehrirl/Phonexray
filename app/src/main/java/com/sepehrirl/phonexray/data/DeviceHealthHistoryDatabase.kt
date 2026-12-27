@@ -84,7 +84,7 @@ interface DeviceHealthDao {
 @Database(
     entities = [HealthAssessmentEntity::class, HealthCategoryEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class DeviceHealthDatabase : RoomDatabase() {
     abstract fun healthDao(): DeviceHealthDao
