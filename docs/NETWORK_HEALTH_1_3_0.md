@@ -41,7 +41,7 @@ The speed test uses the public LibreSpeed server directory:
 - Server directory: `https://librespeed.org/backend-servers/servers.php`
 - Only HTTPS servers with valid relative endpoint paths are accepted.
 - The directory's IP/ISP enrichment endpoint is not called. PhoneXray does not request public IP, ISP, or geolocation data.
-- Up to 20 listed test points are probed concurrently; three HTTP latency samples per candidate are used to choose the lowest-median-latency server.
+- Up to 32 listed test points are probed concurrently (covering the current directory); three HTTP latency samples per candidate are used to choose the lowest-median-latency server.
 - Ten additional HTTP request/response samples are used for reported latency, jitter, and request-loss percentage.
 - Jitter is the mean absolute difference between adjacent successful latency samples.
 - Four concurrent streams measure download and upload throughput.
