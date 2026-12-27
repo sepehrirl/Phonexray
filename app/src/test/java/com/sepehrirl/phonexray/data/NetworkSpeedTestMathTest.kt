@@ -28,4 +28,14 @@ class NetworkSpeedTestMathTest {
     fun ignoresNonFiniteLatencySamplesWhenCalculatingJitter() {
         assertEquals(5.0, NetworkSpeedTestMath.jitterMillis(listOf(10.0, Double.NaN, 15.0, 20.0)), 0.001)
     }
+
+    @Test
+    fun calculatesMedianForOddSampleCount() {
+        assertEquals(12.0, NetworkSpeedTestMath.median(listOf(30.0, 12.0, 20.0))!!, 0.001)
+    }
+
+    @Test
+    fun calculatesMedianForEvenSampleCount() {
+        assertEquals(15.0, NetworkSpeedTestMath.median(listOf(30.0, 10.0, 20.0, 10.0))!!, 0.001)
+    }
 }
