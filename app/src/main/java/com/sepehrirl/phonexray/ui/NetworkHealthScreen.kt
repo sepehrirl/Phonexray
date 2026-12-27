@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sepehrirl.phonexray.data.SpeedTestResult
+import com.sepehrirl.phonexray.data.NetworkStabilityResult
 import java.util.Locale
 
 @Composable
@@ -62,6 +63,9 @@ fun NetworkHealthScreen(
     val isSpeedTestRunning by viewModel.isSpeedTestRunning.collectAsStateWithLifecycle()
     val progress by viewModel.speedTestProgress.collectAsStateWithLifecycle()
     val result by viewModel.speedTestResult.collectAsStateWithLifecycle()
+    val isStabilityTestRunning by viewModel.isStabilityTestRunning.collectAsStateWithLifecycle()
+    val stabilityProgress by viewModel.stabilityProgress.collectAsStateWithLifecycle()
+    val stabilityResult by viewModel.stabilityResult.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var showSpeedTestPrivacy by remember { mutableStateOf(false) }
 
@@ -220,7 +224,7 @@ fun NetworkHealthScreen(
                 )
                 Button(
                     onClick = viewModel::runConnectivityChecks,
-                    enabled = !isChecking && !isSpeedTestRunning,
+                    enabled = !isChecking && !isSpeedTestRunning && !isStabilityTestRunning,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isChecking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -247,6 +251,49 @@ fun NetworkHealthScreen(
 
         item {
             NetworkSectionCard(
+                title = if (isPersian) "آزمایش پایداری اتصال" else "Connection stability test",
+                icon = Icons.Default.Wifi
+            ) {
+                Text(
+                    if (isPersian) "۲۰ نمونه تأخیر با فاصله یک‌ثانیه‌ای از یک سرور نزدیک‌تر؛ مناسب برای بررسی نوسان و قطع‌ووصلی. مصرف داده بسیار کم است." else "Twenty one-second-spaced latency probes to a nearby test server, useful for spotting variation and intermittent failures. Data usage is very small.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = viewModel::startStabilityTest,
+                        enabled = !isStabilityTestRunning && !isSpeedTestRunning && !isChecking && snapshot.validated,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (isStabilityTestRunning) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Default.Wifi, contentDescription = null)
+                        Spacer(Modifier.size(7.dp))
+                        Text(if (isPersian) "شروع تست پایداری" else "Start stability test")
+                    }
+                    if (isStabilityTestRunning) {
+                        OutlinedButton(onClick = viewModel::cancelStabilityTest) {
+                            Text(if (isPersian) "توقف" else "Stop")
+                        }
+                    }
+                }
+                if (isStabilityTestRunning && stabilityProgress != null) {
+                    Text(
+                        (if (isPersian) "نمونه " else "Sample ") +
+                            stabilityProgress!!.completedSamples + "/" + stabilityProgress!!.totalSamples +
+                            " · " + (stabilityProgress!!.currentLatencyMillis?.let { String.format(Locale.US, "%.1f ms", it) } ?: "—"),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    LinearProgressIndicator(
+                        progress = stabilityProgress!!.fraction,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                stabilityResult?.let { StabilityResultCard(it, isPersian) }
+            }
+        }
+
+        item {
+            NetworkSectionCard(
                 title = if (isPersian) "تست واقعی سرعت" else "Real speed test",
                 icon = Icons.Default.Speed
             ) {
@@ -258,7 +305,7 @@ fun NetworkHealthScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { showSpeedTestPrivacy = true },
-                        enabled = !isSpeedTestRunning && snapshot.validated,
+                        enabled = !isSpeedTestRunning && !isStabilityTestRunning && snapshot.validated,
                         modifier = Modifier.weight(1f)
                     ) {
                         if (isSpeedTestRunning) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -307,6 +354,30 @@ fun NetworkHealthScreen(
             )
         }
     }
+}
+
+@Composable
+private fun StabilityResultCard(result: NetworkStabilityResult, isPersian: Boolean) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    Text(if (isPersian) "نتیجه پایداری" else "Stability result", fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SpeedMetric(if (isPersian) "کمینه" else "Minimum", result.minimumLatencyMillis, Modifier.weight(1f), "ms")
+        SpeedMetric(if (isPersian) "میانگین" else "Average", result.averageLatencyMillis, Modifier.weight(1f), "ms")
+        SpeedMetric(if (isPersian) "بیشینه" else "Maximum", result.maximumLatencyMillis, Modifier.weight(1f), "ms")
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SpeedMetric("Jitter", result.jitterMillis, Modifier.weight(1f), "ms")
+        SpeedMetric(if (isPersian) "اتلاف" else "Loss", result.requestLossPercent, Modifier.weight(1f), "%")
+    }
+    NetworkInfoRow(if (isPersian) "سرور" else "Server", result.serverName)
+    NetworkInfoRow(
+        if (isPersian) "پاسخ‌های موفق" else "Successful probes",
+        result.successfulSamples.toString() + "/" + result.totalSamples
+    )
+    NetworkInfoRow(
+        if (isPersian) "مدت آزمایش" else "Test duration",
+        String.format(Locale.US, "%.1f s", result.durationMillis / 1_000.0)
+    )
 }
 
 @Composable
