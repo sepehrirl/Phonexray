@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
+import com.sepehrirl.phonexray.ai.buildAiDeviceContext
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
@@ -218,18 +219,19 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val aiStatus by aiViewModel.status.collectAsStateWithLifecycle()
     val healthAssessment by healthViewModel.assessment.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var aiReturnTab by rememberSaveable { mutableStateOf(0) }
     var isToolsMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var healthAnalysisRequested by rememberSaveable { mutableStateOf(false) }
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
     val layoutDirection = LocalLayoutDirection.current
-    val backTarget = if (selectedTab in setOf(5, 6, 7, 9)) 4 else 0
+    val backTarget = floatingNavigationBackTarget(selectedTab)
     BackHandler(enabled = isToolsMenuExpanded || selectedTab != 0) {
         if (isToolsMenuExpanded) {
             isToolsMenuExpanded = false
         } else {
             healthAnalysisRequested = false
-            selectedTab = backTarget
+            selectedTab = if (selectedTab == 10) aiReturnTarget(aiReturnTab) else backTarget
         }
     }
     Scaffold(
@@ -292,7 +294,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
-                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
                     1 -> SensorLab(sensors, fa, pageModifier)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
@@ -310,16 +312,16 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     11 -> DeviceHealthScreen(
                         viewModel = healthViewModel,
                         isPersian = fa,
-                        onAnalyzeWithAi = { healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
+                        onAnalyzeWithAi = { aiReturnTab = 11; healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
                         modifier = pageModifier
                     )
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
                         fa,
-                        snapshot?.let { s ->
-                            "CPU cores: ${s.processorCores.value ?: "unavailable"}; RAM bytes: ${s.totalMemoryBytes.value ?: "unavailable"}; Battery percent: ${s.batteryPercent.value ?: "unavailable"}; Battery temperature C: ${s.batteryTemperatureCelsius.value ?: "unavailable"}; Sensor count: ${s.sensorCount.value ?: "unavailable"}"
-                        }.orEmpty(),
-                        onBack = { healthAnalysisRequested = false; selectedTab = 0 },
+                        remember(report, advanced, sensors, storageBenchmark) {
+                            buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
+                        },
+                        onBack = { healthAnalysisRequested = false; selectedTab = aiReturnTarget(aiReturnTab) },
                         modifier = pageModifier,
                         autoAnalyzeHealthReport = healthAnalysisRequested,
                         healthReportContext = healthAssessment?.let { assessment ->
@@ -355,13 +357,17 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     isPersian = fa,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
-                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination == 10) {
+                            aiReturnTab = selectedTab
+                            aiViewModel.refreshStatus()
+                        }
                         if (destination != selectedTab) selectedTab = destination
                     },
                     onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
                     toolsExpanded = isToolsMenuExpanded,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -372,7 +378,10 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     visible = isToolsMenuExpanded,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
-                        if (destination == 10) aiViewModel.refreshStatus()
+                        if (destination == 10) {
+                            aiReturnTab = selectedTab
+                            aiViewModel.refreshStatus()
+                        }
                         if (destination != selectedTab) selectedTab = destination
                     },
                     modifier = Modifier
@@ -385,8 +394,14 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 }
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
-    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 9)
+    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
     else currentTab == itemTab
+
+internal fun aiReturnTarget(previousTab: Int): Int =
+    if (previousTab == 10) 0 else previousTab
+
+internal fun floatingNavigationBackTarget(tab: Int): Int =
+    if (tab in setOf(5, 6, 7, 8, 9)) 4 else 0
 
 internal fun floatingNavigationIndicatorDirection(layoutDirection: LayoutDirection): Int =
     if (layoutDirection == LayoutDirection.Ltr) 1 else -1
@@ -395,7 +410,7 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     10 -> 1
     11 -> 2
-    1, 2, 3, 4, 5, 6, 7, 9 -> 3
+    1, 2, 3, 4, 5, 6, 7, 8, 9 -> 3
     else -> null
 }
 
@@ -2212,7 +2227,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         } }
         item { SettingsGroup(if (fa) "اشتراک‌گذاری اطلاعات با دستیار هوشمند" else "AI DEVICE DATA SHARING") {
             Text(
-                if (fa) "پس از تأیید اولیه، خلاصه محدود فنی دستگاه به‌طور پیش‌فرض همراه پیام‌های دستیار آنلاین به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
+                if (fa) "پس از تأیید اولیه، خلاصه ساختاریافته‌ای از اطلاعات فنی جمع‌آوری‌شده دستگاه، هر بار همراه پیام AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
                 else "After first-use approval, a limited technical device summary is sent by default with online assistant messages to the PhoneXray Cloudflare Worker. This is optional and can be disabled at any time.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
@@ -2253,8 +2268,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             title = { Text(if (fa) "اجازه ارسال خلاصه دستگاه" else "Allow device summary sharing") },
             text = {
                 Text(
-                    if (fa) "با فعال‌کردن این گزینه، تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده همراه پیام‌های AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این اطلاعات برای گفت‌وگو ضروری نیست و هر زمان می‌توانی آن را خاموش کنی."
-                    else "When enabled, CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count are sent with AI messages to the PhoneXray Cloudflare Worker. This is not required for chat and can be disabled at any time."
+                    if (fa) "با فعال‌کردن این گزینه، خلاصه‌ای از مقادیر فنی موجود مانند سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری، نمایشگر، سخت‌افزار، دوربین، شبکه و حسگرها همراه هر پیام به سرور PhoneXray روی Cloudflare ارسال می‌شود؛ فقط مقادیر در دسترس Android فرستاده می‌شوند و شناسه‌های یکتای ساخت حذف می‌شوند. این کار برای گفت‌وگو ضروری نیست و هر زمان می‌توانی خاموشش کنی."
+                    else "When enabled, a summary of available technical readings—manufacturer and model, Android version, processor, RAM and storage, battery, display, hardware, cameras, network, and sensors—is sent with each message to the PhoneXray Cloudflare Worker. Only values exposed by Android are included; unique build identifiers are excluded. Chat works without sharing, and you can disable it at any time."
                 )
             },
             confirmButton = {
@@ -2288,7 +2303,7 @@ private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
 ۲. ابزارها: گزارش تشخیصی، حسگرها، اطلاعات سیستم و آزمایش‌های سخت‌افزاری را باز کن.
 ۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
 ۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
-۵. پس از تأیید اولیه، ارسال خلاصه محدود اطلاعات فنی دستگاه به‌طور پیش‌فرض روشن است؛ هر زمان می‌توانی آن را در تنظیمات یا صفحه AI خاموش کنی.
+۵. پس از تأیید اولیه، ارسال خلاصه‌ای از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض روشن است؛ این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد. فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند؛ شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. هر زمان می‌توانی اشتراک‌گذاری را در تنظیمات یا صفحه AI خاموش کنی.
 ۶. اعلان‌ها و ویجت‌ها: اعلان وضعیت و هشدارها را در تنظیمات فعال کن. از همان بخش می‌توانی ویجت کوچک، متوسط یا داشبورد بزرگ را مستقیماً به صفحه اصلی اضافه کنی. ویجت‌ها اطلاعات آخرین بررسی را نشان می‌دهند و تازه‌سازی دستی دارند؛ پایش دائمی پس‌زمینه ندارند.
 """ .trimIndent() else """
 PhoneXray quick guide
@@ -2341,7 +2356,7 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. اگر اعلان‌ها را در تنظیمات فعال کنید، مجوز اعلان اندروید درخواست می‌شود. ردکردن این مجوز مانع استفاده از سایر قابلیت‌های برنامه نیست. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای محدود از مشخصات فنی دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه شامل تعداد هسته‌های پردازنده، مقدار کل RAM، درصد باتری، دمای باتری و تعداد حسگرهای گزارش‌شده است؛ مخاطبین، پیام‌ها، موقعیت مکانی یا فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای ساختاریافته از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد؛ فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند. شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
@@ -2377,7 +2392,7 @@ If you choose Export and share PDF, Android opens the system share sheet. The fi
 The app uses internet and network-state access for connectivity checks and its online AI assistant. If you enable notifications in Settings, Android's notification permission is requested; declining it does not block other app features. The app does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the PhoneXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a minimized technical device summary is sent by default with AI requests. It includes CPU core count, total RAM, battery percentage, battery temperature, and reported sensor count; contacts, messages, location, and personal files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
+The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the PhoneXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a structured summary of available technical device readings is sent by default with AI requests. It may include manufacturer and model, Android version, processor, RAM and storage, battery and thermal state, display specifications, hardware capabilities, cameras, Wi-Fi signal strength, and detected sensor names; only values exposed by Android are included. Unique build identifiers such as Build fingerprint and Bootloader, contacts, messages, calls, location, installed apps, and private files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
