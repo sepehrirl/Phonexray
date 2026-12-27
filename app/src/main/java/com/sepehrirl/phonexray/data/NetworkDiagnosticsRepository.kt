@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -87,6 +88,25 @@ data class SpeedTestProgress(
     val fraction: Float,
     val currentMbps: Double,
     val transferredBytes: Long
+)
+
+data class NetworkStabilityProgress(
+    val completedSamples: Int,
+    val totalSamples: Int,
+    val currentLatencyMillis: Double?,
+    val fraction: Float
+)
+
+data class NetworkStabilityResult(
+    val serverName: String,
+    val minimumLatencyMillis: Double,
+    val averageLatencyMillis: Double,
+    val maximumLatencyMillis: Double,
+    val jitterMillis: Double,
+    val requestLossPercent: Double,
+    val successfulSamples: Int,
+    val totalSamples: Int,
+    val durationMillis: Long
 )
 
 data class SpeedTestResult(
@@ -214,6 +234,46 @@ class NetworkDiagnosticsRepository(context: Context) {
         } finally {
             connection?.disconnect()
         }
+    }
+
+    suspend fun runStabilityTest(
+        onProgress: (NetworkStabilityProgress) -> Unit
+    ): NetworkStabilityResult = withContext(Dispatchers.IO) {
+        val started = System.nanoTime()
+        val servers = loadServers()
+        if (servers.isEmpty()) throw IOException("No secure stability-test servers are currently available.")
+        val selected = selectServer(servers)
+            ?: throw IOException("No stability-test server responded.")
+
+        val samples = mutableListOf<Double?>()
+        repeat(STABILITY_SAMPLE_COUNT) { index ->
+            coroutineContext.ensureActive()
+            val latency = measurePing(selected)
+            samples += latency
+            onProgress(
+                NetworkStabilityProgress(
+                    completedSamples = index + 1,
+                    totalSamples = STABILITY_SAMPLE_COUNT,
+                    currentLatencyMillis = latency,
+                    fraction = (index + 1).toFloat() / STABILITY_SAMPLE_COUNT
+                )
+            )
+            if (index < STABILITY_SAMPLE_COUNT - 1) delay(STABILITY_INTERVAL_MILLIS)
+        }
+
+        val successful = samples.filterNotNull()
+        if (successful.isEmpty()) throw IOException("No successful latency samples were received.")
+        NetworkStabilityResult(
+            serverName = selected.name,
+            minimumLatencyMillis = successful.minOrNull() ?: 0.0,
+            averageLatencyMillis = successful.average(),
+            maximumLatencyMillis = successful.maxOrNull() ?: 0.0,
+            jitterMillis = NetworkSpeedTestMath.jitterMillis(successful),
+            requestLossPercent = NetworkSpeedTestMath.packetLossPercent(samples.size, successful.size),
+            successfulSamples = successful.size,
+            totalSamples = samples.size,
+            durationMillis = ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(1L)
+        )
     }
 
     suspend fun runSpeedTest(
@@ -491,6 +551,8 @@ class NetworkDiagnosticsRepository(context: Context) {
         private const val MAX_SERVER_CANDIDATES = 20
         private const val SERVER_SELECTION_PINGS = 3
         private const val PING_SAMPLE_COUNT = 10
+        private const val STABILITY_SAMPLE_COUNT = 20
+        private const val STABILITY_INTERVAL_MILLIS = 1_000L
         private const val TRANSFER_STREAMS = 4
         private const val TRANSFER_DURATION_MILLIS = 8_000L
         private const val MAX_DOWNLOAD_BYTES = 128L * 1024L * 1024L
