@@ -166,7 +166,7 @@ fun mapAiFailureToCode(failure: Throwable): String {
         "ai_unavailable" -> "ai_unavailable"
         "empty_model_response" -> "empty_model_response"
         "invalid_response" -> "invalid_response"
-        "request_too_large", "invalid_request" -> code
+        "request_too_large", "invalid_request", "response_too_large" -> code
         "network_error" -> "network_error"
         "timeout" -> "timeout"
         null -> "request_failed"
