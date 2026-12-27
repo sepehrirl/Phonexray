@@ -43,21 +43,23 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private suspend fun performAssessment() {
+        _isScanning.value = true
+        _error.value = null
+        try {
+            val result = repository.assess(sensorTestResult, displayTestResult)
+            _assessment.value = result
+            historyRepository.save(repository.deviceLabel(), result)
+        } catch (exception: Exception) {
+            _error.value = exception.localizedMessage ?: "Device health assessment failed."
+        } finally {
+            _isScanning.value = false
+        }
+    }
+
     fun runAssessment() {
         if (_isScanning.value || _isRunningSensorTest.value) return
-        viewModelScope.launch {
-            _isScanning.value = true
-            _error.value = null
-            try {
-                val result = repository.assess(sensorTestResult, displayTestResult)
-                _assessment.value = result
-                historyRepository.save(repository.deviceLabel(), result)
-            } catch (exception: Exception) {
-                _error.value = exception.localizedMessage ?: "Device health assessment failed."
-            } finally {
-                _isScanning.value = false
-            }
-        }
+        viewModelScope.launch { performAssessment() }
     }
 
     fun runSensorTest() {
@@ -67,13 +69,13 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
             _error.value = null
             try {
                 sensorTestResult = sensorTestRunner.runObservation()
-                _isRunningSensorTest.value = false
-                runAssessment()
             } catch (exception: Exception) {
                 _error.value = exception.localizedMessage ?: "Sensor observation failed."
+                return@launch
             } finally {
                 _isRunningSensorTest.value = false
             }
+            performAssessment()
         }
     }
 
@@ -92,10 +94,24 @@ class DeviceHealthViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun deleteHistory(id: Long) {
-        viewModelScope.launch { runCatching { historyRepository.delete(id) } }
+        viewModelScope.launch {
+            try {
+                historyRepository.delete(id)
+                _error.value = null
+            } catch (exception: Exception) {
+                _error.value = exception.localizedMessage ?: "Could not delete the health assessment."
+            }
+        }
     }
 
     fun deleteAllHistory() {
-        viewModelScope.launch { runCatching { historyRepository.deleteAll() } }
+        viewModelScope.launch {
+            try {
+                historyRepository.deleteAll()
+                _error.value = null
+            } catch (exception: Exception) {
+                _error.value = exception.localizedMessage ?: "Could not clear health history."
+            }
+        }
     }
 }
