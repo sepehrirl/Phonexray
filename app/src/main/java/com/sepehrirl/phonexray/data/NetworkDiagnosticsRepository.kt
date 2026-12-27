@@ -424,8 +424,6 @@ class NetworkDiagnosticsRepository(context: Context) {
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
                     } catch (_: Exception) {
                         break
                     } finally {
