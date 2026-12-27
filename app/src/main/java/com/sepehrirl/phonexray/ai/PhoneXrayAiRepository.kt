@@ -19,7 +19,9 @@ class PhoneXrayAiRepository(context: Context) {
     companion object {
         const val BASE_URL = "https://phone-xray-ai.sepehr2sodoury.workers.dev"
         const val MAX_MESSAGE_CHARS = 4_000
-        const val MAX_HISTORY = 12
+        const val MAX_HISTORY = MAX_AI_REQUEST_HISTORY_MESSAGES
+        const val MAX_CONTEXT_CHARS = MAX_AI_REQUEST_CONTEXT_CHARS
+        const val MAX_REQUEST_BODY_BYTES = MAX_AI_REQUEST_BODY_BYTES
     }
 
     fun hasValidatedInternet(): Boolean {
@@ -71,18 +73,25 @@ class PhoneXrayAiRepository(context: Context) {
                 it.content.length <= MAX_MESSAGE_CHARS
         }) { "invalid_message" }
         require(messages.last().role == "user") { "last_message_must_be_user" }
-        require(diagnosticsContext == null || diagnosticsContext.length <= 3_000) {
-            "diagnostics_context_too_large"
-        }
         if (!hasValidatedInternet()) throw AiServiceException("offline")
 
-        val messageArray = JSONArray()
-        messages.forEach { message ->
-            messageArray.put(JSONObject().put("role", message.role).put("content", message.content))
-        }
-        val payload = JSONObject().put("messages", messageArray)
-        if (!diagnosticsContext.isNullOrBlank()) {
-            payload.put("diagnosticsContext", diagnosticsContext)
+        val boundedContext = limitAiDiagnosticsContext(diagnosticsContext)
+        var selectedMessages = selectAiMessagesWithinBudget(messages, boundedContext)
+        if (selectedMessages.isEmpty()) throw AiServiceException("request_too_large")
+
+        var payload: JSONObject
+        var payloadJson: String
+        while (true) {
+            val messageArray = JSONArray()
+            selectedMessages.forEach { message ->
+                messageArray.put(JSONObject().put("role", message.role).put("content", message.content))
+            }
+            payload = JSONObject().put("messages", messageArray)
+            if (!boundedContext.isNullOrBlank()) payload.put("diagnosticsContext", boundedContext)
+            payloadJson = payload.toString()
+            if (payloadJson.toByteArray(Charsets.UTF_8).size <= MAX_REQUEST_BODY_BYTES) break
+            if (selectedMessages.size <= 1) throw AiServiceException("request_too_large")
+            selectedMessages = selectedMessages.drop(1)
         }
 
         val connection = (URL("$BASE_URL/v1/chat").openConnection() as HttpURLConnection).apply {
@@ -97,7 +106,7 @@ class PhoneXrayAiRepository(context: Context) {
             setRequestProperty("User-Agent", "PhoneXray-Android")
         }
         try {
-            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
+            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payloadJson) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()

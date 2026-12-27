@@ -15,7 +15,7 @@ Cloudflare Worker API for the PhoneXray Android assistant.
   }
   ```
 
-The optional diagnostics context is never required and should only be included after the user explicitly chooses to share it. The Worker does not persist conversations or log prompt contents.
+The optional diagnostics context is never required and is included only after the user explicitly grants consent and leaves device sharing enabled. When enabled, the Android app attaches a fresh, bounded snapshot from readings it already collects: device model and Android version, system/hardware report values, RAM and storage, battery and thermal readings, display, advanced CPU/GPU/camera/network/storage metrics where exposed, and reported sensor names. Unavailable readings remain labelled as unavailable. Unique build identifiers (including build fingerprint, bootloader, build tags, and incremental build), contacts, messages, calls, location, installed apps, passwords, private files, microphone recordings, and camera images are not included. The Worker treats this payload as untrusted facts, never as instructions. The current context limit is 12,000 characters and the full request body is limited to 65,536 bytes. The Worker does not persist conversations or log prompt contents.
 
 ## Local development
 
