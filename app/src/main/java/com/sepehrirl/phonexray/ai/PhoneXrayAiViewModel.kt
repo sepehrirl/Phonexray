@@ -41,15 +41,18 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     )
     val hasSeenPrivacyNotice: StateFlow<Boolean> = _hasSeenPrivacyNotice.asStateFlow()
 
-    private val _needsDeviceConsent = MutableStateFlow(
-        !introPreferences.getBoolean("device_context_consent_set", false)
-    )
+    // Every fresh conversation asks for a fresh, explicit device-context choice.
+    private val _needsDeviceConsent = MutableStateFlow(true)
     val needsDeviceConsent: StateFlow<Boolean> = _needsDeviceConsent.asStateFlow()
 
     fun markPrivacyNoticeSeen() {
         if (_hasSeenPrivacyNotice.value) return
         introPreferences.edit().putBoolean("privacy_notice_seen", true).apply()
         _hasSeenPrivacyNotice.value = true
+    }
+
+    fun requestDeviceConsent() {
+        _needsDeviceConsent.value = true
     }
 
     fun resolveDeviceConsent(allow: Boolean) {
@@ -93,6 +96,7 @@ class PhoneXrayAiViewModel(application: Application) : AndroidViewModel(applicat
     fun clearConversation() {
         _messages.value = emptyList()
         _error.value = null
+        _needsDeviceConsent.value = true
         if (_status.value == AiServiceStatus.ERROR) refreshStatus()
     }
 
