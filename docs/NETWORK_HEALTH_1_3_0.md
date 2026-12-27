@@ -30,6 +30,10 @@ The explicit check action:
 
 A failed endpoint does not by itself prove the whole internet is unavailable; filtering, captive portals, DNS policy, VPNs, or regional routing can affect individual destinations.
 
+## Connection stability test
+
+The optional stability test selects a low-latency HTTPS test point and sends 20 HTTP request/response probes at one-second intervals. It reports minimum, average, and maximum observed latency, mean absolute adjacent-sample jitter, successful probe count, and HTTP request-loss percentage. It transfers very little data and is independent of the larger throughput test.
+
 ## Native speed test
 
 The speed test uses the public LibreSpeed server directory:
@@ -48,7 +52,7 @@ The measured ping is HTTPS/HTTP application-layer request latency to the selecte
 
 ## Privacy and data handling
 
-- A disclosure dialog is shown before a speed test starts.
+- A disclosure dialog is shown before either the speed test or stability test starts.
 - The LibreSpeed directory and selected third-party test server receive network requests and can observe the public source IP address. Their operators may retain connection logs under their own policies.
 - Test data is generated in memory and transferred to the selected server; the app does not upload results to telemetry or AI services.
 - PhoneXray does not store Network Health snapshots or speed-test results in Room, DataStore, or a backend. Results remain in the current ViewModel session.
