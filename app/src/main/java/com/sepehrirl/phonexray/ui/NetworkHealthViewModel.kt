@@ -1,6 +1,8 @@
 package com.sepehrirl.phonexray.ui
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sepehrirl.phonexray.data.NetworkConnectivityReport
@@ -18,6 +20,13 @@ import kotlinx.coroutines.launch
 
 class NetworkHealthViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = NetworkDiagnosticsRepository(application.applicationContext)
+    private val connectivityManager =
+        application.getSystemService(Application.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = refresh()
+        override fun onLost(network: Network) = refresh()
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: android.net.NetworkCapabilities) = refresh()
+    }
 
     private val _snapshot = MutableStateFlow(repository.snapshot())
     val snapshot: StateFlow<NetworkSnapshot> = _snapshot.asStateFlow()
@@ -41,6 +50,15 @@ class NetworkHealthViewModel(application: Application) : AndroidViewModel(applic
     val error: StateFlow<String?> = _error.asStateFlow()
 
     private var speedTestJob: Job? = null
+
+    init {
+        runCatching { connectivityManager.registerDefaultNetworkCallback(networkCallback) }
+    }
+
+    override fun onCleared() {
+        runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
+        super.onCleared()
+    }
 
     fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
