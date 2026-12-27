@@ -367,13 +367,17 @@ class NetworkDiagnosticsRepository(context: Context) {
             connection.connectTimeout = 2_500
             connection.readTimeout = 2_500
             connection.setRequestProperty("Cache-Control", "no-cache, no-store")
+            connection.setRequestProperty("Connection", "keep-alive")
             val code = connection.responseCode
-            if (code !in 200..299) null
-            else ((System.nanoTime() - start) / 1_000_000.0).coerceAtLeast(0.0)
+            if (code !in 200..299) {
+                connection.errorStream?.use { it.readBytes() }
+                null
+            } else {
+                connection.inputStream.use { it.readBytes() }
+                ((System.nanoTime() - start) / 1_000_000.0).coerceAtLeast(0.0)
+            }
         } catch (_: Exception) {
             null
-        } finally {
-            connection?.disconnect()
         }
     }
 
@@ -384,6 +388,7 @@ class NetworkDiagnosticsRepository(context: Context) {
         val started = System.nanoTime()
         val transferred = AtomicLong(0L)
         val lock = Any()
+        var lastProgressAtNanos = 0L
         (0 until TRANSFER_STREAMS).map {
             async(Dispatchers.IO) {
                 while (coroutineContext.isActive &&
@@ -393,7 +398,7 @@ class NetworkDiagnosticsRepository(context: Context) {
                     var connection: HttpURLConnection? = null
                     try {
                         val url = endpoint(server, server.downloadPath) +
-                            "?ckSize=8&x=" + System.nanoTime()
+                            "?ckSize=16&x=" + System.nanoTime()
                         connection = URL(url).openConnection() as HttpURLConnection
                         connection.connectTimeout = 5_000
                         connection.readTimeout = 5_000
@@ -409,7 +414,11 @@ class NetworkDiagnosticsRepository(context: Context) {
                                 if (count < 0) break
                                 val total = transferred.addAndGet(count.toLong())
                                 synchronized(lock) {
-                                    onProgress(total.coerceAtMost(MAX_DOWNLOAD_BYTES), (elapsedMillis(started).toFloat() / TRANSFER_DURATION_MILLIS).coerceIn(0f, 1f))
+                                    val now = System.nanoTime()
+                                    if (now - lastProgressAtNanos >= 200_000_000L || total >= MAX_DOWNLOAD_BYTES) {
+                                        lastProgressAtNanos = now
+                                        onProgress(total.coerceAtMost(MAX_DOWNLOAD_BYTES), (elapsedMillis(started).toFloat() / TRANSFER_DURATION_MILLIS).coerceIn(0f, 1f))
+                                    }
                                 }
                             }
                         }
@@ -482,12 +491,12 @@ class NetworkDiagnosticsRepository(context: Context) {
     companion object {
         private const val SERVER_LIST_URL = "https://librespeed.org/backend-servers/servers.php"
         private const val MAX_SERVER_CANDIDATES = 20
-        private const val SERVER_SELECTION_PINGS = 2
+        private const val SERVER_SELECTION_PINGS = 3
         private const val PING_SAMPLE_COUNT = 10
         private const val TRANSFER_STREAMS = 4
         private const val TRANSFER_DURATION_MILLIS = 8_000L
         private const val MAX_DOWNLOAD_BYTES = 128L * 1024L * 1024L
         private const val MAX_UPLOAD_BYTES = 64L * 1024L * 1024L
-        private const val UPLOAD_CHUNK_BYTES = 512 * 1024
+        private const val UPLOAD_CHUNK_BYTES = 2 * 1024 * 1024
     }
 }
