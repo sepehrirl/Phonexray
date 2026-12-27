@@ -6,11 +6,13 @@ import android.net.NetworkCapabilities
 import android.net.LinkProperties
 import android.net.wifi.WifiInfo
 import android.os.Build
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.io.IOException
@@ -411,6 +413,8 @@ class NetworkDiagnosticsRepository(context: Context) {
                                 }
                             }
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (_: Exception) {
                         break
                     } finally {
@@ -473,7 +477,7 @@ class NetworkDiagnosticsRepository(context: Context) {
 
     companion object {
         private const val SERVER_LIST_URL = "https://librespeed.org/backend-servers/servers.php"
-        private const val MAX_SERVER_CANDIDATES = 12
+        private const val MAX_SERVER_CANDIDATES = 20
         private const val SERVER_SELECTION_PINGS = 2
         private const val PING_SAMPLE_COUNT = 10
         private const val TRANSFER_STREAMS = 4
