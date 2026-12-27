@@ -87,6 +87,7 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -648,12 +649,14 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
     listOf(
         MoreToolEntry("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسهٔ گزارش کامل دستگاه", 5),
         MoreToolEntry("جزئیات دستگاه", "اطلاعات سیستم، سخت‌افزار و سنجش‌های پیشرفته در یک بخش", 6),
+        MoreToolEntry("سلامت شبکه و اینترنت", "بررسی اتصال، DNS، پایداری و سرعت دانلود و آپلود", 12),
         MoreToolEntry("تنظیمات و حریم خصوصی", "زبان، ظاهر، اعلان‌ها، ویجت‌ها و کنترل داده‌ها", 8)
     )
 } else {
     listOf(
         MoreToolEntry("Xray diagnostic report", "View, save and compare the complete device report", 5),
         MoreToolEntry("Device details", "System, hardware and advanced measurements in one place", 6),
+        MoreToolEntry("Network health & internet", "Check connection, DNS, stability and real download/upload speed", 12),
         MoreToolEntry("Settings & privacy", "Language, appearance, notifications, widgets and data controls", 8)
     )
 }
@@ -676,6 +679,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             val icon = when (tool.destination) {
                 5 -> Icons.Default.Description
                 6 -> Icons.Default.Memory
+                12 -> Icons.Default.Wifi
                 else -> Icons.Default.Settings
             }
             Row(
