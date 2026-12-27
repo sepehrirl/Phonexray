@@ -56,11 +56,30 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          script: gradle connectedDebugAndroidTest --no-daemon
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
+          script: |
+            mkdir -p app/build/outputs/android-test-diagnostics
+            adb logcat -c
+            set +e
+            gradle connectedDebugAndroidTest --no-daemon
+            test_status=$?
+            adb logcat -d -v threadtime -t 5000 > app/build/outputs/android-test-diagnostics/logcat.txt
+            adb shell getprop > app/build/outputs/android-test-diagnostics/device-properties.txt
+            exit "$test_status"
+
+      - name: Upload Android test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneXray-android-test-diagnostics
+          path: app/build/outputs/android-test-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Run Android Lint
         run: gradle lintDebug --no-daemon
