@@ -31,7 +31,7 @@ class NetworkSpeedTestMathTest {
 
     @Test
     fun calculatesMedianForOddSampleCount() {
-        assertEquals(12.0, NetworkSpeedTestMath.median(listOf(30.0, 12.0, 20.0))!!, 0.001)
+        assertEquals(20.0, NetworkSpeedTestMath.median(listOf(30.0, 12.0, 20.0))!!, 0.001)
     }
 
     @Test
