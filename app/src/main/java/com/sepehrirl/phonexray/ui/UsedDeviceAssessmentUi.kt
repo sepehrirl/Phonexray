@@ -172,6 +172,7 @@ internal fun UsedDeviceAssessmentPanel(
     aiNote: String?,
     errorMessage: String?,
     hasMarketBasis: Boolean,
+    isPersian: Boolean,
     onStart: () -> Unit,
     onSelectAnswer: (String, String) -> Unit,
     onBack: () -> Unit,
@@ -183,7 +184,6 @@ internal fun UsedDeviceAssessmentPanel(
     val questions = usedDeviceQuestions(answers)
     val currentStep = step.coerceIn(0, questions.lastIndex)
     val question = questions[currentStep]
-    val isPersian = MaterialTheme.typography.bodyMedium.fontFamily != null // language is supplied by the labels below
 
     Card(
         modifier = modifier.fillMaxWidth().animateContentSize(),
@@ -202,13 +202,13 @@ internal fun UsedDeviceAssessmentPanel(
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "ارزیابی هوشمند گوشی خودت",
+                        if (isPersian) "ارزیابی هوشمند گوشی خودت" else "AI phone condition check",
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        "چند سؤال کوتاه؛ برای برآورد قیمت خرید گوشی",
+                        if (isPersian) "چند سؤال کوتاه؛ برای برآورد قیمت خرید گوشی" else "A few questions to estimate a buyback range",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -217,7 +217,7 @@ internal fun UsedDeviceAssessmentPanel(
 
             if (!isStarted) {
                 Text(
-                    "وضعیت گوشی را مرحله‌به‌مرحله بررسی می‌کنیم. پاسخ‌ها برای تحلیل هوشمند استفاده می‌شوند و لازم نیست چیزی را که نمی‌دانی حدس بزنی.",
+                    if (isPersian) "وضعیت گوشی را مرحله‌به‌مرحله بررسی می‌کنیم. پاسخ‌ها برای تحلیل هوشمند استفاده می‌شوند و لازم نیست چیزی را که نمی‌دانی حدس بزنی." else "We will check your phone step by step. Your answers are used for an AI-assisted assessment; never guess an answer you do not know.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = 22.sp
@@ -227,7 +227,7 @@ internal fun UsedDeviceAssessmentPanel(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("شروع ارزیابی گوشی")
+                    Text(if (isPersian) "شروع ارزیابی گوشی" else "Start assessment")
                 }
             } else if (showResult) {
                 BuybackEstimateResult(
@@ -235,12 +235,13 @@ internal fun UsedDeviceAssessmentPanel(
                     aiNote = aiNote,
                     errorMessage = errorMessage,
                     hasMarketBasis = hasMarketBasis,
+                    isPersian = isPersian,
                     isAnalyzing = isAnalyzing,
                     onEditAnswers = onEditAnswers
                 )
             } else {
                 Text(
-                    "مرحلهٔ ${currentStep + 1} از ${questions.size}",
+                    if (isPersian) "مرحلهٔ ${currentStep + 1} از ${questions.size}" else "Step ${currentStep + 1} of ${questions.size}",
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
@@ -262,14 +263,14 @@ internal fun UsedDeviceAssessmentPanel(
                     val activeQuestion = questions.first { it.key == key }
                     Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                         Text(
-                            activeQuestion.titleFa,
+                            if (isPersian) activeQuestion.titleFa else activeQuestion.titleEn,
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(
-                            activeQuestion.hintFa,
+                            if (isPersian) activeQuestion.hintFa else activeQuestion.hintEn,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                             lineHeight = 18.sp
@@ -291,7 +292,7 @@ internal fun UsedDeviceAssessmentPanel(
                                 onClick = { onSelectAnswer(activeQuestion.key, option.first) },
                                 label = {
                                     Text(
-                                        option.second,
+                                        if (isPersian) option.second else option.third,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
@@ -311,18 +312,18 @@ internal fun UsedDeviceAssessmentPanel(
                         enabled = currentStep > 0,
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(15.dp)
-                    ) { Text("قبلی") }
+                    ) { Text(if (isPersian) "قبلی" else "Back") }
                     Button(
                         onClick = if (currentStep == questions.lastIndex) onCalculate else onNext,
                         enabled = !isAnalyzing,
                         modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(15.dp)
                     ) {
-                        Text(if (currentStep == questions.lastIndex) "محاسبهٔ برآورد" else "سؤال بعدی")
+                        Text(if (isPersian) { if (currentStep == questions.lastIndex) "محاسبهٔ برآورد" else "سؤال بعدی" } else { if (currentStep == questions.lastIndex) "Calculate estimate" else "Next question" })
                     }
                 }
                 Text(
-                    "قیمت نهایی پس از بررسی حضوری ممکن است تغییر کند.",
+                    if (isPersian) "قیمت نهایی پس از بررسی حضوری ممکن است تغییر کند." else "The final offer may change after an in-person inspection.",
                     color = MaterialTheme.colorScheme.outline,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -337,6 +338,7 @@ private fun BuybackEstimateResult(
     aiNote: String?,
     errorMessage: String?,
     hasMarketBasis: Boolean,
+    isPersian: Boolean,
     isAnalyzing: Boolean,
     onEditAnswers: () -> Unit
 ) {
@@ -345,7 +347,7 @@ private fun BuybackEstimateResult(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.padding(3.dp), strokeWidth = 2.dp)
                 Text(
-                    "هوش مصنوعی در حال بررسی پاسخ‌هاست…",
+                    if (isPersian) "هوش مصنوعی در حال بررسی پاسخ‌هاست…" else "AI is reviewing your answers…",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -360,21 +362,21 @@ private fun BuybackEstimateResult(
                 ) {
                     Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text(
-                            "برآورد قیمت خرید گوشی شما",
+                            if (isPersian) "برآورد قیمت خرید گوشی شما" else "Estimated phone buyback range",
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            formatMarketPriceDisplay(result.lowToman, true) + " تا " +
-                                formatMarketPriceDisplay(result.highToman, true),
+                            formatMarketPriceDisplay(result.lowToman, isPersian) + (if (isPersian) " تا " else " – ") +
+                                formatMarketPriceDisplay(result.highToman, isPersian),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Black,
                             lineHeight = 36.sp
                         )
                         Text(
-                            "سطح اطمینان: پایین • مبنا: قیمت بازار نو و وضعیت اعلام‌شده",
+                            if (isPersian) "سطح اطمینان: پایین • مبنا: قیمت بازار نو و وضعیت اعلام‌شده" else "Confidence: Low • Based on new-market price and reported condition",
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.84f),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold
@@ -382,7 +384,7 @@ private fun BuybackEstimateResult(
                         if (result.factors.isNotEmpty()) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.18f))
                             Text(
-                                "عوامل اثرگذار",
+                                if (isPersian) "عوامل اثرگذار" else "Price factors",
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
@@ -425,7 +427,7 @@ private fun BuybackEstimateResult(
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
-                        "توضیح هوش مصنوعی",
+                        if (isPersian) "توضیح هوش مصنوعی" else "AI assessment",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
@@ -447,7 +449,7 @@ private fun BuybackEstimateResult(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             shape = RoundedCornerShape(15.dp)
         ) {
-            Text("اصلاح پاسخ‌ها")
+            Text(if (isPersian) "اصلاح پاسخ‌ها" else "Edit answers")
         }
     }
 }
