@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +103,12 @@ class IranMarketRepository {
                 val source = sources.optJSONObject(index) ?: return@mapNotNull null
                 val url = source.optString("url")
                 val price = source.optLong("price")
-                if (!url.startsWith("https://torob.com/") || price <= 0L) return@mapNotNull null
+                val sourceUri = runCatching { URI(url) }.getOrNull()
+                val sourceHost = sourceUri?.host?.lowercase()
+                val allowedSource = sourceUri?.scheme == "https" &&
+                    sourceHost in setOf("torob.com", "www.torob.com", "digikala.com", "www.digikala.com") &&
+                    sourceUri.userInfo == null && sourceUri.port in setOf(-1, 443)
+                if (!allowedSource || price <= 0L) return@mapNotNull null
                 IranMarketOffer(
                     providerName = source.optString("shop"),
                     title = source.optString("title"),
