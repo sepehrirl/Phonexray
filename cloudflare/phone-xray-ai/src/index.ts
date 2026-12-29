@@ -155,7 +155,8 @@ export default {
     }
     if (url.pathname === "/v1/device-value/market") {
       return handleIranMarketRequest(request, env);
-    }\n    if (url.pathname !== "/v1/chat") return error("not_found", "Endpoint not found.", 404);
+    }
+    if (url.pathname !== "/v1/chat") return error("not_found", "Endpoint not found.", 404);
     if (request.method !== "POST") return error("method_not_allowed", "Use POST for this endpoint.", 405);
     if (!env.AI) return error("ai_not_configured", "AI service is not configured.", 503);
     if (isRateLimited(request)) return error("rate_limited", "Too many requests. Please try again shortly.", 429);
