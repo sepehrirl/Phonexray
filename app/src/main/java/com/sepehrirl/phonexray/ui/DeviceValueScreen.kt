@@ -400,6 +400,12 @@ fun DeviceValueScreen(
             }
             analysisResult?.let { report ->
                 AnalysisSummaryCard(report, isPersian)
+                if (report.webSearchStatus != "available") {
+                    MarketMessage(
+                        title = if (isPersian) "جست‌وجوی زنده انجام نشد" else "Live web search was unavailable",
+                        description = if (isPersian) "تحلیل سخت‌افزار همچنان بر پایهٔ داده‌های واقعی دستگاه است؛ اما اطلاعات به‌روز بازار و پشتیبانی از وب تأیید نشد. برای جست‌وجو، Worker باید به‌روز و AI Gateway دارای اعتبار یا کلید ارائه‌دهنده باشد." else "Hardware analysis remains grounded in device readings, but current market and support information could not be verified. The Worker must be updated and AI Gateway needs credits or a provider key."
+                    )
+                }
                 AnalysisSection(
                     title = if (isPersian) "تحلیل سخت‌افزار" else "Hardware analysis",
                     description = report.hardware.joinToString("\n\n") { item -> "• ${item.title}: ${item.assessment}" + item.evidence.takeIf { it.isNotEmpty() }?.let { lines -> "\n  " + (if (isPersian) "شاهد ثبت‌شده: " else "Reported evidence: ") + lines.joinToString("؛ ") }.orEmpty() }.ifBlank {
@@ -796,7 +802,7 @@ private fun marketErrorTitle(code: String, isPersian: Boolean): String = when (c
 }
 
 private fun marketErrorDescription(code: String, isPersian: Boolean): String = when (code) {
-    "market_data_unavailable" -> if (isPersian) "تا اتصال منبع مجاز و به‌روز بازار ایران، هیچ قیمت ساختگی نمایش داده نمی‌شود." else "No fabricated price is shown until an authorized, current Iranian market feed is connected."
+    "market_data_unavailable" -> if (isPersian) "جست‌وجوی وب در دسترس نبود یا اعتبار AI Gateway/کلید ارائه‌دهنده تنظیم نشده است. تا اتصال منبع مجاز بازار، هیچ قیمت ساختگی نمایش داده نمی‌شود." else "Web search was unavailable or AI Gateway credits/provider credentials are not configured. No fabricated price is shown without an authorized market feed."
     "network_error" -> if (isPersian) "اتصال اینترنت را بررسی کن و دوباره تلاش کن." else "Check your internet connection and try again."
     "device_model_unavailable" -> if (isPersian) "اندروید مدل گوشی را گزارش نکرده است؛ برای جلوگیری از تطبیق اشتباه، جست‌وجو انجام نشد." else "Android did not report a model, so lookup was skipped to avoid a mismatch."
     else -> if (isPersian) "سرویس بازار پاسخ معتبر نداد. بعداً دوباره تلاش کن." else "The market service returned an invalid response. Try again later."
