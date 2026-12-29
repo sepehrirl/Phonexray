@@ -209,7 +209,7 @@ describe("Iran device analysis endpoint", () => {
         functionality: "minor_issue",
         repairHistory: "repaired"
       }
-    }), {
+    }, "198.51.100.245"), {
       AI: { run: vi.fn(async () => ({ response: modelJson })) },
       MODEL_NAME: "test-model"
     } as unknown as Env);
@@ -235,14 +235,14 @@ describe("Iran device analysis endpoint", () => {
         battery: "good", body: "good", screen: "good", accessories: "complete",
         functionality: "perfect", repairHistory: "none"
       }
-    }), env);
+    }, "198.51.100.246"), env);
     const invalidRepairHistory = await worker.fetch(makeRequest({
       ...payload,
       usedCondition: {
         battery: "good", body: "good", screen: "good", accessories: "complete",
         functionality: "all_work", repairHistory: "secret"
       }
-    }), env);
+    }, "198.51.100.247"), env);
 
     expect(invalidFunctionality.status).toBe(400);
     expect(invalidRepairHistory.status).toBe(400);
