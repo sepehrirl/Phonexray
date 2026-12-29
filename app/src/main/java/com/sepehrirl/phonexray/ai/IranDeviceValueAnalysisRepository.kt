@@ -25,6 +25,13 @@ data class UsedDeviceCondition(
     val accessories: String = "unknown"
 )
 
+data class IranMarketLookupRequest(
+    val brand: String,
+    val model: String,
+    val storageGb: Int,
+    val ramGb: Int
+)
+
 data class DeviceHardwareAssessment(
     val title: String,
     val assessment: String,
@@ -150,7 +157,8 @@ class IranDeviceValueAnalysisRepository {
         modelLabel: String,
         deviceFacts: String,
         usedCondition: UsedDeviceCondition,
-        language: String = "fa"
+        language: String = "fa",
+        marketLookup: IranMarketLookupRequest? = null
     ): IranDeviceValueAnalysis = withContext(Dispatchers.IO) {
         require(modelKey.isNotBlank() && modelKey.length <= 120) { "invalid_device_model" }
         require(modelLabel.isNotBlank() && modelLabel.length <= 160) { "invalid_device_model" }
@@ -159,6 +167,11 @@ class IranDeviceValueAnalysisRepository {
         require(usedCondition.body in setOf("unknown", "good", "fair", "damaged")) { "invalid_used_condition" }
         require(usedCondition.screen in setOf("unknown", "good", "fair", "damaged")) { "invalid_used_condition" }
         require(usedCondition.accessories in setOf("unknown", "complete", "partial")) { "invalid_used_condition" }
+        marketLookup?.let {
+            require(it.brand.isNotBlank() && it.brand.length <= 60) { "invalid_device_brand" }
+            require(it.model.isNotBlank() && it.model.length <= 100) { "invalid_device_model" }
+            require(it.storageGb in 1..4096 && it.ramGb in 1..512) { "exact_variant_required" }
+        }
 
         val payload = JSONObject()
             .put("modelKey", modelKey)
@@ -173,6 +186,16 @@ class IranDeviceValueAnalysisRepository {
                     .put("screen", usedCondition.screen)
                     .put("accessories", usedCondition.accessories)
             )
+        marketLookup?.let {
+            payload.put(
+                "marketLookup",
+                JSONObject()
+                    .put("brand", it.brand.trim())
+                    .put("model", it.model.trim())
+                    .put("storageGb", it.storageGb)
+                    .put("ramGb", it.ramGb)
+            )
+        }
         val payloadText = payload.toString()
         if (payloadText.toByteArray(Charsets.UTF_8).size > MAX_REQUEST_BYTES) {
             throw IranMarketException("request_too_large")
