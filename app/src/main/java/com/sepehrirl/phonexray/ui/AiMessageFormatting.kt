@@ -8,7 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 
 private fun AnnotatedString.Builder.appendWithUrlLinks(value: String) {
-    val pattern = Regex("""https://\\S+""")
+    val pattern = Regex("""https://\S+""")
     var cursor = 0
     pattern.findAll(value).forEach { match ->
         append(value.substring(cursor, match.range.first))
