@@ -4,7 +4,7 @@ import type {
   ProviderSearchResult,
   ProviderOffer
 } from "./price-provider";
-import { isStrongTorobProductMatch } from "./iran-market";
+import { isKnownTorobModelCode, isTorobProductCandidate, normalizeTorobText } from "./iran-market";
 
 const BROWSER_LIKE_USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 PhoneXray/1.3.0";
@@ -83,7 +83,7 @@ export class TorobPublicAdapter implements PriceProvider {
         item,
         title: [text(item.name1), text(item.name2)].filter(Boolean).join(" ").trim()
       }))
-      .filter(candidate => isStrongTorobProductMatch(candidate.title, query));
+      .filter(candidate => isTorobProductCandidate(candidate.title, query));
 
     // More than one exact variant is ambiguous; never select the first result by ranking.
     if (matches.length !== 1) {
@@ -94,6 +94,17 @@ export class TorobPublicAdapter implements PriceProvider {
     const productKey = text(selected.item.random_key) || text(selected.item.prk);
     if (!/^[a-zA-Z0-9_-]{8,100}$/.test(productKey)) {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
+    }
+
+    if (isKnownTorobModelCode(query.brand, query.model)) {
+      const detailsUrl = new URL("/v4/base-product/details/", this.baseUrl);
+      detailsUrl.search = new URLSearchParams({ prk: productKey }).toString();
+      const detailsResponse = await this.request(detailsUrl);
+      const detailsBody = object(await detailsResponse.json());
+      const detailsText = normalizeTorobText(JSON.stringify(detailsBody ?? {}));
+      if (!detailsText.includes(normalizeTorobText(query.model))) {
+        return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
+      }
     }
 
     const productUrl = `https://torob.com/p/${encodeURIComponent(productKey)}/`;
