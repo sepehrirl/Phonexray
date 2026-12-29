@@ -126,6 +126,7 @@ export async function handleIranMarketRequest(request: Request): Promise<Respons
       { id: "digikala-public", adapter: new DigikalaPublicAdapter() }
     ] as const;
     const unavailable: string[] = [];
+  const providerErrors: Record<string, string> = {};
     for (const candidate of providers) {
       try {
         const result = await candidate.adapter.search(query);
@@ -153,8 +154,10 @@ export async function handleIranMarketRequest(request: Request): Promise<Respons
         const response = json(payload, 200, CACHE_TTL_SECONDS);
         if (cache) await cache.put(key, response.clone());
         return response;
-      } catch {
+      } catch (failure) {
         unavailable.push(candidate.id);
+        const message = failure instanceof Error ? failure.message : "provider_unknown_error";
+        providerErrors[candidate.id] = /^[a-z0-9_]{3,80}$/.test(message) ? message : "provider_request_failed";
       }
     }
     return json({
@@ -174,6 +177,7 @@ export async function handleIranMarketRequest(request: Request): Promise<Respons
       provider: null,
       attempted_providers: providers.map(item => item.id),
       unavailable_providers: unavailable,
+      provider_errors: providerErrors,
       match_status: "no_strong_match",
       error: unavailable.length === providers.length ? "providers_temporarily_unavailable" : "no_exact_variant_found",
       disclaimer: DISCLAIMER
