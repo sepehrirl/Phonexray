@@ -64,7 +64,7 @@ export function isTorobProductCandidate(candidateTitle: string, query: DevicePri
   const normalizedModel = normalizeTorobText(query.model);
   const fullQuery = `${normalizeTorobText(query.brand)} ${normalizedModel}`;
   const code = Object.entries(MODEL_CODE_CANDIDATES).find(([key]) => fullQuery.includes(key));
-  const candidates = code ? code[1].aliases.map(normalizeTorobText) : [normalizedModel];
+  const candidates = code ? [normalizedModel, ...code[1].aliases.map(normalizeTorobText)] : [normalizedModel];
   if (!title || !brandMatches(title, query.brand) ||
       !candidates.some(candidate => title.includes(candidate))) return false;
   if (code?.[1].rejectMarkers?.some(marker => title.includes(normalizeTorobText(marker)))) return false;
