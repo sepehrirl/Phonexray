@@ -72,17 +72,22 @@ export class TorobPublicAdapter implements PriceProvider {
         ? "Galaxy A15 5G"
         : query.model;
     const searchUrl = new URL("/v4/base-product/search/", this.baseUrl);
-    searchUrl.search = new URLSearchParams({
-      q: `${query.brand} ${searchModel}`,
-      page: "0",
-      size: "100",
-      sort: "-supply",
-      source: "torob_search"
-    }).toString();
-
-    const searchResponse = await this.request(searchUrl);
-    const searchBody = object(await searchResponse.json());
-    const results = Array.isArray(searchBody?.results) ? searchBody.results : [];
+    const searchPages = isKnownTorobModelCode(query.brand, query.model) ? [0, 1, 2, 3, 4] : [0];
+    const searchBodies = await Promise.all(searchPages.map(async page => {
+      const pageUrl = new URL(searchUrl.toString());
+      pageUrl.search = new URLSearchParams({
+        q: `${query.brand} ${searchModel}`,
+        page: String(page),
+        size: "20",
+        sort: "-supply",
+        source: "torob_search"
+      }).toString();
+      const response = await this.request(pageUrl);
+      return object(await response.json());
+    }));
+    const results = searchBodies.flatMap(searchBody =>
+      Array.isArray(searchBody?.results) ? searchBody.results : []
+    );
     const matches = results.map(object).filter((item): item is JsonObject => item !== null)
       .map(item => ({
         item,
