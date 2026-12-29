@@ -2,6 +2,13 @@ package com.sepehrirl.phonexray.ui
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +56,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -260,8 +269,8 @@ fun DeviceValueScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 118.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 124.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             DeviceValueHero(
@@ -281,8 +290,12 @@ fun DeviceValueScreen(
                     else -> if (isPersian) "قیمت نو را با تطبیق دقیق نسخه بررسی کن." else "Check the new price with an exact variant match."
                 },
                 expanded = expandedSection == "market",
-                onToggle = { expandedSection = if (expandedSection == "market") "" else "market" }
+                onToggle = { expandedSection = if (expandedSection == "market") "" else "market" },
+                featured = true
             ) {
+                marketResult?.let { result ->
+                    MarketPriceCard(if (isPersian) "قیمت گوشی در بازار ایران" else "Iran market price", result.newPrices, isPersian)
+                }
                 Button(
                     onClick = { showMarketConsent = true },
                     enabled = !isMarketLoading && manufacturer?.isNotBlank() == true &&
@@ -292,7 +305,7 @@ fun DeviceValueScreen(
                 ) {
                     if (isMarketLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     else Icon(Icons.Default.Search, contentDescription = null)
-                    Text(if (isPersian) "استعلام قیمت بازار ایران" else "Check Iran market prices", Modifier.padding(start = 8.dp))
+                    Text(if (isPersian) "استعلام قیمت دقیق گوشی" else "Check exact phone price", Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold)
                 }
                                 variant?.let { detected ->
                     MarketMessage(
@@ -314,7 +327,6 @@ fun DeviceValueScreen(
                     )
                 }
                 marketResult?.let { result ->
-                    MarketPriceCard(if (isPersian) "آگهی‌های نو در بازار ایران" else "New Iran market listings", result.newPrices, isPersian)
                     MarketMessage(
                         title = if (isPersian) "منبع عمومی ترب، دیجی‌کالا یا ایمالز" else "Public Torob, Digikala or Emalls source",
                         description = if (isPersian) "این قیمت‌ها فقط آگهی‌های پیدا‌شده را نشان می‌دهند؛ پیش از تصمیم‌گیری، قیمت و موجودی را در صفحهٔ منبع بررسی کن." else "These are observed listings only. Verify price and availability on the source page."
@@ -504,36 +516,68 @@ private fun DeviceValueSection(
     description: String,
     expanded: Boolean,
     onToggle: () -> Unit,
+    featured: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .clip(shape)
+            .background(
+                if (featured) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
+                else MaterialTheme.colorScheme.surface
+            )
             .animateContentSize()
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .clickable(onClick = onToggle)
-                .padding(horizontal = 15.dp, vertical = 14.dp),
+                .padding(horizontal = 17.dp, vertical = if (featured) 17.dp else 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (featured) {
+                Box(
+                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Assessment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (featured) {
+                    Text(
+                        if (title.contains("قیمت")) "قابلیت اصلی • استعلام قیمت" else "FEATURED",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp
+                    )
+                }
+                Text(
+                    title,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = if (featured) 16.sp else 14.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
                 Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
             }
             Icon(
                 if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(23.dp)
             )
         }
-        AnimatedVisibility(visible = expanded) {
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(tween(220)) + androidx.compose.animation.expandVertically(tween(260)),
+            exit = fadeOut(tween(150)) + androidx.compose.animation.shrinkVertically(tween(220))
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 15.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content
             )
         }
@@ -549,71 +593,88 @@ private fun DeviceValueHero(
 ) {
     Card(
         modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        shape = RoundedCornerShape(22.dp)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(26.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+        Box(
+            Modifier.fillMaxWidth().background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.secondaryContainer
+                    )
+                )
+            ).padding(19.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        if (isPersian) "گوشیم چند؟" else "What's my phone worth?",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        modelLabel ?: if (isPersian) "مدل گوشی شناسایی نشد" else "Device model unavailable",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Box(
-                    modifier = Modifier.size(44.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
-                    contentAlignment = Alignment.Center
+            Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        Icons.Default.Assessment,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            if (isPersian) "PHONE VALUE • IRAN" else "PHONE VALUE • IRAN",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.15.sp
+                        )
+                        Text(
+                            if (isPersian) "گوشیم چند؟" else "What's my phone worth?",
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            modelLabel ?: if (isPersian) "مدل گوشی شناسایی نشد" else "Device model unavailable",
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.size(54.dp).clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Assessment,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(29.dp)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ServiceStatusPill(
+                        modifier = Modifier.weight(1f),
+                        label = when {
+                            serviceStatus?.aiAvailable == true -> if (isPersian) "هوش مصنوعی آماده" else "AI ready"
+                            serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی هوش مصنوعی…" else "Checking AI"
+                            else -> if (isPersian) "هوش مصنوعی آفلاین" else "AI unavailable"
+                        },
+                        active = serviceStatus?.aiAvailable == true
+                    )
+                    ServiceStatusPill(
+                        modifier = Modifier.weight(1f),
+                        label = when {
+                            serviceStatus?.marketDataAvailable == true -> if (isPersian) "منابع قیمت متصل" else "Market connected"
+                            serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی بازار…" else "Checking market"
+                            else -> if (isPersian) "بازار تأیید نشده" else "Market unverified"
+                        },
+                        active = serviceStatus?.marketDataAvailable == true
                     )
                 }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ServiceStatusPill(
-                    modifier = Modifier.weight(1f),
-                    label = when {
-                        serviceStatus?.aiAvailable == true -> if (isPersian) "AI آماده" else "AI ready"
-                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی AI…" else "Checking AI"
-                        else -> if (isPersian) "AI در دسترس نیست" else "AI unavailable"
-                    },
-                    active = serviceStatus?.aiAvailable == true
-                )
-                ServiceStatusPill(
-                    modifier = Modifier.weight(1f),
-                    label = when {
-                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "قیمت بازار در دسترس" else "Market prices available"
-                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی منابع بازار…" else "Checking market sources"
-                        else -> if (isPersian) "قیمت بازار تأیید نشده" else "Market prices unverified"
-                    },
-                    active = serviceStatus?.marketDataAvailable == true
-                )
             }
         }
     }
 }
+
 @Composable
 private fun ServiceStatusPill(
     modifier: Modifier = Modifier,
@@ -686,42 +747,127 @@ private fun ConditionPicker(
 
 @Composable
 private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPersian: Boolean) {
+    val onGradient = Color.White
     Card(
         modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(19.dp)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(25.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(title, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            if (!summary.available || summary.lowToman == null || summary.highToman == null) {
-                Text(if (isPersian) "دادهٔ کافی در دسترس نیست" else "Not enough data available", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text(
-                    formatMarketPriceToman(summary.lowToman) + " – " + formatMarketPriceToman(summary.highToman),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+        Column(
+            Modifier.fillMaxWidth().background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.tertiary
+                    )
                 )
-                summary.medianToman?.let {
-                    Text((if (isPersian) "میانهٔ آگهی‌ها: " else "Listing median: ") + formatMarketPriceToman(it), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+            ).padding(19.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        if (isPersian) "ارزش بازار نسخهٔ دقیق تو" else "YOUR EXACT VARIANT • MARKET VALUE",
+                        color = onGradient.copy(alpha = 0.78f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.55.sp
+                    )
+                    Text(title, color = onGradient, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(onGradient.copy(alpha = 0.16f))
+                        .padding(horizontal = 11.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        if (isPersian) "آگهی نو" else "NEW LISTINGS",
+                        color = onGradient,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
-            Text(
-                if (isPersian) summary.offerCount.toString() + " آگهی از " + summary.providerCount + " منبع"
-                else summary.offerCount.toString() + " listings from " + summary.providerCount + " sources",
-                color = MaterialTheme.colorScheme.outline,
-                fontSize = 10.sp
-            )
-            val coverage = when {
-                summary.providerCount >= 3 && summary.offerCount >= 8 -> if (isPersian) "بالا" else "High"
-                summary.providerCount >= 2 && summary.offerCount >= 3 -> if (isPersian) "متوسط" else "Medium"
-                else -> if (isPersian) "محدود" else "Limited"
+            if (!summary.available || summary.lowToman == null || summary.highToman == null) {
+                Text(
+                    if (isPersian) "دادهٔ کافی برای اعلام قیمت معتبر نیست" else "There is not enough reliable data to show a price.",
+                    color = onGradient,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            } else if (summary.lowToman == summary.highToman) {
+                AnimatedContent(
+                    targetState = formatMarketPriceDisplay(summary.lowToman, isPersian),
+                    transitionSpec = {
+                        (fadeIn(tween(280)) + slideInVertically(tween(280)) { it / 4 }) togetherWith
+                            (fadeOut(tween(180)) + slideOutVertically(tween(180)) { -it / 4 })
+                    },
+                    label = "market price value"
+                ) { price ->
+                    Text(
+                        price,
+                        color = onGradient,
+                        fontSize = 29.sp,
+                        lineHeight = 37.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(if (isPersian) "کمترین قیمت" else "LOWEST", color = onGradient.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(formatMarketPriceDisplay(summary.lowToman, isPersian), color = onGradient, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(if (isPersian) "بیشترین قیمت" else "HIGHEST", color = onGradient.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(formatMarketPriceDisplay(summary.highToman, isPersian), color = onGradient, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
             }
-            Text((if (isPersian) "پوشش داده: " else "Data coverage: ") + coverage, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+            summary.medianToman?.let {
+                Text(
+                    (if (isPersian) "میانهٔ قیمت آگهی‌ها: " else "Listing median: ") + formatMarketPriceDisplay(it, isPersian),
+                    color = onGradient.copy(alpha = 0.9f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            HorizontalDivider(color = onGradient.copy(alpha = 0.22f))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MarketStat(
+                    modifier = Modifier.weight(1f),
+                    value = summary.offerCount.toString(),
+                    label = if (isPersian) "آگهی معتبر" else "LISTINGS",
+                    color = onGradient
+                )
+                MarketStat(
+                    modifier = Modifier.weight(1f),
+                    value = summary.providerCount.toString(),
+                    label = if (isPersian) "منبع بازار" else "SOURCES",
+                    color = onGradient
+                )
+                val coverage = when {
+                    summary.providerCount >= 3 && summary.offerCount >= 8 -> if (isPersian) "بالا" else "High"
+                    summary.providerCount >= 2 && summary.offerCount >= 3 -> if (isPersian) "متوسط" else "Medium"
+                    else -> if (isPersian) "محدود" else "Limited"
+                }
+                MarketStat(
+                    modifier = Modifier.weight(1f),
+                    value = coverage,
+                    label = if (isPersian) "پوشش داده" else "COVERAGE",
+                    color = onGradient
+                )
+            }
             summary.latestObservedAtEpochMs?.let {
                 Text(
-                    (if (isPersian) "آخرین به‌روزرسانی: " else "Latest listing update: ") + formatMarketDate(it, isPersian),
-                    color = MaterialTheme.colorScheme.outline,
+                    (if (isPersian) "آخرین به‌روزرسانی آگهی: " else "Latest listing update: ") + formatMarketDate(it, isPersian),
+                    color = onGradient.copy(alpha = 0.74f),
                     fontSize = 10.sp
                 )
             }
@@ -730,17 +876,51 @@ private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPe
 }
 
 @Composable
-private fun MarketOfferRow(offer: IranMarketOffer, isPersian: Boolean, onOpen: (String) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable { onOpen(offer.url) }.padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun MarketStat(modifier: Modifier, value: String, label: String, color: Color) {
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(14.dp))
+            .background(color.copy(alpha = 0.13f)).padding(horizontal = 9.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(offer.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(offer.providerName + " • " + formatMarketDate(offer.observedAtEpochMs, isPersian), color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-            Text(formatMarketPriceToman(offer.priceToman), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(value, color = color, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(label, color = color.copy(alpha = 0.72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun MarketOfferRow(offer: IranMarketOffer, isPersian: Boolean, onOpen: (String) -> Unit) {
+    Card(
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().clickable { onOpen(offer.url) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(18.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(offer.providerName, color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                Text(offer.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Text(
+                    (if (isPersian) "به‌روزرسانی " else "Updated ") + formatMarketDate(offer.observedAtEpochMs, isPersian),
+                    color = MaterialTheme.colorScheme.outline,
+                    fontSize = 9.sp
+                )
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(formatMarketPriceDisplay(offer.priceToman, isPersian), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text(if (isPersian) "مشاهدهٔ فروشنده" else "View seller", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        Icon(Icons.Default.OpenInNew, contentDescription = if (isPersian) "باز کردن منبع" else "Open source", tint = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -866,6 +1046,19 @@ private fun analysisErrorDescription(code: String): String = when (code) {
 
 internal fun formatMarketPriceToman(value: Long): String =
     NumberFormat.getIntegerInstance(Locale.US).format(value) + " Toman"
+
+internal fun formatMarketPriceDisplay(value: Long, isPersian: Boolean): String {
+    val grouped = NumberFormat.getIntegerInstance(Locale.US).format(value)
+    if (!isPersian) return grouped + " Toman"
+    val persianDigits = grouped.map { character ->
+        when {
+            character in '0'..'9' -> ('۰'.code + (character.code - '0'.code)).toChar()
+            character == ',' -> '٬'
+            else -> character
+        }
+    }.joinToString("")
+    return persianDigits + " تومان"
+}
 
 private fun formatMarketDate(epochMs: Long, isPersian: Boolean): String =
     SimpleDateFormat("yyyy/MM/dd HH:mm", if (isPersian) Locale("fa", "IR") else Locale.US).format(Date(epochMs))
