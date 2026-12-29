@@ -157,6 +157,7 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
         add("Total memory (bytes)", device.totalMemoryBytes)
         add("Available memory (bytes)", device.availableMemoryBytes)
         add("Total storage (bytes)", device.storageTotalBytes)
+        add("Internal storage capacity (bytes)", device.internalStorageCapacityBytes)
         add("Free storage (bytes)", device.storageFreeBytes)
         add("Battery level", device.batteryPercent)
         add("Battery temperature", device.batteryTemperatureCelsius)
