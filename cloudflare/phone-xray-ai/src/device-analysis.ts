@@ -168,7 +168,7 @@ function summarizeMarketResult(result: ProviderSearchResult | null, language: "f
       : "دادهٔ عمومی و غیررسمی ترب است؛ قیمت و موجودی را در خود ترب بررسی کن.",
     valueNote: language === "en"
       ? `Torob currently shows ${result.offers.length} new listings from ${new Set(result.offers.map(offer => offer.shop)).size} shops. The observed range is ${format(prices[0])}–${format(prices[prices.length - 1])} Toman, with a median of ${format(medianToman)} Toman. This is a market snapshot, not a guaranteed sale price; a numeric value score is withheld until comparable competing models are sourced.`
-      : `در ترب ${result.offers.length} آگهی نو از ${new Set(result.offers.map(offer => offer.shop)).size} فروشگاه پیدا شد. بازهٔ قیمت ثبت‌شده ${format(prices[0])} تا ${format(prices[prices.length - 1])} تومان و میانهٔ آن ${format(medianToman)} تومان است. این فقط تصویر لحظه‌ای بازار است، نه قیمت قطعی فروش؛ تا وقتی قیمت مدل‌های رقیب با منبع معتبر جمع‌آوری نشود، امتیاز عددی ارزش خرید صادر نمی‌شود.`
+      : `در ترب ${result.offers.length} آگهی نو از ${new Set(result.offers.map(offer => offer.shop)).size} فروشگاه پیدا شد. بازهٔ قیمت ثبت‌شده ${format(prices[0])} تا ${format(prices[prices.length - 1])} Toman و میانهٔ آن ${format(medianToman)} Toman است. این فقط تصویر لحظه‌ای بازار است، نه قیمت قطعی فروش؛ تا وقتی قیمت مدل‌های رقیب با منبع معتبر جمع‌آوری نشود، امتیاز عددی ارزش خرید صادر نمی‌شود.`
   };
 }
 
