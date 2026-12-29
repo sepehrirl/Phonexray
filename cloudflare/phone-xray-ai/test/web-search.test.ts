@@ -49,20 +49,10 @@ describe("Cloudflare Web Search integration", () => {
   it("lets PhoneXray AI decide to search and returns source-attributed answers", async () => {
     const run = vi.fn()
       .mockResolvedValueOnce({
-        choices: [{
-          message: {
-            tool_calls: [{
-              type: "function",
-              function: {
-                name: "web_search",
-                arguments: JSON.stringify({ query: "Samsung Galaxy A15 latest support" })
-              }
-            }]
-          }
-        }]
+        tool_calls: [{ name: "web_search", arguments: { query: "Samsung Galaxy A15 latest support" } }]
       })
       .mockResolvedValueOnce({ response: "طبق منابع پیدا‌شده، وضعیت را با تاریخ منبع بررسی کن." });
-    const websearch = vi.fn(async () => new Response(JSON.stringify(searchResult), {
+    const websearch = vi.fn(async (_input: { gatewayId: string; query: string; provider: string; limit: number; byokAlias?: string }) => new Response(JSON.stringify(searchResult), {
       status: 200,
       headers: { "content-type": "application/json" }
     }));
@@ -113,14 +103,7 @@ describe("Cloudflare Web Search integration", () => {
   it("does not expose unsafe or malformed search result URLs", async () => {
     const run = vi.fn()
       .mockResolvedValueOnce({
-        choices: [{
-          message: {
-            tool_calls: [{
-              type: "function",
-              function: { name: "web_search", arguments: JSON.stringify({ query: "latest Android phone support" }) }
-            }]
-          }
-        }]
+        tool_calls: [{ name: "web_search", arguments: { query: "latest Android phone support" } }]
       })
       .mockResolvedValueOnce({ response: "نتیجه." });
     const websearch = vi.fn(async () => new Response(JSON.stringify({
