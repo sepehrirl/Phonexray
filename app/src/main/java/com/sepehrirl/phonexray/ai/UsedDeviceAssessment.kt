@@ -17,8 +17,10 @@ data class UsedDeviceAssessmentAnswers(
     val repairComponent: String = "unknown"
 ) {
     fun hasAnyKnownAnswer(): Boolean = listOf(
-        battery, body, screen, functionality, repairHistory, accessories, screenUsability, repairComponent
-    ).any { it != "unknown" }
+        battery, body, screen, functionality, repairHistory, accessories
+    ).any { it != "unknown" } ||
+        (screen == "damaged" && screenUsability != "unknown") ||
+        (repairHistory == "repaired" && repairComponent != "unknown")
 
     fun toLegacyCondition(): UsedDeviceCondition = UsedDeviceCondition(
         battery = when (battery) {
