@@ -314,7 +314,7 @@ export default {
       const choiceContent = result?.choices?.[0]?.message?.content;
       const baseReply = typeof result?.response === "string" ? result.response.trim() : typeof choiceContent === "string" ? choiceContent.trim() : "";
       if (!baseReply) return error("empty_model_response", "The AI service returned an empty response.", 502);
-      const language = /[\\u0600-\\u06FF]/.test(payload.messages[payload.messages.length - 1].content) ? "fa" : "en";
+      const language = /[\u0600-\u06FF]/.test(payload.messages[payload.messages.length - 1].content) ? "fa" : "en";
       const reply = baseReply + formatWebSources(webSources, language);
       return json({
         reply,
