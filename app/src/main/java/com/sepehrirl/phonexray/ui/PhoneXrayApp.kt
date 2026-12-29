@@ -419,7 +419,7 @@ internal fun aiReturnTarget(previousTab: Int): Int =
     if (previousTab == 10) 0 else previousTab
 
 internal fun floatingNavigationBackTarget(tab: Int): Int =
-    if (tab in setOf(5, 6, 7, 8, 9, 12, 13)) 4 else 0
+    if (tab in setOf(5, 6, 7, 8, 9)) 4 else 0
 
 internal fun floatingNavigationIndicatorDirection(layoutDirection: LayoutDirection): Int =
     if (layoutDirection == LayoutDirection.Ltr) 1 else -1
@@ -659,16 +659,12 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
     listOf(
         MoreToolEntry("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسهٔ گزارش کامل دستگاه", 5),
         MoreToolEntry("جزئیات دستگاه", "اطلاعات سیستم، سخت‌افزار و سنجش‌های پیشرفته در یک بخش", 6),
-        MoreToolEntry("سلامت شبکه و اینترنت", "بررسی اتصال، DNS، پایداری و سرعت دانلود و آپلود", 12),
-        MoreToolEntry("گوشیم چند؟", "بررسی قیمت نو و کارکرده در بازار ایران", 13),
         MoreToolEntry("تنظیمات و حریم خصوصی", "زبان، ظاهر، اعلان‌ها، ویجت‌ها و کنترل داده‌ها", 8)
     )
 } else {
     listOf(
         MoreToolEntry("Xray diagnostic report", "View, save and compare the complete device report", 5),
         MoreToolEntry("Device details", "System, hardware and advanced measurements in one place", 6),
-        MoreToolEntry("Network health & internet", "Check connection, DNS, stability and real download/upload speed", 12),
-        MoreToolEntry("What's my phone worth?", "Check new and used listings in Iran", 13),
         MoreToolEntry("Settings & privacy", "Language, appearance, notifications, widgets and data controls", 8)
     )
 }
