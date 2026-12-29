@@ -15,6 +15,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -223,6 +225,8 @@ class NetworkDiagnosticsRepository(context: Context) {
                 latencyMillis = ((System.nanoTime() - start) / 1_000_000L).coerceAtLeast(0L),
                 responseCode = code
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             NetworkEndpointCheck(
                 name = name,
@@ -365,7 +369,7 @@ class NetworkDiagnosticsRepository(context: Context) {
             connection.connectTimeout = 5_000
             connection.readTimeout = 5_000
             connection.setRequestProperty("Accept", "application/json")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val body = readLimitedUtf8(connection.inputStream, MAX_SERVER_DIRECTORY_BYTES)
             val json = JSONArray(body)
             buildList {
                 for (index in 0 until json.length()) {
@@ -401,14 +405,17 @@ class NetworkDiagnosticsRepository(context: Context) {
 
     private suspend fun selectServer(servers: List<SpeedTestServer>): SpeedTestServer? =
         coroutineScope {
+            val selectionSlots = Semaphore(SERVER_SELECTION_CONCURRENCY)
             servers.map { server ->
                 async(Dispatchers.IO) {
-                    val samples = mutableListOf<Double>()
-                    repeat(SERVER_SELECTION_PINGS) {
-                        coroutineContext.ensureActive()
-                        measurePing(server)?.let(samples::add)
+                    selectionSlots.withPermit {
+                        val samples = mutableListOf<Double>()
+                        repeat(SERVER_SELECTION_PINGS) {
+                            coroutineContext.ensureActive()
+                            measurePing(server)?.let(samples::add)
+                        }
+                        server to NetworkSpeedTestMath.median(samples)
                     }
-                    server to NetworkSpeedTestMath.median(samples)
                 }
             }.awaitAll()
                 .filter { it.second != null }
@@ -430,12 +437,14 @@ class NetworkDiagnosticsRepository(context: Context) {
             connection.setRequestProperty("Connection", "keep-alive")
             val code = connection.responseCode
             if (code !in 200..299) {
-                connection.errorStream?.use { it.readBytes() }
+                connection.errorStream?.use { readLimitedBytes(it, MAX_PING_RESPONSE_BYTES) }
                 null
             } else {
-                connection.inputStream.use { it.readBytes() }
+                connection.inputStream.use { readLimitedBytes(it, MAX_PING_RESPONSE_BYTES) }
                 ((System.nanoTime() - start) / 1_000_000.0).coerceAtLeast(0.0)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         }
@@ -447,13 +456,14 @@ class NetworkDiagnosticsRepository(context: Context) {
     ): Long = coroutineScope {
         val started = System.nanoTime()
         val transferred = AtomicLong(0L)
+        val reserved = AtomicLong(0L)
         val lock = Any()
         var lastProgressAtNanos = 0L
         (0 until TRANSFER_STREAMS).map {
             async(Dispatchers.IO) {
                 while (coroutineContext.isActive &&
                     elapsedMillis(started) < TRANSFER_DURATION_MILLIS &&
-                    transferred.get() < MAX_DOWNLOAD_BYTES
+                    reserved.get() < MAX_DOWNLOAD_BYTES
                 ) {
                     var connection: HttpURLConnection? = null
                     try {
@@ -466,12 +476,23 @@ class NetworkDiagnosticsRepository(context: Context) {
                         connection.setRequestProperty("Cache-Control", "no-cache, no-store")
                         connection.inputStream.use { input ->
                             val buffer = ByteArray(64 * 1024)
-                            while (coroutineContext.isActive &&
-                                elapsedMillis(started) < TRANSFER_DURATION_MILLIS &&
-                                transferred.get() < MAX_DOWNLOAD_BYTES
-                            ) {
-                                val count = input.read(buffer)
-                                if (count < 0) break
+                            while (coroutineContext.isActive && elapsedMillis(started) < TRANSFER_DURATION_MILLIS) {
+                                val allowance = reserveTransferChunk(reserved, MAX_DOWNLOAD_BYTES, buffer.size)
+                                if (allowance <= 0) break
+                                val count = try {
+                                    input.read(buffer, 0, allowance)
+                                } catch (cancelled: CancellationException) {
+                                    reserved.addAndGet(-allowance.toLong())
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    reserved.addAndGet(-allowance.toLong())
+                                    throw failure
+                                }
+                                if (count <= 0) {
+                                    reserved.addAndGet(-allowance.toLong())
+                                    if (count < 0) break else continue
+                                }
+                                reserved.addAndGet(-(allowance - count).toLong())
                                 val total = transferred.addAndGet(count.toLong())
                                 synchronized(lock) {
                                     val now = System.nanoTime()
@@ -501,14 +522,18 @@ class NetworkDiagnosticsRepository(context: Context) {
     ): Long = coroutineScope {
         val started = System.nanoTime()
         val transferred = AtomicLong(0L)
+        val reserved = AtomicLong(0L)
         val lock = Any()
         val payload = ByteArray(UPLOAD_CHUNK_BYTES) { index -> (index * 31).toByte() }
         (0 until TRANSFER_STREAMS).map {
             async(Dispatchers.IO) {
                 while (coroutineContext.isActive &&
                     elapsedMillis(started) < TRANSFER_DURATION_MILLIS &&
-                    transferred.get() < MAX_UPLOAD_BYTES
+                    reserved.get() < MAX_UPLOAD_BYTES
                 ) {
+                    val chunkBytes = reserveTransferChunk(reserved, MAX_UPLOAD_BYTES, payload.size)
+                    if (chunkBytes <= 0) break
+                    var uploadSucceeded = false
                     var connection: HttpURLConnection? = null
                     try {
                         connection = URL(endpoint(server, server.uploadPath) + "?x=" + System.nanoTime())
@@ -517,13 +542,14 @@ class NetworkDiagnosticsRepository(context: Context) {
                         connection.doOutput = true
                         connection.connectTimeout = 5_000
                         connection.readTimeout = 5_000
-                        connection.setFixedLengthStreamingMode(payload.size)
+                        connection.setFixedLengthStreamingMode(chunkBytes)
                         connection.setRequestProperty("Content-Type", "application/octet-stream")
                         connection.setRequestProperty("Cache-Control", "no-cache, no-store")
-                        connection.outputStream.use { it.write(payload) }
+                        connection.outputStream.use { it.write(payload, 0, chunkBytes) }
                         val code = connection.responseCode
                         if (code !in 200..299) throw IOException("Upload endpoint returned HTTP $code")
-                        val total = transferred.addAndGet(payload.size.toLong())
+                        uploadSucceeded = true
+                        val total = transferred.addAndGet(chunkBytes.toLong())
                         synchronized(lock) {
                             onProgress(total.coerceAtMost(MAX_UPLOAD_BYTES), (elapsedMillis(started).toFloat() / TRANSFER_DURATION_MILLIS).coerceIn(0f, 1f))
                         }
@@ -532,12 +558,22 @@ class NetworkDiagnosticsRepository(context: Context) {
                     } catch (_: Exception) {
                         break
                     } finally {
+                        if (!uploadSucceeded) reserved.addAndGet(-chunkBytes.toLong())
                         connection?.disconnect()
                     }
                 }
             }
         }.awaitAll()
         transferred.get().coerceAtMost(MAX_UPLOAD_BYTES)
+    }
+
+    private fun reserveTransferChunk(reserved: AtomicLong, maximum: Long, chunkSize: Int): Int {
+        while (true) {
+            val current = reserved.get()
+            val grant = NetworkSpeedTestMath.nextTransferChunkBytes(current, maximum, chunkSize)
+            if (grant <= 0) return 0
+            if (reserved.compareAndSet(current, current + grant)) return grant
+        }
     }
 
     private fun endpoint(server: SpeedTestServer, path: String): String =
@@ -548,8 +584,11 @@ class NetworkDiagnosticsRepository(context: Context) {
 
     companion object {
         private const val SERVER_LIST_URL = "https://librespeed.org/backend-servers/servers.php"
-        private const val MAX_SERVER_CANDIDATES = 32
+        private const val MAX_SERVER_CANDIDATES = 12
+        private const val SERVER_SELECTION_CONCURRENCY = 4
         private const val SERVER_SELECTION_PINGS = 3
+        private const val MAX_SERVER_DIRECTORY_BYTES = 256 * 1024
+        private const val MAX_PING_RESPONSE_BYTES = 8 * 1024
         private const val PING_SAMPLE_COUNT = 10
         private const val STABILITY_SAMPLE_COUNT = 20
         private const val STABILITY_INTERVAL_MILLIS = 1_000L

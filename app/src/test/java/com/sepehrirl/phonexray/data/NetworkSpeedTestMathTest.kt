@@ -30,6 +30,21 @@ class NetworkSpeedTestMathTest {
     }
 
     @Test
+    fun limitsTransferChunkToRemainingGlobalBudget() {
+        assertEquals(512, NetworkSpeedTestMath.nextTransferChunkBytes(1_024, 1_536, 4_096))
+    }
+
+    @Test
+    fun returnsZeroWhenTransferBudgetIsExhausted() {
+        assertEquals(0, NetworkSpeedTestMath.nextTransferChunkBytes(1_536, 1_536, 4_096))
+    }
+
+    @Test
+    fun returnsZeroForInvalidTransferChunkSize() {
+        assertEquals(0, NetworkSpeedTestMath.nextTransferChunkBytes(0, 100, 0))
+    }
+
+    @Test
     fun calculatesMedianForOddSampleCount() {
         assertEquals(20.0, NetworkSpeedTestMath.median(listOf(30.0, 12.0, 20.0))!!, 0.001)
     }

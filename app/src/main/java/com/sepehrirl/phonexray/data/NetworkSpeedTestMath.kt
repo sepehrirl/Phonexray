@@ -20,6 +20,12 @@ internal object NetworkSpeedTestMath {
         return (sent - safeReceived) * 100.0 / sent
     }
 
+    fun nextTransferChunkBytes(reservedBytes: Long, maximumBytes: Long, requestedChunkBytes: Int): Int {
+        if (maximumBytes <= 0L || requestedChunkBytes <= 0) return 0
+        val remaining = (maximumBytes - reservedBytes.coerceAtLeast(0L)).coerceAtLeast(0L)
+        return minOf(remaining, requestedChunkBytes.toLong()).toInt()
+    }
+
     fun median(values: List<Double>): Double? {
         val sorted = values.filter { it.isFinite() }.sorted()
         if (sorted.isEmpty()) return null

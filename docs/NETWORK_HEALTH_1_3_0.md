@@ -40,11 +40,11 @@ The speed test uses the public LibreSpeed server directory:
 
 - Server directory: `https://librespeed.org/backend-servers/servers.php`
 - Only HTTPS servers with valid relative endpoint paths are accepted.
-- The directory's IP/ISP enrichment endpoint is not called. PhoneXray does not request public IP, ISP, or geolocation data.
-- Up to 32 listed test points are probed concurrently (covering the current directory); three HTTP latency samples per candidate are used to choose the lowest-median-latency server.
+- The server directory response is capped at 256 KiB and each ping response body at 8 KiB. The directory's IP/ISP enrichment endpoint is not called. PhoneXray does not request public IP, ISP, or geolocation data.
+- Up to 12 listed test points are considered; three HTTP latency samples per candidate choose the lowest-median-latency server, with no more than four candidate servers probed concurrently.
 - Ten additional HTTP request/response samples are used for reported latency, jitter, and request-loss percentage.
 - Jitter is the mean absolute difference between adjacent successful latency samples.
-- Four concurrent streams measure download and upload throughput.
+- Four concurrent streams measure download and upload throughput. Atomic byte reservations enforce aggregate download and upload ceilings, including the final partial upload chunk.
 - Each throughput result is calculated from successfully transferred bytes and the actual elapsed measurement time.
 - Each stage runs for up to eight seconds and has a bounded transfer budget: 128 MiB download and 64 MiB upload. The UI marks a result when a data cap is reached.
 
@@ -66,6 +66,6 @@ For the most repeatable result, run the test more than once under similar condit
 
 ## Validation checklist
 
-- Unit tests cover byte/time-to-Mbps conversion, jitter, packet-loss calculation, invalid durations, and non-finite latency samples.
+- Unit tests cover byte/time-to-Mbps conversion, jitter, packet-loss calculation, invalid durations, non-finite latency samples, transfer-budget chunk boundaries, and bounded UTF-8 response parsing.
 - GitHub Actions must pass unit tests, Room instrumentation tests, lint, debug assembly, and merged-manifest verification.
 - Physical-device checks on Wi-Fi and cellular are still required before release approval.
