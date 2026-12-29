@@ -94,6 +94,7 @@ describe("Cloudflare Web Search integration", () => {
       gatewayId: "default",
       limit: 6
     });
+    expect(websearch.mock.calls[0][0].query).toContain("samsung-sm-a155f");
     expect(body.report.webSources).toEqual(expect.arrayContaining([
       expect.objectContaining({ title: "Samsung security updates", url: "https://security.samsungmobile.com/workScope.smsb" }),
       expect.objectContaining({ title: "Iranian phone market listing", url: "https://shop.example.ir/samsung-galaxy-a15" })
@@ -110,7 +111,7 @@ describe("Cloudflare Web Search integration", () => {
       items: [
         { title: "Safe source", url: "https://example.com/safe", description: "safe" },
         { title: "Unsafe source", url: "javascript:alert(1)", description: "unsafe" },
-        { title: "Local source", url: "http://127.0.0.1/admin", description: "local" }
+        { title: "Local source", url: "https://127.0.0.1/admin", description: "local" }
       ]
     }), { status: 200 }));
 
