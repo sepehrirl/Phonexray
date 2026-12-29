@@ -43,6 +43,27 @@ describe("Iran device analysis endpoint", () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
+
+  it("drops hardware claims whose evidence keys are not present in the supplied device snapshot", async () => {
+    const unsupportedModelJson = JSON.stringify({
+      summary: "گزارش",
+      hardware: [
+        { title: "RAM", assessment: "۶ گیگابایت", evidenceKeys: ["RAM"] },
+        { title: "دوربین", assessment: "دوربین ۱۰۸ مگاپیکسلی", evidenceKeys: ["108MP camera sensor"] }
+      ],
+      softwareSupport: { status: "verified", note: "پشتیبانی تأیید شده است." },
+      limitations: []
+    });
+    const response = await worker.fetch(makeRequest(payload), {
+      AI: { run: vi.fn(async () => ({ response: unsupportedModelJson })) },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+    const body = await response.json() as { report: { hardware: Array<{ title: string }>; softwareSupport: { status: string } } };
+    expect(body.report.hardware).toHaveLength(1);
+    expect(body.report.hardware[0].title).toBe("RAM");
+    expect(body.report.softwareSupport.status).toBe("not_verified");
+  });
+
   it("does not claim current software support is verified from Android version alone", async () => {
     const response = await worker.fetch(makeRequest(payload), {
       AI: { run: vi.fn(async () => ({ response: modelJson })) },
