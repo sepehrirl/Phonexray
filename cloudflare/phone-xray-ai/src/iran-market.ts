@@ -63,7 +63,7 @@ function hasRam(title: string, value: number, storage: number): boolean {
     new RegExp(`(?:^|\\s)${storage}\\s*(?:gb\\s*)?${n}\\s*(?:gb)?(?:$|\\s)`).test(title);
 }
 
-const MODEL_CODE_CANDIDATES: Record<string, { aliases: string[]; rejectMarkers?: string[] }> = {
+const MODEL_CODE_CANDIDATES: Record<string, { aliases: string[]; familyAliases: string[]; rejectMarkers?: string[] }> = {
   "samsung sm a155f": { aliases: ["galaxy a15 4g", "a15 4g"], familyAliases: ["galaxy a15", "a15"], rejectMarkers: ["5g"] },
   "samsung sm a156b": { aliases: ["galaxy a15 5g", "a15 5g"], familyAliases: ["galaxy a15", "a15"] }
 };
