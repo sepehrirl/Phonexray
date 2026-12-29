@@ -134,9 +134,8 @@ function parseHtmlOffers(html: string, fetchedAt: string): ProviderOffer[] {
     const sellerName = attr(head, "data-sname");
     if (!sellerName) continue;
     const shopMatch = block.match(/href="\/Shop\/(\d+)\//i);
-    const directLink = block.match(/class="[^"]*shop-button[^"]*"[^>]*data-url="([^"]+)"/i);
-    const reverseLink = block.match(/class="[^"]*shop-button[^"]*"[^>]*data-esrever="([^"]+)"/i) ||
-      block.match(/data-esrever="([^"]+)"[^>]*class="[^"]*shop-button/i);
+    const directLink = block.match(/data-url="([^"]+)"/i);
+    const reverseLink = block.match(/data-esrever="([^"]+)"/i);
     const url = directLink
       ? safeSellerUrl(decodeHtml(directLink[1]))
       : reverseLink
@@ -288,7 +287,7 @@ export class EmallsPublicAdapter implements PriceProvider {
 
       const canonical = this.canonicalProductUrl(html, pageUrl);
       const pageRows = parseHtmlOffers(html, fetchedAt);
-      const extraRows = await this.fetchMoreOffers(candidate.id, canonical, pageRows.length, fetchedAt);
+      const extraRows = await this.fetchMoreOffers(candidate.id, canonical, 0, fetchedAt);
       const offers = [...pageRows, ...extraRows]
         .filter((offer, index, all) => all.findIndex(other => other.url === offer.url) === index)
         .sort((a, b) => a.priceToman - b.priceToman)
