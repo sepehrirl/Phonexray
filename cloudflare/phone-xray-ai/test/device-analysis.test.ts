@@ -24,6 +24,30 @@ const modelJson = JSON.stringify({
 });
 
 describe("Iran device analysis endpoint", () => {
+
+  it("reports device-value service readiness without exposing model configuration", async () => {
+    const response = await worker.fetch(new Request("https://worker.test/v1/device-value/status", {
+      method: "GET",
+      headers: { "cf-connecting-ip": "198.51.100.240" }
+    }), {
+      AI: { run: vi.fn() },
+      MODEL_NAME: "private-model-name"
+    } as unknown as Env);
+
+    expect(response.status).toBe(200);
+    const body = await response.json() as Record<string, unknown>;
+    expect(body).toMatchObject({
+      status: "ok",
+      market: "IR",
+      currency: "TOMAN",
+      aiAvailable: true,
+      marketDataAvailable: false,
+      marketStatus: "not_connected"
+    });
+    expect(body).not.toHaveProperty("model");
+    expect(body).not.toHaveProperty("MODEL_NAME");
+  });
+
   it("returns an evidence-grounded structured report and never trusts model-generated prices or competitor data", async () => {
     const run = vi.fn(async () => ({ response: modelJson }));
     const response = await worker.fetch(makeRequest(payload), {
