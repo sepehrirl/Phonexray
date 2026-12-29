@@ -100,6 +100,18 @@ class UsedDeviceValuationTest {
     }
 
     @Test
+    fun ignoresFollowUpAnswersWhenTheirParentConditionNoLongerApplies() {
+        val staleFollowUps = UsedDeviceAssessmentAnswers(
+            screen = "good",
+            screenUsability = "works",
+            repairHistory = "none",
+            repairComponent = "board"
+        )
+
+        assertNull(calculateUsedDeviceBuybackEstimate(10_000_000L, staleFollowUps))
+    }
+
+    @Test
     fun rejectsUnsupportedConditionValuesInsteadOfReturningAnEstimate() {
         val invalid = UsedDeviceAssessmentAnswers(
             battery = "perfect",
