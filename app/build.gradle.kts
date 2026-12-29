@@ -36,6 +36,11 @@ val hasReleaseSigning = listOf(
     releaseKeyAlias,
     releaseKeyPassword
 ).all { !it.isNullOrBlank() }
+
+val stagingMarketEndpoint = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/market"
+val productionMarketEndpoint = providers.gradleProperty("PHONE_XRAY_MARKET_ENDPOINT")
+    .orElse(providers.environmentVariable("PHONE_XRAY_MARKET_ENDPOINT"))
+    .getOrElse("https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/market")
 android {
     namespace = "com.sepehrirl.phonexray"
     compileSdk = 35
@@ -64,8 +69,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "MARKET_API_ENDPOINT", "\"$stagingMarketEndpoint\"")
         }
         release {
+            buildConfigField("String", "MARKET_API_ENDPOINT", "\"$productionMarketEndpoint\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
