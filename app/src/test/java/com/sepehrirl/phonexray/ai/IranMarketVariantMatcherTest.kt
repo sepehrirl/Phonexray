@@ -58,6 +58,12 @@ class IranMarketVariantMatcherTest {
     }
 
     @Test
+    fun matchesSamsungModelCodeToCommonRetailerTitleFormats() {
+        assertTrue(isExactDigikalaVariant("Samsung A15 4G 128GB/6GB", "Samsung", "SM-A155F", 6, 128))
+        assertFalse(isExactDigikalaVariant("Samsung Galaxy A15 5G 128GB/6GB", "Samsung", "SM-A155F", 6, 128))
+    }
+
+    @Test
     fun rejectsUsedAndRefurbishedListingsEvenWhenVariantMatches() {
         val titles = listOf(
             "Samsung Galaxy A15 4G 6GB RAM 128GB کارکرده",
