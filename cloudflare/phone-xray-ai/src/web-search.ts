@@ -37,7 +37,7 @@ const MAX_DESCRIPTION_CHARS = 320;
 const MAX_SEARCH_RESPONSE_BYTES = 64 * 1024;
 
 function isPrivateOrLocalHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const host = hostname.toLowerCase();
   if (
     host === "localhost" ||
     host.endsWith(".localhost") ||
