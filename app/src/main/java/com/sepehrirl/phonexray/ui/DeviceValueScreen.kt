@@ -266,8 +266,8 @@ fun DeviceValueScreen(
             if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
             if (serviceStatus?.marketDataAvailable == false && serviceStatus?.webSearchConfigured == true) {
                 MarketMessage(
-                    title = if (isPersian) "جست‌وجوی وب فعال است؛ قیمت قطعی هنوز نه" else "Web research is available; verified prices are not",
-                    description = if (isPersian) "می‌توانیم صفحه‌های مرتبط با مدل گوشی را پیدا کنیم؛ اما نتیجهٔ جست‌وجو به‌تنهایی فهرست قیمت معتبر نیست و هیچ عددی از روی متن‌های خلاصه حدس زده نمی‌شود." else "PhoneXray can find pages related to this model, but search results alone are not a verified price feed. No price is inferred from snippets."
+                    title = if (isPersian) "جست‌وجوی وب پیکربندی شده؛ قیمت قطعی هنوز نه" else "Web search is configured; verified prices are not",
+                    description = if (isPersian) "امکان جست‌وجو تنظیم شده است؛ اجرای واقعی آن به اعتبار AI Gateway یا کلید ارائه‌دهنده نیاز دارد. صفحه‌های پیدا‌شده به‌تنهایی فهرست قیمت معتبر نیستند و هیچ عددی از روی متن‌های خلاصه حدس زده نمی‌شود." else "Search is configured, but live results require AI Gateway credits or a provider key. Search pages alone are not a verified price feed, and no price is inferred from snippets."
                 )
             } else if (serviceStatus?.marketDataAvailable == false) {
                 MarketMessage(
@@ -553,7 +553,7 @@ private fun DeviceValueHero(
                 ServiceStatusPill(
                     modifier = Modifier.weight(1f),
                     label = when {
-                        serviceStatus?.webSearchConfigured == true -> if (isPersian) "جست‌وجوی وب" else "Web search"
+                        serviceStatus?.webSearchConfigured == true -> if (isPersian) "وب تنظیم‌شده" else "Web configured"
                         serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی وب…" else "Checking web…"
                         else -> if (isPersian) "جست‌وجو خاموش" else "Search off"
                     },
