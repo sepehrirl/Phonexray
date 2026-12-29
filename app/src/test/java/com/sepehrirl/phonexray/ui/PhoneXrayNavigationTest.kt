@@ -36,9 +36,14 @@ class PhoneXrayNavigationTest {
     }
 
     @Test
-    fun moreToolsShowsOnlyDistinctUsefulDestinations() {
-        assertEquals(listOf(5, 6, 12, 13, 8), moreToolsEntries(true).map { it.destination })
-        assertEquals(listOf(5, 6, 12, 13, 8), moreToolsEntries(false).map { it.destination })
+    fun quickAccessMenuContainsNetworkHealthAndDeviceValue() {
+        assertEquals(listOf(1, 2, 3, 12, 13, 4), quickAccessDestinations())
+    }
+
+    @Test
+    fun moreToolsDoesNotDuplicateQuickAccessDestinations() {
+        assertEquals(listOf(5, 6, 8), moreToolsEntries(true).map { it.destination })
+        assertEquals(listOf(5, 6, 8), moreToolsEntries(false).map { it.destination })
         assertFalse(moreToolsEntries(true).any { it.destination == 10 })
     }
 
