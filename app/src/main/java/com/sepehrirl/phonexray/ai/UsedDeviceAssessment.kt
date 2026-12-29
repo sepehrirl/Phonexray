@@ -44,7 +44,9 @@ data class UsedDeviceAssessmentAnswers(
             else -> "unknown"
         },
         functionality = functionality,
-        repairHistory = repairHistory
+        repairHistory = repairHistory,
+        screenUsability = screenUsability,
+        repairComponent = repairComponent
     )
 
     fun toAiContext(isPersian: Boolean): String = if (isPersian) {
