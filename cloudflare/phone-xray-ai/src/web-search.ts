@@ -113,14 +113,14 @@ export async function searchWeb(
   limit = 5
 ): Promise<WebSearchResult> {
   const cleanQuery = query.trim().slice(0, MAX_QUERY_CHARS);
-  const binding = env.AI?.websearch;
-  if (!binding || !cleanQuery) {
+  const ai = env.AI;
+  if (!ai?.websearch || !cleanQuery) {
     return { status: "unavailable", query: cleanQuery, items: [] };
   }
 
   const provider = providerFromEnvironment(env.WEB_SEARCH_PROVIDER);
   try {
-    const response = await binding({
+    const response = await ai.websearch({
       gatewayId: env.WEB_SEARCH_GATEWAY_ID?.trim() || "default",
       query: cleanQuery,
       provider,
