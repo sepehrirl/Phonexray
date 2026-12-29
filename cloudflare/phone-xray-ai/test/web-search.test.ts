@@ -32,7 +32,7 @@ describe("Cloudflare Web Search integration", () => {
     const body = await response.json() as { reply: string; webSearch: { status: string } };
     expect(websearch).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledTimes(2);
-    const followUpMessages = run.mock.calls[1][1].messages;
+    const followUpMessages = (run.mock.calls[1] as unknown as [string, { messages: Array<Record<string, unknown>> }])[1].messages;
     expect(followUpMessages).toEqual(expect.arrayContaining([
       expect.objectContaining({ role: "assistant", tool_calls: [expect.objectContaining({ id: "call-search-1" })] }),
       expect.objectContaining({ role: "tool", tool_call_id: "call-search-1", name: "web_search" })

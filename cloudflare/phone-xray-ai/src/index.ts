@@ -300,7 +300,7 @@ export default {
       } catch (primaryFailure) {
         if (fallbackModel === preferredModel) throw primaryFailure;
         model = fallbackModel;
-        result = await runModel(fallbackModel, messages, Boolean(env.AI.websearch));
+        result = await runModel(fallbackModel, messages, env.WEB_SEARCH_ENABLED === "true" && Boolean(env.AI.websearch));
       }
 
       let webSources: WebSearchItem[] = [];
@@ -342,7 +342,7 @@ export default {
       return json({
         reply,
         model,
-        webSearch: { status: webSources.length > 0 ? "available" : searchQuery ? "unavailable" : "not_used", sourceCount: webSources.length },
+        webSearch: { status: webSources.length > 0 ? "available" : searchCall ? "unavailable" : "not_used", sourceCount: webSources.length },
         webSources,
         apiVersion: API_VERSION
       });
