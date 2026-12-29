@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -180,6 +179,12 @@ fun NetworkHealthScreen(
                 }
                 AnimatedVisibility(visible = showTechnicalDetails) {
                     Column(modifier = Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        NetworkInfoRow(if (isPersian) "تخمین دانلود سیستم" else "System downlink estimate", bandwidth(snapshot.downstreamEstimateKbps))
+                        NetworkInfoRow(if (isPersian) "تخمین آپلود سیستم" else "System uplink estimate", bandwidth(snapshot.upstreamEstimateKbps))
+                        NetworkInfoRow(if (isPersian) "شبکه هزینه‌دار" else "Metered network", yesNo(snapshot.metered, isPersian))
+                        NetworkInfoRow(if (isPersian) "رومینگ" else "Roaming", yesNo(snapshot.roaming, isPersian))
+                        NetworkInfoRow(if (isPersian) "VPN فعال" else "VPN active", yesNo(snapshot.vpnActive, isPersian))
+                        NetworkInfoRow(if (isPersian) "پروکسی تنظیم‌شده" else "Proxy configured", yesNo(snapshot.proxyConfigured, isPersian))
                         NetworkInfoRow(if (isPersian) "سرعت لینک Wi‑Fi" else "Wi-Fi link rate", snapshot.wifiLinkSpeedMbps?.let { "$it Mbps" } ?: "—")
                         NetworkInfoRow(if (isPersian) "فرکانس Wi‑Fi" else "Wi-Fi frequency", snapshot.wifiFrequencyMhz?.let { "$it MHz" } ?: "—")
                         NetworkInfoRow(if (isPersian) "رابط شبکه" else "Network interface", snapshot.interfaceName ?: "—")
