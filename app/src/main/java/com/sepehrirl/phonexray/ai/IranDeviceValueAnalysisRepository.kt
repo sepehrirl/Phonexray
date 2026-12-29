@@ -14,7 +14,8 @@ import kotlinx.coroutines.withContext
 data class IranDeviceValueServiceStatus(
     val aiAvailable: Boolean,
     val marketDataAvailable: Boolean,
-    val marketStatus: String
+    val marketStatus: String,
+    val webSearchAvailable: Boolean
 )
 
 data class UsedDeviceCondition(
@@ -29,6 +30,12 @@ data class DeviceHardwareAssessment(
     val assessment: String,
     val evidenceKeys: List<String>,
     val evidence: List<String>
+)
+
+data class DeviceWebSource(
+    val title: String,
+    val url: String,
+    val description: String
 )
 
 data class DeviceSoftwareSupportAssessment(
@@ -58,7 +65,9 @@ data class IranDeviceValueAnalysis(
     val valueForMoney: DeviceValueAssessment,
     val competitors: DeviceCompetitorAssessment,
     val usedDeviceNote: String,
-    val limitations: List<String>
+    val limitations: List<String>,
+    val webSearchStatus: String = "unavailable",
+    val webSources: List<DeviceWebSource> = emptyList()
 ) {
     fun toShareText(): String = buildString {
         appendLine("PhoneXray — گوشی من چند؟")
@@ -75,6 +84,11 @@ data class IranDeviceValueAnalysis(
         appendLine("ارزش خرید: ${valueForMoney.note}")
         appendLine("مقایسه رقبا: ${competitors.note}")
         appendLine("وضعیت کارکرده: $usedDeviceNote")
+        if (webSources.isNotEmpty()) {
+            appendLine()
+            appendLine("منابع جست‌وجوی وب")
+            webSources.forEach { appendLine("• ${it.title}: ${it.url}") }
+        }
         if (limitations.isNotEmpty()) {
             appendLine()
             appendLine("محدودیت‌ها")
@@ -115,7 +129,8 @@ class IranDeviceValueAnalysisRepository {
             IranDeviceValueServiceStatus(
                 aiAvailable = response.optBoolean("aiAvailable", false),
                 marketDataAvailable = response.optBoolean("marketDataAvailable", false),
-                marketStatus = response.optString("marketStatus", "unknown")
+                marketStatus = response.optString("marketStatus", "unknown"),
+                webSearchAvailable = response.optBoolean("webSearchAvailable", false)
             )
         } catch (failure: IranMarketException) {
             throw failure
@@ -240,7 +255,15 @@ class IranDeviceValueAnalysisRepository {
                 note = competitors.optString("note", "اطلاعات مقایسه‌ای معتبر در دسترس نیست.").take(500)
             ),
             usedDeviceNote = used.optString("note", "این ارزیابی، قیمت قطعی دستگاه شما نیست.").take(500),
-            limitations = optJSONArray("limitations")?.toStringList()?.take(8).orEmpty()
+            limitations = optJSONArray("limitations")?.toStringList()?.take(8).orEmpty(),
+            webSearchStatus = optString("webSearchStatus", "unavailable"),
+            webSources = optJSONArray("webSources")?.toList()?.mapNotNull { item ->
+                val source = item as? JSONObject ?: return@mapNotNull null
+                val title = source.optString("title").trim().take(180)
+                val url = source.optString("url").trim().take(2_048)
+                if (title.isBlank() || !url.startsWith("https://")) null
+                else DeviceWebSource(title, url, source.optString("description").trim().take(600))
+            }?.take(6).orEmpty()
         )
     }
 
