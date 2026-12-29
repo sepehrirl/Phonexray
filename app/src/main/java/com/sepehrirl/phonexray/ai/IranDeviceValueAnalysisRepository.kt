@@ -11,6 +11,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+data class IranDeviceValueServiceStatus(
+    val aiAvailable: Boolean,
+    val marketDataAvailable: Boolean,
+    val marketStatus: String
+)
+
 data class UsedDeviceCondition(
     val battery: String = "unknown",
     val body: String = "unknown",
@@ -78,8 +84,46 @@ data class IranDeviceValueAnalysis(
 class IranDeviceValueAnalysisRepository {
     companion object {
         const val ENDPOINT = "https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/analyze"
+        const val STATUS_ENDPOINT = "https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/status"
         private const val MAX_RESPONSE_BYTES = 192 * 1024
         private const val MAX_REQUEST_BYTES = 24 * 1024
+    }
+
+    suspend fun fetchServiceStatus(): IranDeviceValueServiceStatus = withContext(Dispatchers.IO) {
+        val connection = (URL(STATUS_ENDPOINT).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            useCaches = false
+            instanceFollowRedirects = false
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "PhoneXray-Android")
+        }
+        try {
+            val statusCode = connection.responseCode
+            if (statusCode !in 200..299) throw IranMarketException("service_status_unavailable")
+            val body = connection.inputStream.use { it.readBoundedResponse() }
+            val response = runCatching { JSONObject(body) }
+                .getOrElse { throw IranMarketException("invalid_response", it) }
+            if (response.optString("market") != "IR" || response.optString("currency") != "TOMAN") {
+                throw IranMarketException("invalid_service_status")
+            }
+            IranDeviceValueServiceStatus(
+                aiAvailable = response.optBoolean("aiAvailable", false),
+                marketDataAvailable = response.optBoolean("marketDataAvailable", false),
+                marketStatus = response.optString("marketStatus", "unknown")
+            )
+        } catch (failure: IranMarketException) {
+            throw failure
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: IOException) {
+            throw IranMarketException("network_error", failure)
+        } catch (failure: Exception) {
+            throw IranMarketException("service_status_unavailable", failure)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     suspend fun analyze(
