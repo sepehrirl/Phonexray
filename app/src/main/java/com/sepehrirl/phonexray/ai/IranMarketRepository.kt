@@ -2,7 +2,7 @@ package com.sepehrirl.phonexray.ai
 
 import android.content.Context
 import org.json.JSONObject
-import java.io.IOException
+import java.io.ByteArrayOutputStream\nimport java.io.IOException\nimport java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CancellationException
@@ -118,7 +118,7 @@ class IranMarketRepository {
             }
         }
 
-    private fun JSONObject.toPriceSummary(): IranMarketPriceSummary {
+    private fun InputStream.readBoundedResponse(): String {\n        val output = ByteArrayOutputStream()\n        val buffer = ByteArray(8_192)\n        var total = 0\n        while (true) {\n            val count = read(buffer)\n            if (count < 0) break\n            total += count\n            if (total > MAX_RESPONSE_BYTES) throw IranMarketException("response_too_large")\n            output.write(buffer, 0, count)\n        }\n        return output.toByteArray().toString(Charsets.UTF_8)\n    }\n\n    private fun JSONObject.toPriceSummary(): IranMarketPriceSummary {
         fun optionalLong(key: String): Long? =
             if (isNull(key) || !has(key)) null else optLong(key).takeIf { it > 0L }
 
