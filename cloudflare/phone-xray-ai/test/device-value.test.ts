@@ -133,7 +133,15 @@ describe("Iran market device value endpoint", () => {
         title: "گوشی سامسونگ Galaxy A15 4G 6GB RAM 128GB",
         price: "۸۹,۰۰۰,۰۰۰",
         offcount: 12
-      }] }));
+      }] }))
+      .mockResolvedValueOnce(new Response(`<html><head><link rel="canonical" href="https://emalls.ir/مشخصات~id~54321" /></head><body>
+        <h1>Samsung Galaxy A15 4G 6GB RAM 128GB</h1>
+        <div class="shop-row" isused="false" refur="false" inorg="false" endlist="0" data-mojod="1" data-price="890000000" data-sname="فروشگاه تست">
+          <span class="lbl-update">بروزشده در <span>۱ ساعت پیش</span></span>
+          <span class="btn shop-button" data-url="https://click.emalls.ir/click?itemid=54321&amp;exid=1">مشاهده فروشنده</span>
+        </div>
+      </body></html>`, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }))
+      .mockResolvedValueOnce(torobJson([]));
     vi.stubGlobal("fetch", fetcher);
     const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
       method: "POST",
@@ -147,9 +155,9 @@ describe("Iran market device value endpoint", () => {
       min_toman: 89_000_000,
       median_toman: 89_000_000,
       max_toman: 89_000_000,
-      shop_count: 12
+      shop_count: 1
     });
-    expect(result.new_price.sources[0].url).toContain("emalls.ir/");
+    expect(result.new_price.sources[0].url).toContain("click.emalls.ir/click");
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
