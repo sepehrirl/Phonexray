@@ -124,7 +124,7 @@ describe("Iran device analysis endpoint", () => {
       AI: { run: vi.fn(async () => ({ response: unsupportedModelJson })) },
       MODEL_NAME: "test-model"
     } as unknown as Env);
-    const body = await response.json() as { report: { hardware: Array<{ title: string }>; softwareSupport: { status: string } } };
+    const body = await response.json() as { report: { hardware: Array<{ title: string; evidence: string[] }>; softwareSupport: { status: string } } };
     expect(body.report.hardware.some(item => item.title === "RAM")).toBe(true);
     expect(body.report.hardware.some(item => item.title === "Camera")).toBe(false);
     expect(body.report.hardware.every(item => item.evidence.length > 0)).toBe(true);
