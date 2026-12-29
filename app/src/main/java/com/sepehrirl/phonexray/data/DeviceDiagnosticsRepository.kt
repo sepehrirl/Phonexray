@@ -8,10 +8,10 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
-import android.os.SystemClock
 import android.os.PowerManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import com.sepehrirl.phonexray.ai.roundPrimaryStorageCapacityBytes
 import com.sepehrirl.phonexray.domain.DiagnosticReading
 import com.sepehrirl.phonexray.domain.ReadingStatus
 
@@ -24,6 +24,7 @@ data class DeviceSnapshot(
     val totalMemoryBytes: DiagnosticReading<Long>,
     val availableMemoryBytes: DiagnosticReading<Long>,
     val storageTotalBytes: DiagnosticReading<Long>,
+    val internalStorageCapacityBytes: DiagnosticReading<Long>,
     val storageFreeBytes: DiagnosticReading<Long>,
     val batteryPercent: DiagnosticReading<Int>,
     val batteryTemperatureCelsius: DiagnosticReading<Float>,
@@ -36,7 +37,13 @@ class DeviceDiagnosticsRepository(private val context: Context) {
         val now = System.currentTimeMillis()
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memory = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
-        val stat = StatFs(Environment.getDataDirectory().path)
+        val dataDirectory = Environment.getDataDirectory()
+        val stat = StatFs(dataDirectory.path)
+        // Android Settings derives the primary storage class from /data + /system,
+        // not from the /data partition alone.
+        val primaryStorageCapacity = roundPrimaryStorageCapacityBytes(
+            dataDirectory.totalSpace + Environment.getRootDirectory().totalSpace
+        )
         val batteryIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -61,6 +68,14 @@ class DeviceDiagnosticsRepository(private val context: Context) {
             totalMemoryBytes = available(memory.totalMem, "ActivityManager.MemoryInfo.totalMem", now),
             availableMemoryBytes = available(memory.availMem, "ActivityManager.MemoryInfo.availMem", now),
             storageTotalBytes = available(stat.totalBytes, "StatFs.dataDirectory.totalBytes", now),
+            internalStorageCapacityBytes = primaryStorageCapacity?.let {
+                available(it, "Android primary storage capacity (/data + /system)", now)
+            } ?: unavailable(
+                ReadingStatus.UNAVAILABLE,
+                "Android primary storage capacity (/data + /system)",
+                now,
+                "Primary storage capacity could not be determined."
+            ),
             storageFreeBytes = available(stat.availableBytes, "StatFs.dataDirectory.availableBytes", now),
             batteryPercent = batteryPercent?.let { available(it, "ACTION_BATTERY_CHANGED", now) }
                 ?: unavailable(ReadingStatus.UNAVAILABLE, "ACTION_BATTERY_CHANGED", now, "Battery level was not reported."),
