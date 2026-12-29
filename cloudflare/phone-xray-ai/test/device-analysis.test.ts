@@ -92,6 +92,24 @@ describe("Iran device analysis endpoint", () => {
     }));
   });
 
+
+  it("falls back to exact Android readings when the model omits evidence-backed hardware findings", async () => {
+    const noFindings = JSON.stringify({
+      summary: "گزارش",
+      hardware: [],
+      softwareSupport: { status: "not_verified", note: "تأیید نشده" },
+      limitations: []
+    });
+    const response = await worker.fetch(makeRequest(payload), {
+      AI: { run: vi.fn(async () => ({ response: noFindings })) },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+    const body = await response.json() as { report: { hardware: Array<{ title: string; assessment: string; evidence: string[] }> } };
+    expect(body.report.hardware.some(item =>
+      item.title === "RAM" && item.assessment.includes("6 GB") && item.evidence.includes("RAM: 6 GB")
+    )).toBe(true);
+  });
+
   it("drops hardware claims whose evidence keys are not present in the supplied device snapshot", async () => {
     const unsupportedModelJson = JSON.stringify({
       summary: "گزارش",
