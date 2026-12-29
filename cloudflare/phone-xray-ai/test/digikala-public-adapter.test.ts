@@ -101,6 +101,29 @@ describe("DigikalaPublicAdapter", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it("follows a bounded HTTPS redirect on the Digikala host", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "/discovery/api/v2/search?redirected=1" } }))
+      .mockResolvedValueOnce(discoverySearch([{
+        id: 12345,
+        title_fa: "Samsung Galaxy A15 4G 6GB RAM 128GB",
+        default_variant: { price: { selling_price: 89_000_000 } }
+      }]));
+    const result = await new DigikalaPublicAdapter(fetcher as typeof fetch).search(query);
+    expect(result.offers).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[0][1]?.redirect).toBe("manual");
+  });
+
+  it("rejects redirects to untrusted hosts", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(null, {
+      status: 302,
+      headers: { location: "https://example.com/redirect" }
+    }));
+    await expect(new DigikalaPublicAdapter(fetcher as typeof fetch).search(query))
+      .rejects.toThrow("digikala_redirect_host_not_allowed");
+  });
+
   it("rejects non-HTTPS and non-Digikala hosts", () => {
     expect(() => new DigikalaPublicAdapter(fetch, "http://api.digikala.com")).toThrow("digikala_host_not_allowed");
     expect(() => new DigikalaPublicAdapter(fetch, "https://example.com")).toThrow("digikala_host_not_allowed");
