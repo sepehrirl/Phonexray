@@ -101,6 +101,32 @@ describe("Cloudflare Web Search integration", () => {
     ]));
   });
 
+  it("falls back to the secondary model if the post-search completion fails", async () => {
+    const run = vi.fn()
+      .mockResolvedValueOnce({
+        tool_calls: [{ name: "web_search", arguments: { query: "Android security update" } }]
+      })
+      .mockRejectedValueOnce(new Error("primary completion failed"))
+      .mockResolvedValueOnce({ response: "پاسخ مدل جایگزین." });
+    const websearch = vi.fn(async (_input: { gatewayId: string; query: string; provider: string; limit: number; byokAlias?: string }) => new Response(JSON.stringify(searchResult), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    }));
+
+    const response = await worker.fetch(chatRequest("198.51.100.194"), {
+      AI: { run, websearch },
+      MODEL_NAME: "primary-model",
+      FALLBACK_MODEL_NAME: "fallback-model"
+    } as unknown as Env);
+
+    expect(response.status).toBe(200);
+    const body = await response.json() as { reply: string; model: string };
+    expect(body.reply).toContain("پاسخ مدل جایگزین");
+    expect(body.reply).toContain("https://security.samsungmobile.com/workScope.smsb");
+    expect(body.model).toBe("fallback-model");
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
   it("does not expose unsafe or malformed search result URLs", async () => {
     const run = vi.fn()
       .mockResolvedValueOnce({
