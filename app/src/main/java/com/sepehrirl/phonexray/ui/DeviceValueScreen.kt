@@ -426,11 +426,17 @@ fun DeviceValueScreen(
                 onSelectAnswer = { key, value ->
                     when (key) {
                         "battery" -> batteryCondition = value
-                        "screen" -> screenCondition = value
+                        "screen" -> {
+                            screenCondition = value
+                            if (value != "damaged") screenUsability = "unknown"
+                        }
                         "screenUsability" -> screenUsability = value
                         "body" -> bodyCondition = value
                         "functionality" -> functionalityCondition = value
-                        "repairHistory" -> repairHistory = value
+                        "repairHistory" -> {
+                            repairHistory = value
+                            if (value != "repaired") repairComponent = "unknown"
+                        }
                         "repairComponent" -> repairComponent = value
                         "accessories" -> accessoriesCondition = value
                     }
