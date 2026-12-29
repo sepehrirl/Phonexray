@@ -4,7 +4,7 @@ import type {
   ProviderOffer,
   ProviderSearchResult
 } from "./price-provider";
-import { isKnownTorobModelCode, isTorobProductCandidate, normalizeTorobText } from "./iran-market";
+import { isKnownTorobModelCode, isTorobProductCandidate, isTorobProductCandidateForDetails, normalizeTorobText } from "./iran-market";
 
 const SITE = "https://emalls.ir";
 const PHONE_CATEGORY_ID = 39;
@@ -15,6 +15,31 @@ type JsonObject = Record<string, unknown>;
 
 function object(value: unknown): JsonObject | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : null;
+  private async fetchProductPage(url: string): Promise<string> {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !["emalls.ir", "www.emalls.ir"].includes(parsed.hostname)) {
+      throw new Error("emalls_product_host_not_allowed");
+    }
+    const response = await this.fetcher(parsed, {
+      method: "GET",
+      headers: {
+        accept: "text/html,application/xhtml+xml",
+        "accept-language": "fa-IR,fa;q=0.9,en;q=0.5",
+        "user-agent": USER_AGENT
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (!response.ok) throw new Error("emalls_product_http_" + response.status);
+    const finalUrl = new URL(response.url || parsed.toString());
+    if (finalUrl.protocol !== "https:" || !["emalls.ir", "www.emalls.ir"].includes(finalUrl.hostname)) {
+      throw new Error("emalls_product_redirect_host_not_allowed");
+    }
+    const body = await response.text();
+    if (body.length > MAX_RESPONSE_CHARS) throw new Error("emalls_product_response_too_large");
+    return body;
+  }
+}
 }
 
 function readText(value: unknown): string {
@@ -53,7 +78,10 @@ export class EmallsPublicAdapter implements PriceProvider {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
     }
 
-    const searchText = query.brand + " " + query.model + " " + query.ramGb + "GB " + query.storageGb + "GB";
+    const identity = normalizeTorobText(query.brand + " " + query.model);
+    const expectedNetwork = identity.includes("sm a155f") ? "4g" : identity.includes("sm a156b") ? "5g" : null;
+    const searchModel = expectedNetwork === "4g" ? "Galaxy A15 4G" : expectedNetwork === "5g" ? "Galaxy A15 5G" : query.model;
+    const searchText = query.brand + " " + searchModel + " " + query.ramGb + "GB " + query.storageGb + "GB";
     const currentPath = "/" + encodeURIComponent("لیست-قیمت") +
       "~Category~" + PHONE_CATEGORY_ID + "~skey~" + encodeURIComponent(searchText);
     const currentUrl = new URL(currentPath, SITE).toString();
@@ -100,22 +128,38 @@ export class EmallsPublicAdapter implements PriceProvider {
       .filter(candidate =>
         Number.isSafeInteger(candidate.id) && candidate.id > 0 &&
         !hasUsedMarker(candidate.title) &&
-        isTorobProductCandidate(candidate.title, query) &&
-        (!isKnownTorobModelCode(query.brand, query.model) ||
-          normalizeTorobText(candidate.title).includes("4g"))
+        (isKnownTorobModelCode(query.brand, query.model)
+          ? isTorobProductCandidateForDetails(candidate.title, query)
+          : isTorobProductCandidate(candidate.title, query))
       );
 
-    // Emalls can return multiple catalog entries for one query; never choose by rank.
-    if (candidates.length !== 1) {
+    // Emalls can return several catalog entries for the same exact variant; choose the lowest valid Toman price.
+    const pricedCandidates = candidates.map(candidate => ({
+      ...candidate,
+      priceToman: parsePriceToman(candidate.row.price),
+      shopCount: Number(candidate.row.offcount)
+    })).filter(candidate =>
+      candidate.priceToman !== null &&
+      Number.isSafeInteger(candidate.shopCount) && candidate.shopCount >= 1
+    ).sort((a, b) => (a.priceToman ?? Number.POSITIVE_INFINITY) - (b.priceToman ?? Number.POSITIVE_INFINITY));
+    const selected = pricedCandidates[0];
+    if (!selected || selected.priceToman === null) {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
     }
 
-    const selected = candidates[0];
     const url = new URL(productPath(selected.id), SITE).toString();
-    const priceToman = parsePriceToman(selected.row.price);
-    const shopCount = Number(selected.row.offcount);
-    if (!priceToman || !Number.isSafeInteger(shopCount) || shopCount < 1) {
-      return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
+    const priceToman = selected.priceToman;
+    const shopCount = selected.shopCount;
+
+    if (expectedNetwork) {
+      const details = await this.fetchProductPage(url);
+      const detailsText = normalizeTorobText(details);
+      const verified = expectedNetwork === "4g"
+        ? detailsText.includes("a15 4g") && detailsText.includes("helio g99")
+        : detailsText.includes("a15 5g") && detailsText.includes("dimensity 6100");
+      if (!verified) {
+        return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
+      }
     }
 
     const offer: ProviderOffer = {
