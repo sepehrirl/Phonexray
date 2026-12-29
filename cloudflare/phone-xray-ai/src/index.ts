@@ -132,7 +132,7 @@ const WEB_SEARCH_TOOL: AiToolDefinition = {
 };
 
 function extractWebSearchQuery(result: Awaited<ReturnType<Env["AI"]["run"]>>): string | null {
-  const calls = result.choices?.[0]?.message?.tool_calls ?? [];
+  const calls = result.tool_calls ?? result.choices?.[0]?.message?.tool_calls ?? [];
   const call = calls.find(item => item.name === "web_search" || item.function?.name === "web_search");
   if (!call) return null;
   let args: unknown = call.function?.arguments ?? call.arguments;
