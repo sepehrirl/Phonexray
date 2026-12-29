@@ -1,4 +1,5 @@
 import { handleIranMarketRequest, type IranMarketDataBinding } from "./device-value";
+import { handleDeviceAnalysisRequest } from "./device-analysis";
 
 export interface AiMessage {
   role: "user" | "assistant";
@@ -152,6 +153,12 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ status: "ok", service: "phone-xray-ai", apiVersion: API_VERSION });
+    }
+    if (url.pathname === "/v1/device-value/analyze") {
+      if (isRateLimited(request)) {
+        return error("rate_limited", "Too many requests. Please try again shortly.", 429);
+      }
+      return handleDeviceAnalysisRequest(request, env);
     }
     if (url.pathname === "/v1/device-value/market") {
       if (isRateLimited(request)) {
