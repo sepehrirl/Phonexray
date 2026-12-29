@@ -2,7 +2,6 @@ package com.sepehrirl.phonexray.ai
 
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
@@ -61,6 +60,42 @@ class IranMarketRepository {
             ?: throw IranMarketException("invalid_device_model")
         val modelLabel = buildIranMarketModelLabel(manufacturer, model)
             ?: throw IranMarketException("invalid_device_model")
+
+        val workerSnapshot = try {
+            fetchWorkerMarket(manufacturer, model, storageGb, ramGb, modelKey, modelLabel)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (workerSnapshot?.newPrices?.available == true) return@withContext workerSnapshot
+
+        // The Worker may be unable to reach a public marketplace endpoint from
+        // its edge network. Try the same public Digikala API directly from this
+        // device, without cookies, challenge solving, or bypassing access checks.
+        val directOffer = try {
+            DigikalaPublicMarketClient().findExactOffer(manufacturer, model, ramGb, storageGb)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (directOffer != null) {
+            return@withContext buildSnapshot(
+                modelKey, modelLabel, listOf(directOffer), System.currentTimeMillis()
+            )
+        }
+        workerSnapshot ?: throw IranMarketException("market_data_unavailable")
+    }
+
+    private fun fetchWorkerMarket(
+        manufacturer: String,
+        model: String,
+        storageGb: Int,
+        ramGb: Int,
+        modelKey: String,
+        modelLabel: String
+    ): IranMarketSnapshot {
         val payload = JSONObject()
             .put("brand", manufacturer.trim())
             .put("model", model.trim())
@@ -83,7 +118,7 @@ class IranMarketRepository {
             connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload) }
             val statusCode = connection.responseCode
             val stream = if (statusCode in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.use { it.readBoundedResponse() }.orEmpty()
+            val body = stream?.use { it.readBoundedResponse(MAX_RESPONSE_BYTES) }.orEmpty()
             val response = runCatching { JSONObject(body) }
                 .getOrElse { throw IranMarketException("invalid_response", it) }
             if (statusCode !in 200..299 || !response.optBoolean("success", false)) {
@@ -97,6 +132,7 @@ class IranMarketRepository {
                 throw IranMarketException("market_query_mismatch")
             }
             val fetchedAt = parseTimestamp(response.optString("fetched_at"))
+                .takeIf { it > 0L } ?: System.currentTimeMillis()
             val newPrice = response.optJSONObject("new_price")
             val sources = newPrice?.optJSONArray("sources")
             val offers = if (sources == null) emptyList() else (0 until sources.length()).mapNotNull { index ->
@@ -114,48 +150,50 @@ class IranMarketRepository {
                     title = source.optString("title"),
                     priceToman = price,
                     condition = "new",
-                    observedAtEpochMs = parseTimestamp(source.optString("observed_at")).takeIf { it > 0L } ?: fetchedAt,
+                    observedAtEpochMs = parseTimestamp(source.optString("observed_at"))
+                        .takeIf { it > 0L } ?: fetchedAt,
                     url = url
                 )
             }
-            val prices = offers.map { it.priceToman }.sorted()
-            val median = if (prices.isEmpty()) null else {
-                val middle = prices.size / 2
-                if (prices.size % 2 == 0) (prices[middle - 1] + prices[middle]) / 2 else prices[middle]
-            }
-            val summary = IranMarketPriceSummary(
-                available = prices.isNotEmpty(),
-                offerCount = offers.size,
-                providerCount = offers.map { it.providerName }.distinct().size,
-                lowToman = prices.firstOrNull(),
-                medianToman = median,
-                highToman = prices.lastOrNull(),
-                latestObservedAtEpochMs = offers.maxOfOrNull { it.observedAtEpochMs }
-            )
-            IranMarketSnapshot(
-                modelKey = modelKey,
-                modelLabel = modelLabel,
-                generatedAtEpochMs = fetchedAt,
-                newPrices = summary,
-                usedPrices = IranMarketPriceSummary(false, 0, 0, null, null, null, null),
-                offers = offers,
-                researchOnly = false,
-                webSources = emptyList()
-            )
-        } catch (failure: IranMarketException) {
-            throw failure
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: IOException) {
-            throw IranMarketException("network_error", failure)
-        } catch (failure: Exception) {
-            throw IranMarketException("request_failed", failure)
+            return buildSnapshot(modelKey, modelLabel, offers, fetchedAt)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun InputStream.readBoundedResponse(): String {
+    private fun buildSnapshot(
+        modelKey: String,
+        modelLabel: String,
+        offers: List<IranMarketOffer>,
+        fetchedAt: Long
+    ): IranMarketSnapshot {
+        val prices = offers.map { it.priceToman }.sorted()
+        val median = if (prices.isEmpty()) null else {
+            val middle = prices.size / 2
+            if (prices.size % 2 == 0) (prices[middle - 1] + prices[middle]) / 2 else prices[middle]
+        }
+        val summary = IranMarketPriceSummary(
+            available = prices.isNotEmpty(),
+            offerCount = offers.size,
+            providerCount = offers.map { it.providerName }.distinct().size,
+            lowToman = prices.firstOrNull(),
+            medianToman = median,
+            highToman = prices.lastOrNull(),
+            latestObservedAtEpochMs = offers.maxOfOrNull { it.observedAtEpochMs }
+        )
+        return IranMarketSnapshot(
+            modelKey = modelKey,
+            modelLabel = modelLabel,
+            generatedAtEpochMs = fetchedAt,
+            newPrices = summary,
+            usedPrices = IranMarketPriceSummary(false, 0, 0, null, null, null, null),
+            offers = offers,
+            researchOnly = false,
+            webSources = emptyList()
+        )
+    }
+
+    private fun InputStream.readBoundedResponse(maxBytes: Int): String {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8_192)
         var total = 0
@@ -163,7 +201,7 @@ class IranMarketRepository {
             val count = read(buffer)
             if (count < 0) break
             total += count
-            if (total > MAX_RESPONSE_BYTES) throw IranMarketException("response_too_large")
+            if (total > maxBytes) throw IranMarketException("response_too_large")
             output.write(buffer, 0, count)
         }
         return output.toByteArray().toString(Charsets.UTF_8)
