@@ -126,7 +126,7 @@ export async function handleIranMarketRequest(
 
   const rawOffers = providerBody && typeof providerBody === "object" &&
     Array.isArray((providerBody as Record<string, unknown>).offers)
-    ? (providerBody as { offers: unknown[] }).offers.filter(isRawOffer)
+    ? (providerBody as { offers: unknown[] }).offers.filter(isRawOffer).slice(0, 100)
     : [];
   const offers = normalizeIranMarketOffers(rawOffers, modelKey);
   const newPrices = summarize(offers, "new");
