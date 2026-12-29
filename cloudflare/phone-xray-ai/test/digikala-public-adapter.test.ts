@@ -76,11 +76,11 @@ describe("DigikalaPublicAdapter", () => {
   it("rejects a model-code result if details do not contain the exact code", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({
-        data: { products: [{
+        data: { widgets: [{ type: "vertical_product_listing", data: { widgets: [{ type: "product", data: {
           id: 12345,
           title_fa: "گوشی سامسونگ Galaxy A15 رم 6 گیگابایت حافظه 128 گیگابایت",
           default_variant: { price: { selling_price: 89_000_000 } }
-        }] }
+        } }] } }] }
       }))
       .mockResolvedValueOnce(json({
         data: { product: { title_fa: "Samsung Galaxy A15 6/128GB" } }
