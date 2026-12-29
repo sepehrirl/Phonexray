@@ -697,13 +697,13 @@ private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPe
                 Text(if (isPersian) "دادهٔ کافی در دسترس نیست" else "Not enough data available", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Text(
-                    formatToman(summary.lowToman, isPersian) + " تا " + formatToman(summary.highToman, isPersian) + if (isPersian) " تومان" else " Toman",
+                    formatMarketPriceToman(summary.lowToman) + " – " + formatMarketPriceToman(summary.highToman),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 summary.medianToman?.let {
-                    Text((if (isPersian) "میانهٔ آگهی‌ها: " else "Listing median: ") + formatToman(it, isPersian), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                    Text((if (isPersian) "میانهٔ آگهی‌ها: " else "Listing median: ") + formatMarketPriceToman(it), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 }
             }
             Text(
@@ -738,7 +738,7 @@ private fun MarketOfferRow(offer: IranMarketOffer, isPersian: Boolean, onOpen: (
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(offer.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(offer.providerName + " • " + formatMarketDate(offer.observedAtEpochMs, isPersian), color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-            Text(formatToman(offer.priceToman, isPersian) + if (isPersian) " تومان" else " Toman", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(formatMarketPriceToman(offer.priceToman), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
         Icon(Icons.Default.OpenInNew, contentDescription = if (isPersian) "باز کردن منبع" else "Open source", tint = MaterialTheme.colorScheme.outline)
     }
@@ -862,8 +862,8 @@ private fun analysisErrorDescription(code: String): String = when (code) {
     else -> "سرویس هوش مصنوعی در حال حاضر نتوانست گزارش معتبر بسازد."
 }
 
-private fun formatToman(value: Long, isPersian: Boolean): String =
-    NumberFormat.getIntegerInstance(if (isPersian) Locale("fa", "IR") else Locale.US).format(value)
+internal fun formatMarketPriceToman(value: Long): String =
+    NumberFormat.getIntegerInstance(Locale.US).format(value) + " Toman"
 
 private fun formatMarketDate(epochMs: Long, isPersian: Boolean): String =
     SimpleDateFormat("yyyy/MM/dd HH:mm", if (isPersian) Locale("fa", "IR") else Locale.US).format(Date(epochMs))
