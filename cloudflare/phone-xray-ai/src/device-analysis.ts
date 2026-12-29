@@ -254,7 +254,7 @@ export async function handleDeviceAnalysisRequest(
   const requestLanguage = payload.language ?? "fa";
   const webResearch = await searchWeb(
     env,
-    `${payload.modelLabel} قیمت ایران تومان فروشگاه بازار پشتیبانی نرم‌افزاری به‌روزرسانی رسمی سازنده`,
+    `${payload.modelLabel} ${payload.modelKey} قیمت ایران تومان فروشگاه بازار پشتیبانی نرم‌افزاری به‌روزرسانی رسمی سازنده`,
     6
   );
   const system = [
