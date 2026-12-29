@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from "vitest";
+import worker, { type Env } from "../src/index";
+
+function makeRequest(body: unknown, ip = "198.51.100.228"): Request {
+  return new Request("https://worker.test/v1/device-value/analyze", {
+    method: "POST",
+    headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+    body: JSON.stringify(body)
+  });
+}
+
+const payload = {
+  modelKey: "samsung-sm-a155f",
+  modelLabel: "Samsung SM-A155F",
+  deviceFacts: "PHONE XRAY CURRENT DEVICE SNAPSHOT\nDevice: Samsung Galaxy A15\nRAM: 6 GB\nAndroid version: 14"
+};
+
+const modelJson = JSON.stringify({
+  summary: "گوشی بر اساس اطلاعات ثبت‌شده بررسی شد.",
+  hardware: [{ title: "حافظهٔ RAM", assessment: "۶ گیگابایت طبق دادهٔ دستگاه گزارش شده است.", evidenceKeys: ["RAM"] }],
+  softwareSupport: { status: "not_verified", note: "وضعیت پشتیبانی سازنده با منبع فعلی تأیید نشده است." },
+  limitations: ["زمان پایان پشتیبانی سازنده در داده‌ها موجود نیست."],
+  fabricatedPrice: 1
+});
+
+describe("Iran device analysis endpoint", () => {
+  it("returns an evidence-grounded structured report and never trusts model-generated prices or competitor data", async () => {
+    const run = vi.fn(async () => ({ response: modelJson }));
+    const response = await worker.fetch(makeRequest(payload), {
+      AI: { run },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+
+    expect(response.status).toBe(200);
+    const body = await response.json() as { report: Record<string, unknown> };
+    expect(body.report).toMatchObject({
+      modelKey: "samsung-sm-a155f",
+      modelLabel: "Samsung SM-A155F",
+      valueForMoney: { status: "insufficient_market_data", score: null },
+      competitors: { status: "unavailable", items: [] }
+    });
+    expect(body.report).not.toHaveProperty("fabricatedPrice");
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("does not claim current software support is verified from Android version alone", async () => {
+    const response = await worker.fetch(makeRequest(payload), {
+      AI: { run: vi.fn(async () => ({ response: modelJson })) },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+
+    const body = await response.json() as { report: { softwareSupport: { currentStatusVerified: boolean } } };
+    expect(body.report.softwareSupport.currentStatusVerified).toBe(false);
+  });
+
+  it("rejects malformed or oversized device facts before calling AI", async () => {
+    const run = vi.fn();
+    const env = { AI: { run }, MODEL_NAME: "test-model" } as unknown as Env;
+    const malformed = await worker.fetch(makeRequest({ ...payload, modelKey: " " }, "198.51.100.229"), env);
+    const oversized = await worker.fetch(makeRequest({ ...payload, deviceFacts: "x".repeat(17_000) }, "198.51.100.230"), env);
+    expect(malformed.status).toBe(400);
+    expect(oversized.status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("validates the structure of user-reported used-device condition", async () => {
+    const run = vi.fn();
+    const response = await worker.fetch(makeRequest({
+      ...payload,
+      usedCondition: { battery: "excellent", body: "good", screen: "good", accessories: "complete" }
+    }), {
+      AI: { run },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+    expect(response.status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("returns an explicit service error when Workers AI is unavailable", async () => {
+    const response = await worker.fetch(makeRequest(payload), {} as Env);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: { code: "ai_not_configured" } });
+  });
+
+  it("uses the configured fallback model if the preferred model fails", async () => {
+    const run = vi.fn()
+      .mockRejectedValueOnce(new Error("primary unavailable"))
+      .mockResolvedValueOnce({ response: modelJson });
+    const response = await worker.fetch(makeRequest(payload), {
+      AI: { run },
+      MODEL_NAME: "primary-model",
+      FALLBACK_MODEL_NAME: "fallback-model"
+    } as unknown as Env);
+    expect(response.status).toBe(200);
+    expect(run).toHaveBeenNthCalledWith(2, "fallback-model", expect.any(Object));
+  });
+});
