@@ -92,4 +92,22 @@ describe("Iran device market endpoint", () => {
       error: { code: "market_data_provider_error" }
     });
   });
+  it("rate limits repeated market lookups from the same client", async () => {
+    const env = {
+      AI: { run: vi.fn() },
+      IRAN_MARKET_DATA: {
+        fetch: vi.fn(async () => new Response(JSON.stringify({ offers: [] }), { status: 200 }))
+      }
+    } as unknown as Env;
+    let last: Response | undefined;
+    for (let index = 0; index < 9; index += 1) {
+      last = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.99" },
+        body: JSON.stringify({ modelKey: "samsung-sm-a155f", modelLabel: "Samsung SM-A155F" })
+      }), env);
+    }
+    expect(last?.status).toBe(429);
+  });
+
 });
