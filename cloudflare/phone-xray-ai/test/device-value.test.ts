@@ -146,7 +146,8 @@ describe("Iran market device value endpoint", () => {
     expect(result.new_price).toMatchObject({
       min_toman: 89_000_000,
       median_toman: 89_000_000,
-      max_toman: 89_000_000
+      max_toman: 89_000_000,
+      shop_count: 12
     });
     expect(result.new_price.sources[0].url).toContain("emalls.ir/");
     expect(fetcher).toHaveBeenCalledTimes(3);
