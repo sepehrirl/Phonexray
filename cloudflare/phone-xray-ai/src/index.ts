@@ -1,3 +1,5 @@
+import { handleIranMarketRequest, type IranMarketDataBinding } from "./device-value";
+
 export interface AiMessage {
   role: "user" | "assistant";
   content: string;
@@ -16,7 +18,7 @@ export interface Env {
       }
     ): Promise<{ response?: string; choices?: Array<{ message?: { content?: string | null } }> }>;
   };
-  MODEL_NAME?: string;
+  IRAN_MARKET_DATA?: IranMarketDataBinding;\n  MODEL_NAME?: string;
   FALLBACK_MODEL_NAME?: string;
 }
 
@@ -150,7 +152,7 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ status: "ok", service: "phone-xray-ai", apiVersion: API_VERSION });
     }
-    if (url.pathname !== "/v1/chat") return error("not_found", "Endpoint not found.", 404);
+    if (url.pathname === "/v1/device-value/market") {\n      return handleIranMarketRequest(request, env);\n    }\n    if (url.pathname !== "/v1/chat") return error("not_found", "Endpoint not found.", 404);
     if (request.method !== "POST") return error("method_not_allowed", "Use POST for this endpoint.", 405);
     if (!env.AI) return error("ai_not_configured", "AI service is not configured.", 503);
     if (isRateLimited(request)) return error("rate_limited", "Too many requests. Please try again shortly.", 429);
