@@ -1,11 +1,38 @@
 import { describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
+import { normalizeWebSearchItems } from "../src/web-search";
 
 const modelReport = JSON.stringify({
   summary: "گزارش بر پایه اطلاعات دستگاه",
   hardware: [{ title: "RAM", assessment: "۶ گیگابایت طبق داده دستگاه", evidenceKeys: ["RAM"] }],
   softwareSupport: { status: "not_verified", note: "نیازمند تأیید منبع رسمی" },
   limitations: []
+  it("rejects all numeric IPv4 hosts, including private and link-local addresses", () => {
+    const items = normalizeWebSearchItems({
+      items: [
+        { title: "Loopback", url: "https://127.0.0.1/admin" },
+        { title: "Private A", url: "https://10.1.2.3/" },
+        { title: "Private B", url: "https://192.168.1.1/" },
+        { title: "Private C", url: "https://172.16.0.1/" },
+        { title: "Link local", url: "https://169.254.1.2/" },
+        { title: "Public domain", url: "https://example.com/article" }
+      ]
+    });
+    expect(items.map(item => item.url)).toEqual(["https://example.com/article"]);
+  });
+
+  it("rejects IPv6 literals and malformed URLs", () => {
+    const items = normalizeWebSearchItems({
+      items: [
+        { title: "IPv6 loopback", url: "https://[::1]/" },
+        { title: "IPv6 local", url: "https://[fe80::1]/" },
+        { title: "Bad URL", url: "not-a-url" },
+        { title: "Valid", url: "https://example.org/" }
+      ]
+    });
+    expect(items.map(item => item.url)).toEqual(["https://example.org/"]);
+  });
+
 });
 
 function chatRequest(ip: string): Request {
