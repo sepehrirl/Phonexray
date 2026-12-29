@@ -375,7 +375,7 @@ fun DeviceValueScreen(
                 AnalysisSummaryCard(report, isPersian)
                 AnalysisSection(
                     title = if (isPersian) "تحلیل سخت‌افزار" else "Hardware analysis",
-                    description = report.hardware.joinToString("\n\n") { item -> "• ${item.title}: ${item.assessment}" + item.evidenceKeys.takeIf { it.isNotEmpty() }?.let { keys -> "\n  " + (if (isPersian) "مبنای گزارش: " else "Evidence: ") + keys.joinToString("، ") }.orEmpty() }.ifBlank {
+                    description = report.hardware.joinToString("\n\n") { item -> "• ${item.title}: ${item.assessment}" + item.evidence.takeIf { it.isNotEmpty() }?.let { lines -> "\n  " + (if (isPersian) "شاهد ثبت‌شده: " else "Reported evidence: ") + lines.joinToString("؛ ") }.orEmpty() }.ifBlank {
                         if (isPersian) "دادهٔ کافی برای تحلیل جزئیات سخت‌افزار موجود نیست." else "There is not enough evidence for detailed hardware analysis."
                     }
                 )
