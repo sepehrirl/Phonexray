@@ -1,5 +1,7 @@
 package com.sepehrirl.phonexray.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
@@ -39,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +75,7 @@ fun NetworkHealthScreen(
     val error by viewModel.error.collectAsStateWithLifecycle()
     var showSpeedTestPrivacy by remember { mutableStateOf(false) }
     var pendingTestMode by remember { mutableStateOf("speed") }
+    var showTechnicalDetails by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.refresh()
@@ -147,48 +154,16 @@ fun NetworkHealthScreen(
         }
 
         item {
-            NetworkSectionCard(
-                title = if (isPersian) "وضعیت اتصال" else "Connection status",
-                icon = Icons.Default.Cloud
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(
-                        color = if (snapshot.validated) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                        shape = CircleShape
-                    ) {
-                        Icon(
-                            if (snapshot.validated) Icons.Default.CheckCircle else Icons.Default.Warning,
-                            contentDescription = null,
-                            modifier = Modifier.padding(7.dp).size(18.dp),
-                            tint = if (snapshot.validated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                        )
-                    }
-                    Column {
-                        Text(
-                            when {
-                                !snapshot.connected -> if (isPersian) "اتصال برقرار نیست" else "Disconnected"
-                                snapshot.captivePortal -> if (isPersian) "نیازمند ورود به شبکه" else "Captive portal detected"
-                                snapshot.validated -> if (isPersian) "اینترنت تأییدشده و در دسترس" else "Internet validated"
-                                snapshot.hasInternetCapability -> if (isPersian) "شبکه متصل؛ اینترنت هنوز تأیید نشده" else "Connected; internet not validated"
-                                else -> if (isPersian) "شبکه بدون قابلیت اینترنت" else "No internet capability"
-                            },
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            (if (isPersian) "نوع اتصال: " else "Transport: ") + transportLabel(snapshot.transport, isPersian),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                NetworkInfoRow(if (isPersian) "تخمین دانلود سیستم" else "System downlink estimate", bandwidth(snapshot.downstreamEstimateKbps))
-                NetworkInfoRow(if (isPersian) "تخمین آپلود سیستم" else "System uplink estimate", bandwidth(snapshot.upstreamEstimateKbps))
-                NetworkInfoRow(if (isPersian) "شبکه هزینه‌دار" else "Metered network", yesNo(snapshot.metered, isPersian))
-                NetworkInfoRow(if (isPersian) "رومینگ" else "Roaming", yesNo(snapshot.roaming, isPersian))
-                NetworkInfoRow(if (isPersian) "VPN فعال" else "VPN active", yesNo(snapshot.vpnActive, isPersian))
-                NetworkInfoRow(if (isPersian) "پروکسی تنظیم‌شده" else "Proxy configured", yesNo(snapshot.proxyConfigured, isPersian))
-            }
+            ConnectionSummaryCard(
+                connected = snapshot.connected,
+                validated = snapshot.validated,
+                captivePortal = snapshot.captivePortal,
+                hasInternet = snapshot.hasInternetCapability,
+                transport = transportLabel(snapshot.transport, isPersian),
+                isPersian = isPersian,
+                onRefresh = viewModel::refresh,
+                refreshing = isChecking || isSpeedTestRunning || isStabilityTestRunning
+            )
         }
 
         item {
@@ -197,19 +172,28 @@ fun NetworkHealthScreen(
                 icon = Icons.Default.Dns
             ) {
                 NetworkInfoRow(if (isPersian) "قدرت سیگنال Wi‑Fi" else "Wi-Fi signal", snapshot.wifiRssiDbm?.let { it.toString() + " dBm · " + wifiSignalLabel(it, isPersian) } ?: "—")
-                NetworkInfoRow(if (isPersian) "سرعت لینک Wi‑Fi" else "Wi-Fi link rate", snapshot.wifiLinkSpeedMbps?.let { "$it Mbps" } ?: "—")
-                NetworkInfoRow(if (isPersian) "فرکانس Wi‑Fi" else "Wi-Fi frequency", snapshot.wifiFrequencyMhz?.let { "$it MHz" } ?: "—")
-                NetworkInfoRow(if (isPersian) "رابط شبکه" else "Network interface", snapshot.interfaceName ?: "—")
-                NetworkInfoRow(if (isPersian) "Private DNS" else "Private DNS", snapshot.privateDnsActive?.let { yesNo(it, isPersian) } ?: "—")
-                NetworkInfoRow(if (isPersian) "درگاه ورود شبکه" else "Captive portal", yesNo(snapshot.captivePortal, isPersian))
-                if (snapshot.dnsServers.isNotEmpty()) {
+                OutlinedButton(onClick = { showTechnicalDetails = !showTechnicalDetails }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(if (showTechnicalDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                    Spacer(Modifier.size(7.dp))
+                    Text(if (showTechnicalDetails) { if (isPersian) "بستن جزئیات فنی" else "Hide technical details" } else { if (isPersian) "نمایش جزئیات فنی" else "Show technical details" })
+                }
+                AnimatedVisibility(visible = showTechnicalDetails) {
+                    Column(modifier = Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        NetworkInfoRow(if (isPersian) "سرعت لینک Wi‑Fi" else "Wi-Fi link rate", snapshot.wifiLinkSpeedMbps?.let { "$it Mbps" } ?: "—")
+                        NetworkInfoRow(if (isPersian) "فرکانس Wi‑Fi" else "Wi-Fi frequency", snapshot.wifiFrequencyMhz?.let { "$it MHz" } ?: "—")
+                        NetworkInfoRow(if (isPersian) "رابط شبکه" else "Network interface", snapshot.interfaceName ?: "—")
+                        NetworkInfoRow(if (isPersian) "Private DNS" else "Private DNS", snapshot.privateDnsActive?.let { yesNo(it, isPersian) } ?: "—")
+                        NetworkInfoRow(if (isPersian) "درگاه ورود شبکه" else "Captive portal", yesNo(snapshot.captivePortal, isPersian))
+                        if (snapshot.dnsServers.isNotEmpty()) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                     Text(if (isPersian) "سرورهای DNS" else "DNS servers", fontWeight = FontWeight.SemiBold)
                     snapshot.dnsServers.forEach { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
                 }
-                if (snapshot.localAddresses.isNotEmpty()) {
-                    Text(if (isPersian) "نشانی‌های محلی دستگاه" else "Device local addresses", fontWeight = FontWeight.SemiBold)
-                    snapshot.localAddresses.forEach { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                        if (snapshot.localAddresses.isNotEmpty()) {
+                            Text(if (isPersian) "نشانی‌های محلی دستگاه" else "Device local addresses", fontWeight = FontWeight.SemiBold)
+                            snapshot.localAddresses.forEach { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
                 }
             }
         }
@@ -358,6 +342,68 @@ fun NetworkHealthScreen(
     }
 }
 
+
+@Composable
+private fun ConnectionSummaryCard(
+    connected: Boolean,
+    validated: Boolean,
+    captivePortal: Boolean,
+    hasInternet: Boolean,
+    transport: String,
+    isPersian: Boolean,
+    onRefresh: () -> Unit,
+    refreshing: Boolean
+) {
+    val healthy = connected && validated && !captivePortal
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (healthy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(17.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (healthy) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else MaterialTheme.colorScheme.error.copy(alpha = 0.10f)
+            ) {
+                Icon(
+                    if (healthy) Icons.Default.CheckCircle else Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = if (healthy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(11.dp).size(25.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    when {
+                        !connected -> if (isPersian) "اتصال برقرار نیست" else "Disconnected"
+                        captivePortal -> if (isPersian) "نیازمند ورود به شبکه" else "Sign-in required"
+                        validated -> if (isPersian) "اینترنت در دسترس است" else "Internet is available"
+                        hasInternet -> if (isPersian) "اتصال برقرار؛ اینترنت تأیید نشده" else "Connected, not validated"
+                        else -> if (isPersian) "شبکه قابلیت اینترنت ندارد" else "No internet capability"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    (if (isPersian) "اتصال از طریق " else "Connected via ") + transport,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            IconButton(onClick = onRefresh, enabled = !refreshing) {
+                if (refreshing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Refresh, contentDescription = if (isPersian) "به‌روزرسانی" else "Refresh")
+            }
+        }
+    }
+}
+
 @Composable
 private fun StabilityResultCard(result: NetworkStabilityResult, isPersian: Boolean) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
@@ -430,15 +476,20 @@ private fun NetworkSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            content = content
-        )
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(8.dp).size(20.dp))
+                }
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            content()
+        }
     }
 }
 
