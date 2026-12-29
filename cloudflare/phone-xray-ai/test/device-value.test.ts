@@ -152,4 +152,41 @@ describe("Iran market device value endpoint", () => {
     expect(result.new_price.sources[0].url).toContain("emalls.ir/");
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
+
+  it("accepts a verified Galaxy A15 4G Digikala listing when details omit the internal SM-A155F code", async () => {
+    const modelCodeBody = { ...body, model: "SM-A155F" };
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(torobJson({ results: [] }))
+      .mockResolvedValueOnce(torobJson({ data: { widgets: [
+        { type: "vertical_product_listing", data: { widgets: [
+          { type: "product", data: {
+            id: 155001,
+            title_fa: "گوشی سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
+            title_en: "Samsung Galaxy A15 4G 128/6 GB",
+            status: "marketable",
+            default_variant: { price: { selling_price: 890_000_000 } }
+          } }
+        ] } }
+      ] } }))
+      .mockResolvedValueOnce(torobJson({ data: { product: {
+        id: 155001,
+        title_fa: "گوشی سامسونگ Galaxy A15 4G",
+        title_en: "Samsung Galaxy A15 4G",
+        default_variant: { price: { selling_price: 890_000_000 } }
+      } } }))
+      .mockResolvedValueOnce(new Response("temporarily unavailable", { status: 503 }));
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.17" },
+      body: JSON.stringify(modelCodeBody)
+    }), {} as never);
+    const result = await response.json() as Record<string, any>;
+
+    expect(result.success).toBe(true);
+    expect(result.provider).toBe("digikala-public");
+    expect(result.matched_product).toContain("Galaxy A15 4G");
+    expect(result.new_price.min_toman).toBe(89_000_000);
+  });
 });
