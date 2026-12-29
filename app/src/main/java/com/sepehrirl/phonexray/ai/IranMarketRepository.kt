@@ -63,11 +63,16 @@ class IranMarketRepository {
         val modelLabel = buildIranMarketModelLabel(manufacturer, model)
             ?: throw IranMarketException("invalid_device_model")
 
+        var workerFailureCode: String? = null
         val workerSnapshot = try {
             fetchWorkerMarket(manufacturer, model, storageGb, ramGb, modelKey, modelLabel)
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (failure: IranMarketException) {
+            workerFailureCode = failure.errorCode
+            null
         } catch (_: Exception) {
+            workerFailureCode = "market_data_unavailable"
             null
         }
         if (workerSnapshot?.newPrices?.available == true) return@withContext workerSnapshot
@@ -102,7 +107,11 @@ class IranMarketRepository {
             )
         }
 
-        workerSnapshot ?: throw IranMarketException("market_data_unavailable")
+        workerSnapshot?.takeIf { it.newPrices.available }?.let { return@withContext it }
+        throw IranMarketException(
+            if (workerFailureCode == "no_exact_variant_found") "no_exact_variant_found"
+            else "market_data_unavailable"
+        )
     }
 
     private fun fetchWorkerMarket(
@@ -176,6 +185,7 @@ class IranMarketRepository {
                     url = url
                 )
             }
+            if (offers.isEmpty()) throw IranMarketException("no_exact_variant_found")
             return buildSnapshot(modelKey, modelLabel, offers, fetchedAt)
         } finally {
             connection.disconnect()
