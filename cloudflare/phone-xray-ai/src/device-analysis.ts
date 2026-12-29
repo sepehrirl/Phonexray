@@ -137,7 +137,7 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
       request.deviceFacts.toLocaleLowerCase().includes(key.toLocaleLowerCase())
     );
     if (matchedEvidenceKeys.length === 0) return [];
-    const evidence = request.deviceFacts.split(/\\r?\\n/)
+    const evidence = request.deviceFacts.split(/\r?\n/)
       .map(line => line.trim())
       .filter(line => line && matchedEvidenceKeys.some(key =>
         line.toLocaleLowerCase().includes(key.toLocaleLowerCase())
