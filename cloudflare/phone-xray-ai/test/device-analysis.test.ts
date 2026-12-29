@@ -69,6 +69,29 @@ describe("Iran device analysis endpoint", () => {
   });
 
 
+
+  it("never trusts client-supplied price summaries as verified Iranian market data", async () => {
+    const response = await worker.fetch(makeRequest({
+      ...payload,
+      newMarket: {
+        lowToman: 1,
+        medianToman: 2,
+        highToman: 3,
+        offerCount: 100,
+        providerCount: 20,
+        observedAtEpochMs: Date.now()
+      }
+    }), {
+      AI: { run: vi.fn(async () => ({ response: modelJson })) },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+    const body = await response.json() as { report: { valueForMoney: { status: string; score: number | null } } };
+    expect(body.report.valueForMoney).toEqual(expect.objectContaining({
+      status: "insufficient_market_data",
+      score: null
+    }));
+  });
+
   it("drops hardware claims whose evidence keys are not present in the supplied device snapshot", async () => {
     const unsupportedModelJson = JSON.stringify({
       summary: "گزارش",
