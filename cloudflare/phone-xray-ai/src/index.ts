@@ -154,6 +154,18 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ status: "ok", service: "phone-xray-ai", apiVersion: API_VERSION });
     }
+    if (url.pathname === "/v1/device-value/status" && request.method === "GET") {
+      return json({
+        status: "ok",
+        service: "device-value",
+        market: "IR",
+        currency: "TOMAN",
+        aiAvailable: Boolean(env.AI),
+        marketDataAvailable: Boolean(env.IRAN_MARKET_DATA),
+        marketStatus: env.IRAN_MARKET_DATA ? "connected" : "not_connected",
+        apiVersion: API_VERSION
+      });
+    }
     if (url.pathname === "/v1/device-value/analyze") {
       if (isRateLimited(request)) {
         return error("rate_limited", "Too many requests. Please try again shortly.", 429);
