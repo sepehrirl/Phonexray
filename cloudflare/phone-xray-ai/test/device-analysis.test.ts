@@ -45,8 +45,8 @@ describe("Iran device analysis endpoint", () => {
       aiAvailable: true,
       marketDataAvailable: false,
       marketStatus: "provider_fallback_configured",
-      marketProvider: "torob-public+digikala-public",
-      marketProviders: ["torob-public", "digikala-public"]
+      marketProvider: "torob-public+digikala-public+emalls-public",
+      marketProviders: ["torob-public", "digikala-public", "emalls-public"]
     });
     expect(body).not.toHaveProperty("model");
     expect(body).not.toHaveProperty("MODEL_NAME");
