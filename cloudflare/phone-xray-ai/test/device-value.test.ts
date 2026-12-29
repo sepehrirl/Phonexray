@@ -157,6 +157,10 @@ describe("Iran market device value endpoint", () => {
     const modelCodeBody = { ...body, model: "SM-A155F" };
     const fetcher = vi.fn()
       .mockResolvedValueOnce(torobJson({ results: [] }))
+      .mockResolvedValueOnce(torobJson({ results: [] }))
+      .mockResolvedValueOnce(torobJson({ results: [] }))
+      .mockResolvedValueOnce(torobJson({ results: [] }))
+      .mockResolvedValueOnce(torobJson({ results: [] }))
       .mockResolvedValueOnce(torobJson({ data: { widgets: [
         { type: "vertical_product_listing", data: { widgets: [
           { type: "product", data: {
