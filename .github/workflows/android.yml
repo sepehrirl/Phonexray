@@ -68,7 +68,7 @@ jobs:
           script: |
             mkdir -p app/build/outputs/android-test-diagnostics
             adb logcat -c
-            gradle connectedDebugAndroidTest --no-daemon; test_status=$?; adb logcat -d -v threadtime -t 5000 > app/build/outputs/android-test-diagnostics/logcat.txt; adb shell getprop > app/build/outputs/android-test-diagnostics/device-properties.txt; exit "$test_status"
+            if timeout 600 gradle connectedDebugAndroidTest --no-daemon; then test_status=0; else test_status=$?; fi; adb logcat -d -v threadtime -t 5000 > app/build/outputs/android-test-diagnostics/logcat.txt; adb shell getprop > app/build/outputs/android-test-diagnostics/device-properties.txt; exit "$test_status"
 
       - name: Upload Android test diagnostics
         if: always()
