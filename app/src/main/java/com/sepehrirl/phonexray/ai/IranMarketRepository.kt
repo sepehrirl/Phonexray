@@ -70,21 +70,36 @@ class IranMarketRepository {
         }
         if (workerSnapshot?.newPrices?.available == true) return@withContext workerSnapshot
 
-        // The Worker may be unable to reach a public marketplace endpoint from
-        // its edge network. Try the same public Digikala API directly from this
-        // device, without cookies, challenge solving, or bypassing access checks.
-        val directOffer = try {
+        // The Worker may be unable to reach public marketplace endpoints from its edge network.
+        // Try public read-only APIs from this device without cookies or challenge circumvention.
+        val digikalaOffer = try {
             DigikalaPublicMarketClient().findExactOffer(manufacturer, model, ramGb, storageGb)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             null
         }
-        if (directOffer != null) {
+        if (digikalaOffer != null) {
             return@withContext buildSnapshot(
-                modelKey, modelLabel, listOf(directOffer), System.currentTimeMillis()
+                modelKey, modelLabel, listOf(digikalaOffer), System.currentTimeMillis()
             )
         }
+
+        // Independent third-source fallback; if Emalls blocks ordinary requests, stop and
+        // report unavailable rather than attempting to bypass its access controls.
+        val emallsOffer = try {
+            EmallsPublicMarketClient().findExactOffer(manufacturer, model, ramGb, storageGb)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (emallsOffer != null) {
+            return@withContext buildSnapshot(
+                modelKey, modelLabel, listOf(emallsOffer), System.currentTimeMillis()
+            )
+        }
+
         workerSnapshot ?: throw IranMarketException("market_data_unavailable")
     }
 
@@ -142,7 +157,11 @@ class IranMarketRepository {
                 val sourceUri = runCatching { URI(url) }.getOrNull()
                 val sourceHost = sourceUri?.host?.lowercase()
                 val allowedSource = sourceUri?.scheme == "https" &&
-                    sourceHost in setOf("torob.com", "www.torob.com", "digikala.com", "www.digikala.com") &&
+                    sourceHost in setOf(
+                        "torob.com", "www.torob.com",
+                        "digikala.com", "www.digikala.com",
+                        "emalls.ir", "www.emalls.ir"
+                    ) &&
                     sourceUri.userInfo == null && sourceUri.port in setOf(-1, 443)
                 if (!allowedSource || price <= 0L) return@mapNotNull null
                 IranMarketOffer(
