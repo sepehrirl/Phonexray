@@ -122,7 +122,7 @@ fun DeviceHealthScreen(
                         Color.Blue to "BLUE"
                     ).forEach { (color, label) ->
                         Surface(
-                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                            modifier = Modifier.phoneXrayMotion().fillMaxWidth().height(34.dp),
                             color = color,
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -372,7 +372,7 @@ private fun HealthScoreCard(assessment: DeviceHealthAssessment?, isPersian: Bool
         else -> MaterialTheme.colorScheme.error
     }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
@@ -444,7 +444,7 @@ private fun HealthCategoryCard(
     val label = healthCategoryLabel(result.category, isPersian)
     val statusText = healthStatusLabel(result.status, isPersian)
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -502,7 +502,7 @@ private fun HealthCategoryCard(
 @Composable
 private fun EmptyHealthCard(isPersian: Boolean) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
     ) {
@@ -525,7 +525,7 @@ private fun HealthHistoryCard(
     onDelete: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
