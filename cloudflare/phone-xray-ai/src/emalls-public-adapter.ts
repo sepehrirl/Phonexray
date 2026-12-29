@@ -150,7 +150,7 @@ function parseHtmlOffers(html: string, fetchedAt: string): ProviderOffer[] {
       priceToman,
       url,
       title: title || sellerName,
-      observedAt: fetchedAt
+      observedAt: new Date(Date.parse(fetchedAt) - updated * 60 * 60 * 1000).toISOString()
     });
     if (offers.length >= MAX_OFFERS) break;
   }
@@ -175,7 +175,7 @@ function parseJsonOffers(value: unknown, fetchedAt: string): ProviderOffer[] {
       priceToman,
       url: buyUrl,
       title: readText(row.Itemtitle) || shop,
-      observedAt: fetchedAt
+      observedAt: new Date(Date.parse(fetchedAt) - updated * 60 * 60 * 1000).toISOString()
     });
     if (offers.length >= MAX_OFFERS) break;
   }
