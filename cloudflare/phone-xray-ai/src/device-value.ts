@@ -22,11 +22,32 @@ function response(data: unknown, status = 200): Response {
   });
 }
 
-async function readBoundedText(request: Request, limit: number): Promise<string | null> {
-  const declaredLength = Number(request.headers.get("content-length") || "0");
-  if (declaredLength > limit) return null;
-  const text = await request.text();
-  return new TextEncoder().encode(text).byteLength <= limit ? text : null;
+async function readBoundedText(body: ReadableStream<Uint8Array> | null, limit: number): Promise<string | null> {
+  if (!body) return null;
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 function isRawOffer(value: unknown): value is RawMarketOffer {
@@ -84,7 +105,9 @@ export async function handleIranMarketRequest(
 
   let body: Record<string, unknown>;
   try {
-    const raw = await readBoundedText(request, MAX_REQUEST_BYTES);
+    const declaredLength = Number(request.headers.get("content-length") || "0");
+    if (declaredLength > MAX_REQUEST_BYTES) return response({ status: "unavailable", error: { code: "request_too_large" } }, 413);
+    const raw = await readBoundedText(request.body, MAX_REQUEST_BYTES);
     if (raw === null) return response({ status: "unavailable", error: { code: "request_too_large" } }, 413);
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
@@ -115,10 +138,8 @@ export async function handleIranMarketRequest(
 
   let providerBody: unknown;
   try {
-    const raw = await upstream.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_PROVIDER_RESPONSE_BYTES) {
-      throw new Error("provider_response_too_large");
-    }
+    const raw = await readBoundedText(upstream.body, MAX_PROVIDER_RESPONSE_BYTES);
+    if (raw === null) throw new Error("provider_response_too_large");
     providerBody = JSON.parse(raw);
   } catch {
     return response({ status: "unavailable", error: { code: "invalid_market_data" } }, 502);
