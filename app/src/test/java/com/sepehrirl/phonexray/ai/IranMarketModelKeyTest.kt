@@ -58,7 +58,7 @@ class IranMarketModelKeyTest {
     @Test
     fun rejectsAmbiguousOrUnrecognizedRamByteCounts() {
         val facts = """
-            Total memory (bytes): 5000000000
+            Total memory (bytes): 4700000000
             Internal storage capacity (bytes): 128000000000
         """.trimIndent()
         assertNull(extractIranMarketDeviceVariant(facts))
