@@ -170,8 +170,6 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
     }];
   }) : [];
   const support = isRecord(value.softwareSupport) ? value.softwareSupport : {};
-  const supportStatus = ["verified", "not_verified", "unknown"].includes(String(support.status))
-    ? String(support.status) : "not_verified";
   const supportNote = typeof support.note === "string"
     ? support.note.trim().slice(0, 500)
     : "Current manufacturer support status has not been independently verified.";
