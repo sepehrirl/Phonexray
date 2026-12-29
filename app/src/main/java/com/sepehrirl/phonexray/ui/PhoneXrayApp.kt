@@ -327,6 +327,9 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     13 -> DeviceValueScreen(
                         manufacturer = snapshot?.manufacturer?.value,
                         model = snapshot?.model?.value,
+                        deviceFacts = remember(report, advanced, sensors, storageBenchmark) {
+                            buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
+                        },
                         isPersian = fa,
                         modifier = pageModifier
                     )
