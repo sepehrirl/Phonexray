@@ -135,7 +135,7 @@ class IranDeviceValueAnalysisRepository {
         modelLabel: String,
         deviceFacts: String,
         usedCondition: UsedDeviceCondition,
-        newMarket: IranMarketPriceSummary? = null
+        language: String = "fa"
     ): IranDeviceValueAnalysis = withContext(Dispatchers.IO) {
         require(modelKey.isNotBlank() && modelKey.length <= 120) { "invalid_device_model" }
         require(modelLabel.isNotBlank() && modelLabel.length <= 160) { "invalid_device_model" }
@@ -149,6 +149,7 @@ class IranDeviceValueAnalysisRepository {
             .put("modelKey", modelKey)
             .put("modelLabel", modelLabel)
             .put("deviceFacts", deviceFacts)
+            .put("language", if (language == "en") "en" else "fa")
             .put(
                 "usedCondition",
                 JSONObject()
@@ -157,25 +158,6 @@ class IranDeviceValueAnalysisRepository {
                     .put("screen", usedCondition.screen)
                     .put("accessories", usedCondition.accessories)
             )
-        if (newMarket?.available == true &&
-            newMarket.lowToman != null &&
-            newMarket.medianToman != null &&
-            newMarket.highToman != null &&
-            newMarket.offerCount > 0 &&
-            newMarket.providerCount > 0 &&
-            newMarket.latestObservedAtEpochMs != null
-        ) {
-            payload.put(
-                "newMarket",
-                JSONObject()
-                    .put("lowToman", newMarket.lowToman)
-                    .put("medianToman", newMarket.medianToman)
-                    .put("highToman", newMarket.highToman)
-                    .put("offerCount", newMarket.offerCount)
-                    .put("providerCount", newMarket.providerCount)
-                    .put("observedAtEpochMs", newMarket.latestObservedAtEpochMs)
-            )
-        }
         val payloadText = payload.toString()
         if (payloadText.toByteArray(Charsets.UTF_8).size > MAX_REQUEST_BYTES) {
             throw IranMarketException("request_too_large")
