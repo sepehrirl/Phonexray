@@ -158,7 +158,7 @@ describe("Iran market device value endpoint", () => {
       shop_count: 1
     });
     expect(result.new_price.sources[0].url).toContain("click.emalls.ir/click");
-    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(fetcher).toHaveBeenCalledTimes(5);
   });
 
   it("accepts a verified Galaxy A15 4G Digikala listing when details omit the internal SM-A155F code", async () => {
