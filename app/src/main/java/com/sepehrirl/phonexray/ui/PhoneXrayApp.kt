@@ -86,6 +86,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
@@ -320,6 +321,12 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     )
                     12 -> NetworkHealthScreen(
                         viewModel = networkHealthViewModel,
+                        isPersian = fa,
+                        modifier = pageModifier
+                    )
+                    13 -> DeviceValueScreen(
+                        manufacturer = snapshot?.manufacturer?.value,
+                        model = snapshot?.model?.value,
                         isPersian = fa,
                         modifier = pageModifier
                     )
@@ -650,6 +657,7 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
         MoreToolEntry("گزارش تشخیصی Xray", "مشاهده، ذخیره و مقایسهٔ گزارش کامل دستگاه", 5),
         MoreToolEntry("جزئیات دستگاه", "اطلاعات سیستم، سخت‌افزار و سنجش‌های پیشرفته در یک بخش", 6),
         MoreToolEntry("سلامت شبکه و اینترنت", "بررسی اتصال، DNS، پایداری و سرعت دانلود و آپلود", 12),
+        MoreToolEntry("گوشیم چند؟", "بررسی قیمت نو و کارکرده در بازار ایران", 13),
         MoreToolEntry("تنظیمات و حریم خصوصی", "زبان، ظاهر، اعلان‌ها، ویجت‌ها و کنترل داده‌ها", 8)
     )
 } else {
@@ -657,6 +665,7 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
         MoreToolEntry("Xray diagnostic report", "View, save and compare the complete device report", 5),
         MoreToolEntry("Device details", "System, hardware and advanced measurements in one place", 6),
         MoreToolEntry("Network health & internet", "Check connection, DNS, stability and real download/upload speed", 12),
+        MoreToolEntry("What's my phone worth?", "Check new and used listings in Iran", 13),
         MoreToolEntry("Settings & privacy", "Language, appearance, notifications, widgets and data controls", 8)
     )
 }
@@ -680,6 +689,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                 5 -> Icons.Default.Description
                 6 -> Icons.Default.Memory
                 12 -> Icons.Default.Wifi
+                13 -> Icons.Default.Search
                 else -> Icons.Default.Settings
             }
             Row(
