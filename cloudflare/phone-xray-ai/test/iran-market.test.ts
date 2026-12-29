@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStrongTorobProductMatch, normalizeTorobText } from "../src/iran-market";
+import { isKnownTorobModelCode, isStrongTorobProductMatch, isTorobProductCandidate, normalizeTorobText } from "../src/iran-market";
 
 const query = { brand: "Samsung", model: "Galaxy A15 4G", storageGb: 128, ramGb: 6 };
 
@@ -20,6 +20,14 @@ describe("Torob exact variant matching", () => {
     const modelCodeQuery = { brand: "Samsung", model: "SM-A155F", storageGb: 128, ramGb: 6 };
     expect(isStrongTorobProductMatch("Samsung Galaxy A15 4G 6GB RAM 128GB", modelCodeQuery)).toBe(true);
     expect(isStrongTorobProductMatch("Samsung Galaxy A15 5G 6GB RAM 128GB", modelCodeQuery)).toBe(false);
+  });
+
+  it("treats a model-code title as a candidate only when the exact variant is present", () => {
+    const modelCodeQuery = { brand: "Samsung", model: "SM-A155F", storageGb: 128, ramGb: 6 };
+    expect(isKnownTorobModelCode(modelCodeQuery.brand, modelCodeQuery.model)).toBe(true);
+    expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(true);
+    expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 5G حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
+    expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۲۵۶ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
   });
 
   it("supports Persian brand spelling when the model and variant are explicit", () => {
