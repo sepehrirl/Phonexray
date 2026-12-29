@@ -54,47 +54,39 @@ describe("EmallsPublicAdapter", () => {
     expect(result.offers).toEqual([]);
   });
 
-  it("verifies known model codes on the product page", async () => {
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({
-        lstsearchresualt: [{
-          id: 12345,
-          title: "گوشی موبایل سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
-          price: "۸۹,۰۰۰,۰۰۰",
-          offcount: 12
-        }]
-      }))
-      .mockResolvedValueOnce(new Response("<html>SM-A155F/DSN Samsung Galaxy A15 4G</html>", {
-        status: 200,
-        headers: { "content-type": "text/html; charset=utf-8" }
-      }));
+  it("prices an explicit Galaxy A15 4G listing for SM-A155F without a second page lookup", async () => {
+    const fetcher = vi.fn().mockResolvedValue(json({
+      lstsearchresualt: [{
+        id: 12345,
+        title: "گوشی موبایل سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
+        price: "۸۹,۰۰۰,۰۰۰",
+        offcount: 12
+      }]
+    }));
     const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search({
       ...query,
       model: "SM-A155F"
     });
     expect(result.offers).toHaveLength(1);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(result.offers[0].priceToman).toBe(89_000_000);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it("does not price a model-code result without exact code confirmation", async () => {
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({
-        lstsearchresualt: [{
-          id: 12345,
-          title: "گوشی موبایل سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
-          price: "۸۹,۰۰۰,۰۰۰",
-          offcount: 12
-        }]
-      }))
-      .mockResolvedValueOnce(new Response("<html>Samsung Galaxy A15 4G 6/128GB</html>", {
-        status: 200,
-        headers: { "content-type": "text/html; charset=utf-8" }
-      }));
+  it("rejects an SM-A155F result when Emalls does not identify the 4G variant", async () => {
+    const fetcher = vi.fn().mockResolvedValue(json({
+      lstsearchresualt: [{
+        id: 12345,
+        title: "گوشی موبایل سامسونگ Galaxy A15 رم 6 گیگابایت حافظه 128 گیگابایت",
+        price: "۸۹,۰۰۰,۰۰۰",
+        offcount: 12
+      }]
+    }));
     const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search({
       ...query,
       model: "SM-A155F"
     });
     expect(result.offers).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("does not request upstream data for incomplete variants", async () => {
