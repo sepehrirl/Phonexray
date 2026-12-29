@@ -80,6 +80,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -306,6 +307,8 @@ internal fun FloatingGlassNavigationBar(
     }
 }
 
+internal fun quickAccessDestinations(): List<Int> = listOf(1, 2, 3, 12, 13, 4)
+
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 internal fun ExpandedToolsMenu(
@@ -353,11 +356,17 @@ internal fun ExpandedToolsMenu(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
             )
-            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab", onNavigate = { onNavigate(1) })
-            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
-            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
-            NavigationMenuItem(Icons.Default.Wifi, if (isPersian) "سلامت شبکه و اینترنت" else "Network health", onNavigate = { onNavigate(12) })
-            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
+            quickAccessDestinations().forEach { destination ->
+                val (icon, label) = when (destination) {
+                    1 -> Icons.Default.Memory to if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab"
+                    2 -> Icons.Default.Tv to if (isPersian) "مشخصات نمایشگر" else "Display"
+                    3 -> Icons.Default.BatteryChargingFull to if (isPersian) "باتری و دما" else "Battery & thermal"
+                    12 -> Icons.Default.Wifi to if (isPersian) "سلامت شبکه و اینترنت" else "Network health"
+                    13 -> Icons.Default.Assessment to if (isPersian) "گوشیم چند؟" else "What's my phone worth?"
+                    else -> Icons.Default.MoreHoriz to if (isPersian) "ابزارهای بیشتر" else "More tools"
+                }
+                NavigationMenuItem(icon, label, onNavigate = { onNavigate(destination) })
+            }
         }
     }
 }
