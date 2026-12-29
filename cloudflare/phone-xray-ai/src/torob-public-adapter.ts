@@ -73,7 +73,9 @@ export class TorobPublicAdapter implements PriceProvider {
         : query.model;
     const searchUrl = new URL("/v4/base-product/search/", this.baseUrl);
     const searchPages = isKnownTorobModelCode(query.brand, query.model) ? [0, 1, 2, 3, 4] : [0];
-    const searchBodies = await Promise.all(searchPages.map(async page => {
+    const results: unknown[] = [];
+    // Torob challenges bursty clients; keep page reads sequential and bounded.
+    for (const page of searchPages) {
       const pageUrl = new URL(searchUrl.toString());
       pageUrl.search = new URLSearchParams({
         q: `${query.brand} ${searchModel}`,
@@ -83,11 +85,9 @@ export class TorobPublicAdapter implements PriceProvider {
         source: "torob_search"
       }).toString();
       const response = await this.request(pageUrl);
-      return object(await response.json());
-    }));
-    const results = searchBodies.flatMap(searchBody =>
-      Array.isArray(searchBody?.results) ? searchBody.results : []
-    );
+      const searchBody = object(await response.json());
+      if (Array.isArray(searchBody?.results)) results.push(...searchBody.results);
+    }
     const matches = results.map(object).filter((item): item is JsonObject => item !== null)
       .map(item => ({
         item,
