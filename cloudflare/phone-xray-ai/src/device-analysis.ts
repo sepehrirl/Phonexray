@@ -154,6 +154,32 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
     ? value.limitations.filter(item => typeof item === "string").slice(0, 6).map(item => item.slice(0, 220))
     : [];
   const fa = request.language !== "en";
+  const seenEvidence = new Set(hardware.flatMap(item => item.evidence.map(line => line.toLocaleLowerCase())));
+  const fallbackHardware = request.deviceFacts.split(/\\r?\\n/)
+    .map(line => line.trim())
+    .filter(line => {
+      const separator = line.indexOf(":");
+      if (separator <= 0) return false;
+      const key = line.slice(0, separator).trim();
+      const valueText = line.slice(separator + 1).trim();
+      return Boolean(valueText) &&
+        !/^(unavailable|unknown|n\\/a|restricted|unsupported|error)(?:\\s|$)/i.test(valueText) &&
+        !/^(PHONE XRAY|Captured at epoch|Reading rule|Use these facts)/i.test(key) &&
+        !seenEvidence.has(line.toLocaleLowerCase());
+    })
+    .slice(0, Math.max(0, 12 - hardware.length))
+    .map(line => {
+      const separator = line.indexOf(":");
+      const title = line.slice(0, separator).trim().slice(0, 100);
+      const valueText = line.slice(separator + 1).trim().slice(0, 500);
+      return {
+        title,
+        assessment: (fa ? "مقدار گزارش‌شده: " : "Reported value: ") + valueText,
+        evidenceKeys: [title],
+        evidence: [line]
+      };
+    });
+  const completeHardware = [...hardware, ...fallbackHardware].slice(0, 12);
   return {
     modelKey: request.modelKey,
     modelLabel: request.modelLabel,
@@ -165,7 +191,7 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
       : (hardware.length
           ? "The report contains " + hardware.length + " hardware findings linked to device readings. Missing values were not inferred."
           : "The available readings are not sufficient for a detailed hardware assessment."),
-    hardware,
+    hardware: completeHardware,
     softwareSupport: {
       status: "not_verified",
       note: fa
