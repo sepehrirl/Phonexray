@@ -42,7 +42,7 @@ data class IranMarketSnapshot(
 
 class IranMarketRepository {
     companion object {
-        const val ENDPOINT = "https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/market"
+        const val ENDPOINT = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/market"
         private const val MAX_RESPONSE_BYTES = 256 * 1024
     }
 
