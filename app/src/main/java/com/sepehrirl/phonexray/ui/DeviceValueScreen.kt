@@ -226,8 +226,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ بررسی قیمت" else "Allow market lookup") },
             text = {
                 Text(
-                    if (isPersian) "نام سازنده، مدل و ظرفیت RAM و حافظهٔ داخلیِ قابل‌تشخیص برای جست‌وجوی مستقیم در endpointهای عمومی و غیررسمی ترب فرستاده می‌شود. هیچ شناسهٔ منحصربه‌فرد یا اطلاعات شخصی ارسال نمی‌شود. قیمت‌ها تقریبی‌اند و باید در ترب تأیید شوند."
-                    else "The reported brand, model, RAM and storage capacities are sent to Torob's unofficial public endpoints. No unique device identifier or personal data is sent. Prices are estimates and must be confirmed on Torob."
+                    if (isPersian) "نام سازنده، مدل و ظرفیت RAM و حافظهٔ داخلیِ قابل‌تشخیص ابتدا برای جست‌وجوی قیمت به API عمومی ترب فرستاده می‌شود؛ اگر ترب پاسخ قابل‌استفاده ندهد یا تطبیق دقیقی پیدا نشود، همین مشخصات برای جست‌وجوی جایگزین به API عمومی دیجی‌کالا فرستاده می‌شود. هیچ شناسهٔ منحصربه‌فرد یا اطلاعات شخصی ارسال نمی‌شود. قیمت و موجودی را پیش از تصمیم‌گیری در صفحهٔ منبع بررسی کن."
+                    else "The reported brand, model, RAM and storage capacities are sent first to Torob's public API. If it is unavailable or has no exact match, the same specifications are sent to Digikala's public API as a fallback. No unique device identifier or personal data is sent. Confirm price and availability on the source page."
                 )
             },
             confirmButton = {
@@ -245,8 +245,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ تحلیل هوشمند دستگاه" else "Allow device analysis") },
             text = {
                 Text(
-                    if (isPersian) "خلاصهٔ مشخصات فنی و وضعیت انتخابی گوشی کارکرده برای تحلیل به PhoneXray ارسال می‌شود. اگر قبلاً اجازهٔ بررسی قیمت را داده باشی، فقط سازنده، مدل و ظرفیت RAM و حافظه دوباره از endpoint عمومی ترب استعلام می‌شود تا گزارش ارزش خرید به دادهٔ واقعی بازار وصل شود. شناسهٔ یکتا یا اطلاعات شخصی ارسال نمی‌شود؛ قیمت و پشتیبانی بدون منبع معتبر حدس زده نخواهد شد."
-                    else "A summary of device specifications and your used-device condition is sent to PhoneXray for analysis. If you previously allowed market lookup, only brand, model, RAM and storage are queried again from Torob's public endpoint to ground the value report. No unique device identifier or personal data is sent; prices and support are never guessed without sources."
+                    if (isPersian) "خلاصهٔ مشخصات فنی و وضعیت انتخابی گوشی کارکرده برای تحلیل به PhoneXray ارسال می‌شود. اگر قبلاً اجازهٔ بررسی قیمت را داده باشی، فقط سازنده، مدل و ظرفیت RAM و حافظه دوباره از API عمومی ترب و در صورت نیاز دیجی‌کالا استعلام می‌شود تا گزارش ارزش خرید به دادهٔ بازار متصل شود. شناسهٔ یکتا یا اطلاعات شخصی ارسال نمی‌شود؛ قیمت و پشتیبانی بدون منبع معتبر حدس زده نخواهد شد."
+                    else "A summary of device specifications and your used-device condition is sent to PhoneXray for analysis. If you previously allowed market lookup, only brand, model, RAM and storage are queried from Torob and, if needed, Digikala public APIs to ground the value report. No unique device identifier or personal data is sent; prices and support are never guessed without sources."
                 )
             },
             confirmButton = {
@@ -292,7 +292,7 @@ fun DeviceValueScreen(
                 ) {
                     if (isMarketLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     else Icon(Icons.Default.Search, contentDescription = null)
-                    Text(if (isPersian) "استعلام قیمت از ترب" else "Check Torob prices", Modifier.padding(start = 8.dp))
+                    Text(if (isPersian) "استعلام قیمت بازار ایران" else "Check Iran market prices", Modifier.padding(start = 8.dp))
                 }
                 if (isMarketLoading) LoadingLine(if (isPersian) "در حال دریافت قیمت‌های واقعی…" else "Fetching live listings…")
                 if (variant == null) {
@@ -308,10 +308,10 @@ fun DeviceValueScreen(
                     )
                 }
                 marketResult?.let { result ->
-                    MarketPriceCard(if (isPersian) "آگهی‌های نو در ترب" else "New Torob listings", result.newPrices, isPersian)
+                    MarketPriceCard(if (isPersian) "آگهی‌های نو در بازار ایران" else "New Iran market listings", result.newPrices, isPersian)
                     MarketMessage(
-                        title = if (isPersian) "منبع عمومی و غیررسمی ترب" else "Unofficial public Torob source",
-                        description = if (isPersian) "این قیمت‌ها فقط آگهی‌های پیدا‌شده را نشان می‌دهند؛ پیش از خرید، قیمت و موجودی را در خود ترب بررسی کن." else "These are observed listings only. Verify price and availability on Torob before buying."
+                        title = if (isPersian) "منبع عمومی ترب یا دیجی‌کالا" else "Public Torob or Digikala source",
+                        description = if (isPersian) "این قیمت‌ها فقط آگهی‌های پیدا‌شده را نشان می‌دهند؛ پیش از تصمیم‌گیری، قیمت و موجودی را در صفحهٔ منبع بررسی کن." else "These are observed listings only. Verify price and availability on the source page."
                     )
                     Text(
                         (if (isPersian) "آخرین دریافت: " else "Retrieved: ") + formatMarketDate(result.generatedAtEpochMs, isPersian),
@@ -330,7 +330,7 @@ fun DeviceValueScreen(
                 } ?: if (marketError == null) {
                     MarketMessage(
                         title = if (isPersian) "هنوز قیمتی دریافت نشده" else "No price fetched yet",
-                        description = if (isPersian) "برای شروع، استعلام ترب را اجرا کن. فقط تطبیق دقیق نسخه پذیرفته می‌شود." else "Run a Torob lookup to begin. Only exact variant matches are accepted."
+                        description = if (isPersian) "برای شروع، استعلام قیمت بازار ایران را اجرا کن. فقط تطبیق دقیق نسخه پذیرفته می‌شود." else "Run an Iran market lookup to begin. Only exact variant matches are accepted."
                     )
                 } else Unit
             }
@@ -406,7 +406,7 @@ fun DeviceValueScreen(
         item {
             DeviceValueSection(
                 title = if (isPersian) "تحلیل هوشمند و ارزش خرید" else "AI analysis & value",
-                description = if (isPersian) "مشخصات واقعی گوشی و در صورت اجازه، دادهٔ قیمت ترب." else "Actual device readings and, with consent, Torob price evidence.",
+                description = if (isPersian) "مشخصات واقعی گوشی و در صورت اجازه، دادهٔ قیمت بازار ایران." else "Actual device readings and, with consent, Iran market price evidence.",
                 expanded = expandedSection == "analysis",
                 onToggle = { expandedSection = if (expandedSection == "analysis") "" else "analysis" }
             ) {
@@ -432,7 +432,7 @@ fun DeviceValueScreen(
                     if (report.webSearchStatus != "available") {
                         MarketMessage(
                             title = if (isPersian) "جست‌وجوی زندهٔ وب در دسترس نبود" else "Live web search was unavailable",
-                            description = if (isPersian) "تحلیل سخت‌افزار و قیمت ترب جداگانه نمایش داده می‌شوند؛ اطلاعات تازهٔ پشتیبانی سازنده و رقبا بدون جست‌وجوی وب تأیید نشده‌اند." else "Hardware analysis and Torob pricing are shown separately; current manufacturer support and competitor data remain unverified without web search."
+                            description = if (isPersian) "تحلیل سخت‌افزار و قیمت بازار جداگانه نمایش داده می‌شوند؛ اطلاعات تازهٔ پشتیبانی سازنده و رقبا بدون جست‌وجوی وب تأیید نشده‌اند." else "Hardware analysis and market pricing are shown separately; current manufacturer support and competitor data remain unverified without web search."
                         )
                     }
                     AnalysisSection(
@@ -842,7 +842,7 @@ private fun marketErrorTitle(code: String, isPersian: Boolean): String = when (c
 
 private fun marketErrorDescription(code: String, isPersian: Boolean): String = when (code) {
     "exact_variant_required" -> if (isPersian) "ظرفیت نصب‌شدهٔ RAM و حافظهٔ کل باید از اطلاعات فنی دستگاه قابل تأیید باشد؛ مقادیر آزاد یا مصرف‌شده جایگزین آن‌ها نمی‌شوند." else "Installed RAM and total storage must be explicitly available; free RAM and used storage are not substitutes."
-    "market_data_unavailable" -> if (isPersian) "منبع عمومی ترب فعلاً پاسخ قابل‌استفاده نداد. بعداً دوباره تلاش کن." else "Torob public endpoint did not return usable data. Try again later."
+    "market_data_unavailable" -> if (isPersian) "در حال حاضر از ترب یا دیجی‌کالا قیمت دقیق و قابل‌استفاده دریافت نشد. بعداً دوباره تلاش کن." else "Neither Torob nor Digikala returned a usable exact-match price. Try again later."
     "network_error" -> if (isPersian) "اتصال اینترنت را بررسی کن و دوباره تلاش کن." else "Check your internet connection and try again."
     "device_model_unavailable" -> if (isPersian) "اندروید مدل گوشی را گزارش نکرده است؛ برای جلوگیری از تطبیق اشتباه، جست‌وجو انجام نشد." else "Android did not report a model, so lookup was skipped to avoid a mismatch."
     else -> if (isPersian) "سرویس بازار پاسخ معتبر نداد. بعداً دوباره تلاش کن." else "The market service returned an invalid response. Try again later."
