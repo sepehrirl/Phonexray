@@ -17,7 +17,7 @@ export interface DeviceAnalysisEnvironment {
   FALLBACK_MODEL_NAME?: string;
 }
 
-export interface DeviceAnalysisRequest {
+type UsedBatteryCondition = "unknown" | "good" | "worn";\ntype UsedItemCondition = "unknown" | "good" | "fair" | "damaged";\ntype UsedAccessoriesCondition = "unknown" | "complete" | "partial";\n\nexport interface DeviceAnalysisRequest {
   modelKey: string;
   modelLabel: string;
   deviceFacts: string;
