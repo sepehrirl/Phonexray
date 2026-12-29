@@ -9,7 +9,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -183,7 +182,6 @@ internal fun UsedDeviceAssessmentPanel(
 ) {
     val questions = usedDeviceQuestions(answers)
     val currentStep = step.coerceIn(0, questions.lastIndex)
-    val question = questions[currentStep]
 
     Card(
         modifier = modifier.fillMaxWidth().animateContentSize(),
@@ -410,9 +408,9 @@ private fun BuybackEstimateResult(
         if (estimate == null && !isAnalyzing) {
             Text(
                 if (hasMarketBasis) {
-                    "برای اعلام برآورد، پاسخ‌های بیشتری لازم است. موارد نامشخص را می‌توانی اصلاح کنی."
+                    if (isPersian) "برای اعلام برآورد، پاسخ‌های بیشتری لازم است. موارد نامشخص را می‌توانی اصلاح کنی." else "More condition details are needed. You can revise any unknown answers."
                 } else {
-                    "برای محاسبهٔ برآورد، ابتدا باید قیمت معتبر نسخهٔ دقیق گوشی در بازار دریافت شود. فعلاً عددی حدس نمی‌زنیم."
+                    if (isPersian) "برای محاسبهٔ برآورد، ابتدا باید قیمت معتبر نسخهٔ دقیق گوشی در بازار دریافت شود. فعلاً عددی حدس نمی‌زنیم." else "A verified market price for the exact phone variant is required before estimating. No number is guessed."
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
