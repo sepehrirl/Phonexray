@@ -1,10 +1,11 @@
 import { normalizeIranMarketOffers, type IranMarketCondition, type RawMarketOffer } from "./iran-market";
+import { searchWeb, type WebSearchEnvironment } from "./web-search";
 
 export interface IranMarketDataBinding {
   fetch(request: Request): Promise<Response>;
 }
 
-export interface IranMarketEnvironment {
+export interface IranMarketEnvironment extends WebSearchEnvironment {
   IRAN_MARKET_DATA?: IranMarketDataBinding;
 }
 
@@ -99,10 +100,6 @@ export async function handleIranMarketRequest(
   if (request.method !== "POST") {
     return response({ status: "unavailable", error: { code: "method_not_allowed" } }, 405);
   }
-  if (!env.IRAN_MARKET_DATA) {
-    return response({ status: "unavailable", error: { code: "market_data_unavailable" } }, 503);
-  }
-
   let body: Record<string, unknown>;
   try {
     const declaredLength = Number(request.headers.get("content-length") || "0");
@@ -120,6 +117,35 @@ export async function handleIranMarketRequest(
   const modelLabel = typeof body.modelLabel === "string" ? body.modelLabel.trim() : "";
   if (!/^[a-z0-9][a-z0-9._-]{1,119}$/.test(modelKey) || !modelLabel || modelLabel.length > 160) {
     return response({ status: "unavailable", error: { code: "invalid_device_model" } }, 400);
+  }
+
+  if (!env.IRAN_MARKET_DATA) {
+    const webResearch = await searchWeb(
+      env,
+      `${modelLabel} قیمت گوشی ایران تومان فروشگاه بازار`,
+      6
+    );
+    if (webResearch.status === "available") {
+      const emptyOffers = normalizeIranMarketOffers([], modelKey);
+      return response({
+        status: "research_only",
+        market: "IR",
+        currency: "TOMAN",
+        modelKey,
+        modelLabel,
+        generatedAt: Date.now(),
+        new: summarize(emptyOffers, "new"),
+        used: summarize(emptyOffers, "used"),
+        offers: [],
+        webResearch: {
+          status: webResearch.status,
+          query: webResearch.query,
+          provider: webResearch.provider,
+          items: webResearch.items
+        }
+      });
+    }
+    return response({ status: "unavailable", error: { code: "market_data_unavailable" } }, 503);
   }
 
   let upstream: Response;
