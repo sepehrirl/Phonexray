@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isKnownTorobModelCode, isStrongTorobProductMatch, isTorobProductCandidate, normalizeTorobText } from "../src/iran-market";
+import { isKnownTorobModelCode, isStrongTorobProductMatch, isTorobProductCandidate, isUsedProductTitle, normalizeTorobText } from "../src/iran-market";
 
 const query = { brand: "Samsung", model: "Galaxy A15 4G", storageGb: 128, ramGb: 6 };
 
@@ -32,6 +32,14 @@ describe("Torob exact variant matching", () => {
 
   it("supports Persian brand spelling when the model and variant are explicit", () => {
     expect(isStrongTorobProductMatch("گوشی سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت", query)).toBe(true);
+  });
+
+  it("rejects used and refurbished product titles before price matching", () => {
+    expect(isUsedProductTitle("Samsung Galaxy A15 4G 6GB RAM 128GB کارکرده")).toBe(true);
+    expect(isUsedProductTitle("Samsung Galaxy A15 4G 6GB RAM 128GB دست دوم")).toBe(true);
+    expect(isUsedProductTitle("Samsung Galaxy A15 4G 6GB RAM 128GB refurbished")).toBe(true);
+    expect(isTorobProductCandidate("Samsung Galaxy A15 4G 6GB RAM 128GB used", query)).toBe(false);
+    expect(isTorobProductCandidate("Samsung Galaxy A15 4G 6GB RAM 128GB", query)).toBe(true);
   });
 
   it("returns false when any required variant field is missing", () => {
