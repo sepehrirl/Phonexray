@@ -12,10 +12,12 @@ data class UsedDeviceAssessmentAnswers(
     val screen: String = "unknown",
     val functionality: String = "unknown",
     val repairHistory: String = "unknown",
-    val accessories: String = "unknown"
+    val accessories: String = "unknown",
+    val screenUsability: String = "unknown",
+    val repairComponent: String = "unknown"
 ) {
     fun hasAnyKnownAnswer(): Boolean = listOf(
-        battery, body, screen, functionality, repairHistory, accessories
+        battery, body, screen, functionality, repairHistory, accessories, screenUsability, repairComponent
     ).any { it != "unknown" }
 
     fun toLegacyCondition(): UsedDeviceCondition = UsedDeviceCondition(
@@ -52,6 +54,8 @@ data class UsedDeviceAssessmentAnswers(
             appendLine("عملکرد: $functionality")
             appendLine("سابقه تعمیر یا رطوبت: $repairHistory")
             appendLine("لوازم همراه: $accessories")
+            appendLine("کارکرد نمایشگر آسیب‌دیده: $screenUsability")
+            appendLine("قطعهٔ تعمیرشده: $repairComponent")
         }.trim()
     } else {
         buildString {
@@ -62,6 +66,8 @@ data class UsedDeviceAssessmentAnswers(
             appendLine("Functionality: $functionality")
             appendLine("Repair or liquid history: $repairHistory")
             appendLine("Accessories: $accessories")
+            appendLine("Damaged display usability: $screenUsability")
+            appendLine("Repaired component: $repairComponent")
         }.trim()
     }
 }
@@ -96,7 +102,9 @@ fun calculateUsedDeviceBuybackEstimate(
         answers.screen in setOf("unknown", "good", "fair", "replaced", "damaged") &&
         answers.functionality in setOf("unknown", "all_work", "minor_issue", "major_issue") &&
         answers.repairHistory in setOf("unknown", "none", "repaired", "liquid_damage") &&
-        answers.accessories in setOf("unknown", "complete", "partial")
+        answers.accessories in setOf("unknown", "complete", "partial") &&
+        answers.screenUsability in setOf("unknown", "works", "touch_issue", "not_working") &&
+        answers.repairComponent in setOf("unknown", "battery", "screen", "board", "other")
     if (!valid) return null
 
     var penalty = 0.0
@@ -127,6 +135,22 @@ fun calculateUsedDeviceBuybackEstimate(
         "repaired" -> { penalty += 0.04; factors += if (isPersian) "سابقه تعمیر" else "Repair history" }
         "liquid_damage" -> { penalty += 0.14; factors += if (isPersian) "سابقه تماس با رطوبت" else "Liquid exposure history" }
         "unknown" -> { penalty += 0.02; factors += if (isPersian) "سابقه تعمیر نامشخص" else "Repair history unknown" }
+    }
+    if (answers.screen == "damaged") {
+        when (answers.screenUsability) {
+            "touch_issue" -> { penalty += 0.04; factors += if (isPersian) "اختلال تاچ نمایشگر" else "Display touch issue" }
+            "not_working" -> { penalty += 0.12; factors += if (isPersian) "نمایشگر یا تاچ از کار افتاده" else "Display or touch not working" }
+            "unknown" -> { penalty += 0.02; factors += if (isPersian) "کارکرد نمایشگر آسیب‌دیده نامشخص" else "Damaged display usability unknown" }
+        }
+    }
+    if (answers.repairHistory == "repaired") {
+        when (answers.repairComponent) {
+            "screen" -> { penalty += 0.03; factors += if (isPersian) "تعمیر نمایشگر" else "Display repair" }
+            "board" -> { penalty += 0.10; factors += if (isPersian) "تعمیر برد" else "Mainboard repair" }
+            "battery" -> { penalty += 0.02; factors += if (isPersian) "تعمیر باتری" else "Battery repair" }
+            "other" -> { penalty += 0.04; factors += if (isPersian) "تعمیر قطعه" else "Component repair" }
+            "unknown" -> { penalty += 0.01; factors += if (isPersian) "قطعهٔ تعمیرشده نامشخص" else "Repaired component unknown" }
+        }
     }
     when (answers.accessories) {
         "partial" -> { penalty += 0.01; factors += if (isPersian) "لوازم همراه ناقص" else "Incomplete accessories" }
