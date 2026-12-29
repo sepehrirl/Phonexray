@@ -64,6 +64,7 @@ describe("Iran device analysis endpoint", () => {
       competitors: { status: "unavailable", items: [] }
     });
     expect(body.report).not.toHaveProperty("fabricatedPrice");
+    expect((body.report.hardware as Array<{ evidence: string[] }>)[0].evidence).toContain("RAM: 6 GB");
     expect(run).toHaveBeenCalledOnce();
   });
 
