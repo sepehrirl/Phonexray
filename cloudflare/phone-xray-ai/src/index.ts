@@ -11,9 +11,13 @@ export interface AiModelMessage {
   role: "system" | "user" | "assistant" | "tool";
   content: string;
   name?: string;
+  tool_call_id?: string;
+  tool_calls?: AiToolCall[];
 }
 
 interface AiToolCall {
+  id?: string;
+  type?: string;
   name?: string;
   arguments?: unknown;
   function?: { name?: string; arguments?: string | Record<string, unknown> };
@@ -132,17 +136,20 @@ const WEB_SEARCH_TOOL: AiToolDefinition = {
   }
 };
 
-function extractWebSearchQuery(result: Awaited<ReturnType<Env["AI"]["run"]>>): string | null {
+function extractWebSearchCall(
+  result: Awaited<ReturnType<Env["AI"]["run"]>>
+): { query: string; toolCall: AiToolCall & { id: string } } | null {
   const calls = result.tool_calls ?? result.choices?.[0]?.message?.tool_calls ?? [];
   const call = calls.find(item => item.name === "web_search" || item.function?.name === "web_search");
-  if (!call) return null;
+  if (!call || typeof call.id !== "string" || !call.id.trim()) return null;
   let args: unknown = call.function?.arguments ?? call.arguments;
   if (typeof args === "string") {
     try { args = JSON.parse(args); } catch { return null; }
   }
   if (!args || typeof args !== "object" || Array.isArray(args)) return null;
   const query = (args as Record<string, unknown>).query;
-  return typeof query === "string" && query.trim() ? query.trim().slice(0, 1_024) : null;
+  if (typeof query !== "string" || !query.trim()) return null;
+  return { query: query.trim().slice(0, 1_024), toolCall: call as AiToolCall & { id: string } };
 }
 
 function json(data: unknown, status = 200): Response {
@@ -295,13 +302,19 @@ export default {
       }
 
       let webSources: WebSearchItem[] = [];
-      const searchQuery = env.AI.websearch ? extractWebSearchQuery(result) : null;
-      if (searchQuery) {
-        const searchResult = await searchWeb(env, searchQuery, 5);
+      const searchCall = env.AI.websearch ? extractWebSearchCall(result) : null;
+      if (searchCall) {
+        const searchResult = await searchWeb(env, searchCall.query, 5);
         webSources = searchResult.items;
+        const assistantToolMessage: AiModelMessage = {
+          role: "assistant",
+          content: "",
+          tool_calls: [searchCall.toolCall]
+        };
         const toolMessage: AiModelMessage = {
           role: "tool",
           name: "web_search",
+          tool_call_id: searchCall.toolCall.id,
           content: JSON.stringify({
             status: searchResult.status,
             query: searchResult.query,
@@ -309,12 +322,13 @@ export default {
             items: searchResult.items
           })
         };
+        const messagesWithSearch = [...messages, assistantToolMessage, toolMessage];
         try {
-          result = await runModel(model, [...messages, toolMessage], false);
+          result = await runModel(model, messagesWithSearch, false);
         } catch (primaryFailure) {
           if (model === fallbackModel) throw primaryFailure;
           model = fallbackModel;
-          result = await runModel(fallbackModel, [...messages, toolMessage], false);
+          result = await runModel(fallbackModel, messagesWithSearch, false);
         }
       }
 
