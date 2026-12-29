@@ -78,7 +78,7 @@ describe("Iran device market endpoint", () => {
   });
 
   it("returns web research links without inventing a price when no licensed market feed is connected", async () => {
-    const websearch = vi.fn(async () => new Response(JSON.stringify({
+    const websearch = vi.fn(async (_input: { gatewayId: string; query: string; provider: string; limit: number; byokAlias?: string }) => new Response(JSON.stringify({
       items: [{
         title: "Iranian phone listing",
         url: "https://shop.example.ir/galaxy-a15",
@@ -107,6 +107,7 @@ describe("Iran device market endpoint", () => {
       }
     });
     expect(websearch).toHaveBeenCalledOnce();
+    expect(websearch.mock.calls[0][0].query).toContain("samsung-sm-a155f-128gb");
   });
 
   it("does not turn a provider failure into a price estimate", async () => {
