@@ -43,9 +43,10 @@ describe("Iran device analysis endpoint", () => {
       market: "IR",
       currency: "TOMAN",
       aiAvailable: true,
-      marketDataAvailable: true,
-      marketProvider: "torob-public",
-      marketProviderDisclaimer: "Unofficial public endpoints; terms and availability may change."
+      marketDataAvailable: false,
+      marketStatus: "provider_fallback_configured",
+      marketProvider: "torob-public+digikala-public",
+      marketProviders: ["torob-public", "digikala-public"]
     });
     expect(body).not.toHaveProperty("model");
     expect(body).not.toHaveProperty("MODEL_NAME");
