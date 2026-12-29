@@ -4,7 +4,7 @@ import type {
   ProviderOffer,
   ProviderSearchResult
 } from "./price-provider";
-import { isTorobProductCandidate, normalizeTorobText } from "./iran-market";
+import { isKnownTorobModelCode, isTorobProductCandidate, normalizeTorobText } from "./iran-market";
 
 const SITE = "https://emalls.ir";
 const PHONE_CATEGORY_ID = 39;
@@ -100,7 +100,9 @@ export class EmallsPublicAdapter implements PriceProvider {
       .filter(candidate =>
         Number.isSafeInteger(candidate.id) && candidate.id > 0 &&
         !hasUsedMarker(candidate.title) &&
-        isTorobProductCandidate(candidate.title, query)
+        isTorobProductCandidate(candidate.title, query) &&
+        (!isKnownTorobModelCode(query.brand, query.model) ||
+          normalizeTorobText(candidate.title).includes("4g"))
       );
 
     // Emalls can return multiple catalog entries for one query; never choose by rank.
