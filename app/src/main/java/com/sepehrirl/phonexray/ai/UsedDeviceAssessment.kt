@@ -42,7 +42,9 @@ data class UsedDeviceAssessmentAnswers(
             "complete" -> "complete"
             "partial" -> "partial"
             else -> "unknown"
-        }
+        },
+        functionality = functionality,
+        repairHistory = repairHistory
     )
 
     fun toAiContext(isPersian: Boolean): String = if (isPersian) {
