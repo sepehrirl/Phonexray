@@ -91,13 +91,27 @@ export class DigikalaPublicAdapter implements PriceProvider {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
     }
 
-    const searchUrl = new URL("/v1/search/", this.baseUrl);
+    const searchUrl = new URL("/discovery/api/v2/search", this.baseUrl);
+    const searchModel = query.model.toLocaleLowerCase("en-US").includes("sm-a155f")
+      ? "Galaxy A15 4G"
+      : query.model.toLocaleLowerCase("en-US").includes("sm-a156b")
+        ? "Galaxy A15 5G"
+        : query.model;
     searchUrl.search = new URLSearchParams({
-      q: `${query.brand} ${query.model} ${query.ramGb}GB RAM ${query.storageGb}GB`,
-      page: "1"
+      q: `${query.brand} ${searchModel}`,
+      columns_per_page: "2"
     }).toString();
     const searchBody = await this.requestJson(searchUrl);
-    const candidates = collectProducts(searchBody)
+    const listing = Array.isArray(object(searchBody)?.data && object(object(searchBody)?.data)?.widgets)
+      ? (object(object(searchBody)?.data)?.widgets as unknown[]).map(object).find(widget => widget?.type === "vertical_product_listing")
+      : null;
+    const listingProducts = Array.isArray(object(listing?.data)?.widgets)
+      ? (object(listing?.data)?.widgets as unknown[]).map(object)
+          .filter((widget): widget is JsonObject => widget?.type === "product" && object(widget.data) !== null)
+          .map(widget => object(widget.data)!)
+      : collectProducts(searchBody);
+    const candidates = listingProducts
+      .filter(product => readText(product.status) === "marketable" || !product.status)
       .filter(product => isTorobProductCandidate(productTitle(product), query))
       .map(product => ({ product, title: productTitle(product), id: positiveInteger(product.id)! }));
 
@@ -108,7 +122,7 @@ export class DigikalaPublicAdapter implements PriceProvider {
 
     const selected = candidates[0];
     if (isKnownTorobModelCode(query.brand, query.model)) {
-      const detailsUrl = new URL(`/v2/product/${selected.id}/`, this.baseUrl);
+      const detailsUrl = new URL(`/product/v1/products/${selected.id}/`, this.baseUrl);
       const details = await this.requestJson(detailsUrl);
       const detailsText = JSON.stringify(details);
       if (!detailsText.toLocaleLowerCase("en-US").includes(query.model.toLocaleLowerCase("en-US"))) {
@@ -153,9 +167,10 @@ export class DigikalaPublicAdapter implements PriceProvider {
         "accept-language": "fa-IR,fa;q=0.9,en;q=0.5",
         "user-agent": USER_AGENT,
         "x-web-client": "desktop",
-        "x-web-optimize-response": "1"
+        "x-web-optimize-response": "1",
+        "referer": "https://www.digikala.com/"
       },
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(10_000)
     });
     if (!response.ok) throw new Error(`digikala_http_${response.status}`);
