@@ -122,7 +122,7 @@ export async function handleIranMarketRequest(
   if (!env.IRAN_MARKET_DATA) {
     const webResearch = await searchWeb(
       env,
-      `${modelLabel} قیمت گوشی ایران تومان فروشگاه بازار`,
+      `${modelLabel} ${modelKey} قیمت گوشی ایران تومان فروشگاه بازار`,
       6
     );
     if (webResearch.status === "available") {
