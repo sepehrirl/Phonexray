@@ -153,12 +153,20 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
   const summary = typeof value.summary === "string" ? value.summary.trim().slice(0, 900) : "";
   const hardware = Array.isArray(value.hardware) ? value.hardware.slice(0, 12).flatMap(item => {
     if (!isRecord(item) || typeof item.title !== "string" || typeof item.assessment !== "string") return [];
+    const evidenceKeys = Array.isArray(item.evidenceKeys)
+      ? item.evidenceKeys
+        .filter((key): key is string => typeof key === "string")
+        .map(key => key.trim().slice(0, 80))
+        .filter(Boolean)
+      : [];
+    const matchedEvidenceKeys = evidenceKeys.filter(key =>
+      request.deviceFacts.toLocaleLowerCase().includes(key.toLocaleLowerCase())
+    );
+    if (matchedEvidenceKeys.length === 0) return [];
     return [{
       title: item.title.trim().slice(0, 100),
       assessment: item.assessment.trim().slice(0, 500),
-      evidenceKeys: Array.isArray(item.evidenceKeys)
-        ? item.evidenceKeys.filter(key => typeof key === "string").slice(0, 8).map(key => key.slice(0, 80))
-        : []
+      evidenceKeys: matchedEvidenceKeys.slice(0, 8)
     }];
   }) : [];
   const support = isRecord(value.softwareSupport) ? value.softwareSupport : {};
@@ -179,7 +187,7 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
     summary: summary || "Insufficient device evidence for a detailed assessment.",
     hardware,
     softwareSupport: {
-      status: supportStatus,
+      status: "not_verified",
       note: supportNote,
       currentStatusVerified: false
     },
