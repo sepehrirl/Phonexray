@@ -4,7 +4,7 @@ import type {
   ProviderSearchResult,
   ProviderOffer
 } from "./price-provider";
-import { isKnownTorobModelCode, isTorobProductCandidate, normalizeTorobText } from "./iran-market";
+import { isTorobProductCandidate } from "./iran-market";
 
 const BROWSER_LIKE_USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 PhoneXray/1.3.0";
@@ -96,20 +96,9 @@ export class TorobPublicAdapter implements PriceProvider {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
     }
 
-    if (isKnownTorobModelCode(query.brand, query.model)) {
-      const detailsUrl = new URL("/v4/base-product/details/", this.baseUrl);
-      detailsUrl.search = new URLSearchParams({ prk: productKey }).toString();
-      const detailsResponse = await this.request(detailsUrl);
-      const detailsBody = object(await detailsResponse.json());
-      const detailsText = normalizeTorobText(JSON.stringify(detailsBody ?? {}));
-      if (!detailsText.includes(normalizeTorobText(query.model))) {
-        return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
-      }
-    }
-
     const productUrl = `https://torob.com/p/${encodeURIComponent(productKey)}/`;
     const sellersUrl = new URL("/v4/base-product/sellers/", this.baseUrl);
-    sellersUrl.search = new URLSearchParams({ prk: productKey, page: "0", size: "30" }).toString();
+    sellersUrl.search = new URLSearchParams({ prk: productKey, page: "0", size: "30", list_type: "products_info" }).toString();
     const sellersResponse = await this.request(sellersUrl);
     const sellersBody = object(await sellersResponse.json());
     const sellers = Array.isArray(sellersBody?.results) ? sellersBody.results : [];
