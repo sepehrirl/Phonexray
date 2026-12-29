@@ -230,7 +230,7 @@ export default {
         market: "IR",
         currency: "TOMAN",
         aiAvailable: Boolean(env.AI),
-        webSearchAvailable: Boolean(env.AI?.websearch),
+        webSearchConfigured: Boolean(env.AI?.websearch),
         marketDataAvailable: Boolean(env.IRAN_MARKET_DATA),
         marketStatus: env.IRAN_MARKET_DATA ? "connected" : "not_connected",
         apiVersion: API_VERSION
