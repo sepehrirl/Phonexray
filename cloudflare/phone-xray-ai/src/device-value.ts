@@ -115,12 +115,10 @@ export async function handleIranMarketRequest(
 
   let providerBody: unknown;
   try {
-    const raw = await readBoundedText(new Request(upstream.url, {
-      method: "POST",
-      headers: { "content-length": upstream.headers.get("content-length") || "0" },
-      body: await upstream.text()
-    }), MAX_PROVIDER_RESPONSE_BYTES);
-    if (raw === null) throw new Error("provider_response_too_large");
+    const raw = await upstream.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_PROVIDER_RESPONSE_BYTES) {
+      throw new Error("provider_response_too_large");
+    }
     providerBody = JSON.parse(raw);
   } catch {
     return response({ status: "unavailable", error: { code: "invalid_market_data" } }, 502);
