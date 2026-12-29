@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -296,7 +295,7 @@ fun DeviceValueScreen(
                 )
                 if (result.offers.isNotEmpty()) {
                     Text(if (isPersian) "آگهی‌ها و منابع" else "Listings and sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    items(result.offers.take(10), key = { it.url }) { offer ->
+                    result.offers.take(10).forEach { offer ->
                         MarketOfferRow(offer, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
                     }
                 }
