@@ -22,10 +22,10 @@ class IranMarketModelKeyTest {
     }
 
     @Test
-    fun extractsOnlyExplicitInstalledRamAndTotalStorageCapacities() {
+    fun extractsExplicitInstalledCapacityLabels() {
         val facts = """
             Installed RAM: 6 GB
-            Total storage: 128 GB
+            Internal storage capacity: 128 GB
             Available RAM: 2 GB
             Used storage: 42 GB
         """.trimIndent()
@@ -53,6 +53,22 @@ class IranMarketModelKeyTest {
             Free storage (bytes): 42000000000
         """.trimIndent()
         assertNull(extractIranMarketDeviceVariant(facts))
+    }
+
+    @Test
+    fun rejectsAmbiguousOrUnrecognizedRamByteCounts() {
+        val facts = """
+            Total memory (bytes): 5000000000
+            Internal storage capacity (bytes): 128000000000
+        """.trimIndent()
+        assertNull(extractIranMarketDeviceVariant(facts))
+    }
+
+    @Test
+    fun roundsAndroidPrimaryStorageUsingPowerOfTwoCapacityClasses() {
+        assertEquals(128_000_000_000L, roundPrimaryStorageCapacityBytes(117_000_000_000L))
+        assertEquals(256_000_000_000L, roundPrimaryStorageCapacityBytes(240_000_000_000L))
+        assertNull(roundPrimaryStorageCapacityBytes(0L))
     }
 
     @Test
