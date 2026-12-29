@@ -108,8 +108,8 @@ data class IranDeviceValueAnalysis(
 
 class IranDeviceValueAnalysisRepository {
     companion object {
-        const val ENDPOINT = "https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/analyze"
-        const val STATUS_ENDPOINT = "https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/status"
+        const val ENDPOINT = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/analyze"
+        const val STATUS_ENDPOINT = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/status"
         private const val MAX_RESPONSE_BYTES = 192 * 1024
         private const val MAX_REQUEST_BYTES = 24 * 1024
     }
