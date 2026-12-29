@@ -291,7 +291,8 @@ fun DeviceValueScreen(
                 },
                 expanded = expandedSection == "market",
                 onToggle = { expandedSection = if (expandedSection == "market") "" else "market" },
-                featured = true
+                featured = true,
+                featuredLabel = if (isPersian) "قابلیت اصلی • استعلام قیمت" else "PRIMARY FEATURE • PRICE CHECK"
             ) {
                 marketResult?.let { result ->
                     MarketPriceCard(
@@ -527,6 +528,7 @@ private fun DeviceValueSection(
     expanded: Boolean,
     onToggle: () -> Unit,
     featured: Boolean = false,
+    featuredLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(24.dp)
@@ -558,7 +560,7 @@ private fun DeviceValueSection(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (featured) {
                     Text(
-                        if (title.contains("قیمت")) "قابلیت اصلی • استعلام قیمت" else "FEATURED",
+                        featuredLabel ?: "FEATURED",
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -625,7 +627,7 @@ private fun DeviceValueHero(
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
-                            if (isPersian) "PHONE VALUE • IRAN" else "PHONE VALUE • IRAN",
+                            if (isPersian) "ارزش گوشی • بازار ایران" else "PHONE VALUE • IRAN",
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -762,7 +764,7 @@ private fun MarketPriceCard(
     isPersian: Boolean,
     variantLabel: String?
 ) {
-    val onGradient = Color.White
+    val onGradient = MaterialTheme.colorScheme.onPrimary
     Card(
         modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -774,7 +776,7 @@ private fun MarketPriceCard(
                 Brush.linearGradient(
                     listOf(
                         MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.tertiary
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.84f)
                     )
                 )
             ).padding(19.dp),
