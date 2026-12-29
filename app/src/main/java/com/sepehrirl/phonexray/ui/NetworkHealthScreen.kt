@@ -362,7 +362,7 @@ private fun ConnectionSummaryCard(
 ) {
     val healthy = connected && validated && !captivePortal
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (healthy) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
@@ -482,7 +482,7 @@ private fun NetworkSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
