@@ -26,7 +26,9 @@ data class UsedDeviceCondition(
     val screen: String = "unknown",
     val accessories: String = "unknown",
     val functionality: String = "unknown",
-    val repairHistory: String = "unknown"
+    val repairHistory: String = "unknown",
+    val screenUsability: String = "unknown",
+    val repairComponent: String = "unknown"
 )
 
 data class IranMarketLookupRequest(
@@ -173,6 +175,8 @@ class IranDeviceValueAnalysisRepository {
         require(usedCondition.accessories in setOf("unknown", "complete", "partial")) { "invalid_used_condition" }
         require(usedCondition.functionality in setOf("unknown", "all_work", "minor_issue", "major_issue")) { "invalid_used_condition" }
         require(usedCondition.repairHistory in setOf("unknown", "none", "repaired", "liquid_damage")) { "invalid_used_condition" }
+        require(usedCondition.screenUsability in setOf("unknown", "works", "touch_issue", "not_working")) { "invalid_used_condition" }
+        require(usedCondition.repairComponent in setOf("unknown", "battery", "screen", "board", "other")) { "invalid_used_condition" }
         marketLookup?.let {
             require(it.brand.isNotBlank() && it.brand.length <= 60) { "invalid_device_brand" }
             require(it.model.isNotBlank() && it.model.length <= 100) { "invalid_device_model" }
@@ -193,6 +197,8 @@ class IranDeviceValueAnalysisRepository {
                     .put("accessories", usedCondition.accessories)
                     .put("functionality", usedCondition.functionality)
                     .put("repairHistory", usedCondition.repairHistory)
+                    .put("screenUsability", usedCondition.screenUsability)
+                    .put("repairComponent", usedCondition.repairComponent)
             )
         marketLookup?.let {
             payload.put(
