@@ -4,7 +4,7 @@ import type {
   ProviderOffer,
   ProviderSearchResult
 } from "./price-provider";
-import { isKnownTorobModelCode, isTorobProductCandidate } from "./iran-market";
+import { isTorobProductCandidate } from "./iran-market";
 
 const USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 PhoneXray/1.3.0";
@@ -121,15 +121,6 @@ export class DigikalaPublicAdapter implements PriceProvider {
     }
 
     const selected = candidates[0];
-    if (isKnownTorobModelCode(query.brand, query.model)) {
-      const detailsUrl = new URL(`/product/v1/products/${selected.id}/`, this.baseUrl);
-      const details = await this.requestJson(detailsUrl);
-      const detailsText = JSON.stringify(details);
-      if (!detailsText.toLocaleLowerCase("en-US").includes(query.model.toLocaleLowerCase("en-US"))) {
-        return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
-      }
-    }
-
     const priceRial = productPriceRial(selected.product);
     if (!priceRial) {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
