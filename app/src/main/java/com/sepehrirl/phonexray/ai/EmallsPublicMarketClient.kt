@@ -7,7 +7,6 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
-import java.util.Locale
 
 /**
  * Read-only Emalls public search fallback.
