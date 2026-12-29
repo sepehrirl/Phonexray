@@ -4,7 +4,7 @@ import type {
   ProviderSearchResult,
   ProviderOffer
 } from "./price-provider";
-import { isTorobProductCandidate } from "./iran-market";
+import { isKnownTorobModelCode, isTorobProductCandidate, isTorobProductCandidateForDetails, normalizeTorobText } from "./iran-market";
 
 const BROWSER_LIKE_USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 PhoneXray/1.3.0";
@@ -65,12 +65,17 @@ export class TorobPublicAdapter implements PriceProvider {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
     }
 
-    const q = `${query.brand} ${query.model} ${query.ramGb}GB RAM ${query.storageGb}GB`;
+    const model = normalizeTorobText(query.model);
+    const searchModel = model.includes("sm a155f")
+      ? "Galaxy A15 4G"
+      : model.includes("sm a156b")
+        ? "Galaxy A15 5G"
+        : query.model;
     const searchUrl = new URL("/v4/base-product/search/", this.baseUrl);
     searchUrl.search = new URLSearchParams({
-      q,
+      q: `${query.brand} ${searchModel}`,
       page: "0",
-      size: "20",
+      size: "100",
       sort: "-supply",
       source: "torob_search"
     }).toString();
@@ -83,7 +88,9 @@ export class TorobPublicAdapter implements PriceProvider {
         item,
         title: [text(item.name1), text(item.name2)].filter(Boolean).join(" ").trim()
       }))
-      .filter(candidate => isTorobProductCandidate(candidate.title, query));
+      .filter(candidate => isKnownTorobModelCode(query.brand, query.model)
+        ? isTorobProductCandidateForDetails(candidate.title, query)
+        : isTorobProductCandidate(candidate.title, query));
 
     // More than one exact variant is ambiguous; never select the first result by ranking.
     if (matches.length !== 1) {
@@ -94,6 +101,19 @@ export class TorobPublicAdapter implements PriceProvider {
     const productKey = text(selected.item.random_key) || text(selected.item.prk);
     if (!/^[a-zA-Z0-9_-]{8,100}$/.test(productKey)) {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
+    }
+
+    if (isKnownTorobModelCode(query.brand, query.model)) {
+      const detailsUrl = new URL("/v4/base-product/details/", this.baseUrl);
+      detailsUrl.searchParams.set("prk", productKey);
+      const detailsResponse = await this.request(detailsUrl);
+      const detailsBody = object(await detailsResponse.json());
+      const details = object(detailsBody?.data) ?? detailsBody;
+      const detailsTitle = [text(details?.name1), text(details?.name2)].filter(Boolean).join(" ");
+      if (!details || !isTorobProductCandidateForDetails(detailsTitle, query) ||
+          !this.confirmsNetworkGeneration(details, query)) {
+        return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
+      }
     }
 
     const productUrl = `https://torob.com/p/${encodeURIComponent(productKey)}/`;
@@ -128,6 +148,40 @@ export class TorobPublicAdapter implements PriceProvider {
       fetchedAt,
       confidence: uniqueShops.size > 1 ? confidence : Math.min(confidence, 0.55)
     };
+  }
+
+  private confirmsNetworkGeneration(details: JsonObject, query: DevicePriceQuery): boolean {
+    const model = normalizeTorobText(query.model);
+    const expected = model.includes("sm a155f") ? "4g" : model.includes("sm a156b") ? "5g" : null;
+    if (!expected) return true;
+
+    const networkValues: string[] = [];
+    const keySpecs = Array.isArray(details.key_specs) ? details.key_specs : [];
+    for (const group of keySpecs) {
+      const items = Array.isArray(object(group)?.items) ? object(group)!.items as unknown[] : [];
+      for (const item of items) {
+        const row = object(item);
+        const key = normalizeTorobText(text(row?.key));
+        if (key.includes("شبکه") || key.includes("network")) {
+          const values = Array.isArray(row?.value) ? row.value : [row?.value];
+          networkValues.push(...values.map(text));
+        }
+      }
+    }
+
+    const variants = Array.isArray(details.variants) ? details.variants : [];
+    for (const variant of variants) {
+      const items = Array.isArray(object(variant)?.items) ? object(variant)!.items as unknown[] : [];
+      for (const item of items) {
+        const network = text(object(object(item)?.attributes)?.network);
+        if (network) networkValues.push(network);
+      }
+    }
+
+    const network = normalizeTorobText(networkValues.join("")).replace(/\\s+/g, "");
+    return expected === "4g"
+      ? network.includes("4g") && !network.includes("5g")
+      : network.includes("5g");
   }
 
   private async request(url: URL): Promise<Response> {
