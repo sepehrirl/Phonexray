@@ -162,9 +162,14 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
       if (separator <= 0) return false;
       const key = line.slice(0, separator).trim();
       const valueText = line.slice(separator + 1).trim();
+      const normalizedValue = valueText.toLocaleLowerCase();
+      const unavailable = ["unavailable", "unknown", "n/a", "restricted", "unsupported", "error"]
+        .some(marker => normalizedValue === marker || normalizedValue.startsWith(marker + " "));
       return Boolean(valueText) &&
-        !/^(unavailable|unknown|n\\/a|restricted|unsupported|error)(?:\\s|$)/i.test(valueText) &&
-        !/^(PHONE XRAY|Captured at epoch|Reading rule|Use these facts)/i.test(key) &&
+        !unavailable &&
+        !key.toLocaleLowerCase().startsWith("phone xray") &&
+        !key.toLocaleLowerCase().startsWith("captured at epoch") &&
+        key !== "Reading rule" &&
         !seenEvidence.has(line.toLocaleLowerCase());
     })
     .slice(0, Math.max(0, 12 - hardware.length))
