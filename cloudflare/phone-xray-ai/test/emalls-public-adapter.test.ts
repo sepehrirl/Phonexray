@@ -21,7 +21,7 @@ describe("EmallsPublicAdapter", () => {
     const fetcher = vi.fn().mockResolvedValue(json({
       lstsearchresualt: [{
         id: 12345,
-        title: "گوشی موبایل سامسونگ Galaxy A15 4G ظرفیت 6/128 گیگابایت",
+        title: "گوشی موبایل سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
         price: "۸۹,۰۰۰,۰۰۰",
         offcount: 12
       }]
@@ -59,7 +59,7 @@ describe("EmallsPublicAdapter", () => {
       .mockResolvedValueOnce(json({
         lstsearchresualt: [{
           id: 12345,
-          title: "گوشی موبایل سامسونگ Galaxy A15 4G ظرفیت 6/128 گیگابایت",
+          title: "گوشی موبایل سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
           price: "۸۹,۰۰۰,۰۰۰",
           offcount: 12
         }]
@@ -81,7 +81,7 @@ describe("EmallsPublicAdapter", () => {
       .mockResolvedValueOnce(json({
         lstsearchresualt: [{
           id: 12345,
-          title: "گوشی موبایل سامسونگ Galaxy A15 4G ظرفیت 6/128 گیگابایت",
+          title: "گوشی موبایل سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
           price: "۸۹,۰۰۰,۰۰۰",
           offcount: 12
         }]
