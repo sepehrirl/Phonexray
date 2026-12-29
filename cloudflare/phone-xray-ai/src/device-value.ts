@@ -121,8 +121,7 @@ export async function handleIranMarketRequest(request: Request): Promise<Respons
     if (cached) return cached;
   }
 
-  try {
-    const providers = [
+  const providers = [
       { id: "torob-public", adapter: new TorobPublicAdapter() },
       { id: "digikala-public", adapter: new DigikalaPublicAdapter() }
     ] as const;
