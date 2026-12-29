@@ -3,7 +3,7 @@ package com.sepehrirl.phonexray.ai
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
-internal const val MAX_AI_RESPONSE_BODY_BYTES = 64 * 1024
+internal const val MAX_AI_RESPONSE_BODY_BYTES = 256 * 1024
 
 /**
  * Reads at most [maxBytes] from a response stream and always closes the stream.
