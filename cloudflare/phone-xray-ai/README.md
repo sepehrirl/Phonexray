@@ -50,3 +50,5 @@ Requirements:
 - Optional provider-key aliases belong in the Worker environment only. Never put search-provider credentials in Android source or the APK.
 
 The default provider is Exa through the `default` AI Gateway. Search results are source links and discovery evidence, not a licensed structured price feed. PhoneXray must not convert snippets into verified prices. A separate authorized `IRAN_MARKET_DATA` binding remains required for numeric new/used price ranges.
+
+The configured primary Workers AI model, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, also requires a Workers Paid plan or prepaid AI Gateway credits. The fallback `@cf/zai-org/glm-4.7-flash` supports function calling. Confirm the account's existing entitlements before enabling live traffic; do not assume the presence of a Worker AI binding means billing is ready.
