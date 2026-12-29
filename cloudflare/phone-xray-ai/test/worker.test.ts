@@ -253,4 +253,16 @@ describe("PhoneXray AI Worker", () => {
       chat_template_kwargs: { enable_thinking: false }
     }));
   });
+  it("reports the live Iranian market provider integration as available", async () => {
+    const response = await worker.fetch(
+      new Request("https://worker.test/v1/device-value/status"),
+      {} as never
+    );
+    const body = await response.json() as Record<string, unknown>;
+    expect(body.marketDataAvailable).toBe(true);
+    expect(body.marketStatus).toBe("live_provider_integration");
+    expect(body.market).toBe("IR");
+    expect(body.currency).toBe("TOMAN");
+  });
+
 });
