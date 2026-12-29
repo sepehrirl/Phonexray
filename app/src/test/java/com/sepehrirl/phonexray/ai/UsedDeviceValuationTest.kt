@@ -102,9 +102,9 @@ class UsedDeviceValuationTest {
     @Test
     fun ignoresFollowUpAnswersWhenTheirParentConditionNoLongerApplies() {
         val staleFollowUps = UsedDeviceAssessmentAnswers(
-            screen = "good",
+            screen = "unknown",
             screenUsability = "works",
-            repairHistory = "none",
+            repairHistory = "unknown",
             repairComponent = "board"
         )
 
