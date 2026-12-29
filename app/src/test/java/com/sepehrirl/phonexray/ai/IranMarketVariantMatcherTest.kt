@@ -52,6 +52,19 @@ class IranMarketVariantMatcherTest {
     }
 
     @Test
+    fun rejectsUsedAndRefurbishedListingsEvenWhenVariantMatches() {
+        val titles = listOf(
+            "Samsung Galaxy A15 4G 6GB RAM 128GB کارکرده",
+            "Samsung Galaxy A15 4G 6GB RAM 128GB دست دوم",
+            "Samsung Galaxy A15 4G 6GB RAM 128GB refurbished",
+            "Samsung Galaxy A15 4G 6GB RAM 128GB used"
+        )
+        titles.forEach { title ->
+            assertFalse(isExactDigikalaVariant(title, "Samsung", "Galaxy A15 4G", 6, 128))
+        }
+    }
+
+    @Test
     fun rejectsDifferentBrandEvenWhenModelAndCapacitiesMatch() {
         assertFalse(
             isExactDigikalaVariant(
