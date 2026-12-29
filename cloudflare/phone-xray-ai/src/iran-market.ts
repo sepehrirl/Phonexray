@@ -64,8 +64,8 @@ function hasRam(title: string, value: number, storage: number): boolean {
 }
 
 const MODEL_CODE_CANDIDATES: Record<string, { aliases: string[]; rejectMarkers?: string[] }> = {
-  "samsung sm a155f": { aliases: ["galaxy a15 4g", "a15 4g"], rejectMarkers: ["5g"] },
-  "samsung sm a156b": { aliases: ["galaxy a15 5g"] }
+  "samsung sm a155f": { aliases: ["galaxy a15 4g", "a15 4g"], familyAliases: ["galaxy a15", "a15"], rejectMarkers: ["5g"] },
+  "samsung sm a156b": { aliases: ["galaxy a15 5g", "a15 5g"], familyAliases: ["galaxy a15", "a15"] }
 };
 
 export function isKnownTorobModelCode(brand: string, model: string): boolean {
@@ -85,6 +85,22 @@ export function isTorobProductCandidate(candidateTitle: string, query: DevicePri
   if (!title || isUsedProductTitle(title) || !brandMatches(title, query.brand) ||
       !candidates.some(candidate => title.includes(candidate))) return false;
   if (code?.[1].rejectMarkers?.some(marker => title.includes(normalizeTorobText(marker)))) return false;
+  return hasStorage(title, query.storageGb, query.ramGb) && hasRam(title, query.ramGb, query.storageGb);
+}
+
+export function isTorobProductCandidateForDetails(candidateTitle: string, query: DevicePriceQuery): boolean {
+  if (isTorobProductCandidate(candidateTitle, query)) return true;
+  if (!query.brand.trim() || !query.model.trim() ||
+      query.storageGb === null || !Number.isSafeInteger(query.storageGb) || query.storageGb <= 0 ||
+      query.ramGb === null || !Number.isSafeInteger(query.ramGb) || query.ramGb <= 0) return false;
+
+  const title = normalizeTorobText(candidateTitle);
+  const fullQuery = `${normalizeTorobText(query.brand)} ${normalizeTorobText(query.model)}`;
+  const code = Object.entries(MODEL_CODE_CANDIDATES).find(([key]) => fullQuery.includes(key));
+  const familyAliases = code?.[1].familyAliases ?? [];
+  if (!title || !code || isUsedProductTitle(title) || !brandMatches(title, query.brand) ||
+      !familyAliases.some(alias => title.includes(normalizeTorobText(alias)))) return false;
+  if (code[1].rejectMarkers?.some(marker => title.includes(normalizeTorobText(marker)))) return false;
   return hasStorage(title, query.storageGb, query.ramGb) && hasRam(title, query.ramGb, query.storageGb);
 }
 
