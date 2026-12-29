@@ -51,7 +51,7 @@ function decodeHtml(value: string): string {
     .replace(/&nbsp;/gi, " ")
     .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
       const code = Number.parseInt(hex, 16);
-      return Number.isSafe(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+      return Number.isSafeInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
     })
     .replace(/&#(\d+);/g, (_, digits: string) => {
       const code = Number(digits);
