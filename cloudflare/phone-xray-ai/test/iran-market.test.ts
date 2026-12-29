@@ -27,6 +27,7 @@ describe("Torob exact variant matching", () => {
     expect(isKnownTorobModelCode(modelCodeQuery.brand, modelCodeQuery.model)).toBe(true);
     expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 4G حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(true);
     expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
+    expect(isTorobProductCandidateForDetails("گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(true);
     expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 5G حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
     expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۲۵۶ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
   });
