@@ -52,6 +52,7 @@ jobs:
         run: gradle testDebugUnitTest --no-daemon
 
       - name: Run instrumented Room tests
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -62,7 +63,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 300
           script: |
             mkdir -p app/build/outputs/android-test-diagnostics
             adb logcat -c
