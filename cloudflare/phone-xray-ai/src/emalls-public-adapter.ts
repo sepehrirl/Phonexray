@@ -145,6 +145,7 @@ export class EmallsPublicAdapter implements PriceProvider {
       matchedProductTitle: selected.title,
       productUrl: url,
       offers: [offer],
+      shopCount,
       fetchedAt,
       confidence: 0.78
     };
