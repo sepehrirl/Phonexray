@@ -167,8 +167,7 @@ describe("Iran market device value endpoint", () => {
             default_variant: { price: { selling_price: 890_000_000 } }
           } }
         ] } }
-      ] } }))
-      ;
+      ] } }));
     vi.stubGlobal("fetch", fetcher);
 
     const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
