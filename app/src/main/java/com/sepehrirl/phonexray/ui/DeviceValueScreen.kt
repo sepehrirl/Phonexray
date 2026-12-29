@@ -543,42 +543,33 @@ private fun DeviceValueHero(
     Card(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        shape = RoundedCornerShape(26.dp)
+        shape = RoundedCornerShape(22.dp)
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        if (isPersian) "گزارش اختصاصی دستگاه" else "YOUR DEVICE REPORT",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp
-                    )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         if (isPersian) "گوشیم چند؟" else "What's my phone worth?",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        fontSize = 25.sp,
+                        fontSize = 21.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         modelLabel ?: if (isPersian) "مدل گوشی شناسایی نشد" else "Device model unavailable",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
                 Box(
-                    modifier = Modifier
-                        .size(66.dp)
-                        .clip(CircleShape)
+                    modifier = Modifier.size(44.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -586,16 +577,10 @@ private fun DeviceValueHero(
                         Icons.Default.Assessment,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
-            Text(
-                if (isPersian) "مشخصات واقعی اندروید، جست‌وجوی وب و بررسی بازار ایران در یک گزارش." else "Android-reported facts, web research and Iranian market checks in one report.",
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.84f),
-                fontSize = 12.sp,
-                lineHeight = 18.sp
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -603,8 +588,8 @@ private fun DeviceValueHero(
                 ServiceStatusPill(
                     modifier = Modifier.weight(1f),
                     label = when {
-                        serviceStatus?.aiAvailable == true -> if (isPersian) "هوش مصنوعی آماده" else "AI ready"
-                        serviceStatus == null && !statusUnavailable -> if (isPersian) "در حال بررسی AI" else "Checking AI"
+                        serviceStatus?.aiAvailable == true -> if (isPersian) "AI آماده" else "AI ready"
+                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی AI…" else "Checking AI"
                         else -> if (isPersian) "AI در دسترس نیست" else "AI unavailable"
                     },
                     active = serviceStatus?.aiAvailable == true
@@ -613,17 +598,15 @@ private fun DeviceValueHero(
                     modifier = Modifier.weight(1f),
                     label = when {
                         serviceStatus?.marketDataAvailable == true -> if (isPersian) "مسیر ترب آماده" else "Torob route ready"
-                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی بازار…" else "Checking market…"
-                        else -> if (isPersian) "وضعیت ترب نامشخص" else "Torob status unknown"
+                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی ترب…" else "Checking Torob"
+                        else -> if (isPersian) "ترب نامشخص" else "Torob unknown"
                     },
                     active = serviceStatus?.marketDataAvailable == true
                 )
-
             }
         }
     }
 }
-
 @Composable
 private fun ServiceStatusPill(
     modifier: Modifier = Modifier,
