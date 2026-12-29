@@ -486,10 +486,12 @@ class NetworkDiagnosticsRepository(context: Context) {
                                 val count = try {
                                     input.read(buffer, 0, allowance)
                                 } catch (cancelled: CancellationException) {
-                                    reserved.addAndGet(-allowance.toLong())
+                                    // The reservation is intentionally retained: a failed read may have
+                                    // consumed an unknown partial amount from the socket.
                                     throw cancelled
                                 } catch (failure: Exception) {
-                                    reserved.addAndGet(-allowance.toLong())
+                                    // Retain the reservation on an indeterminate partial read so other
+                                    // streams cannot push the aggregate transfer over its hard ceiling.
                                     throw failure
                                 }
                                 if (count <= 0) {
@@ -537,7 +539,7 @@ class NetworkDiagnosticsRepository(context: Context) {
                 ) {
                     val chunkBytes = reserveTransferChunk(reserved, MAX_UPLOAD_BYTES, payload.size)
                     if (chunkBytes <= 0) break
-                    var uploadSucceeded = false
+                    var bodyWriteStarted = false
                     var connection: HttpURLConnection? = null
                     try {
                         connection = URL(endpoint(server, server.uploadPath) + "?x=" + System.nanoTime())
@@ -549,11 +551,13 @@ class NetworkDiagnosticsRepository(context: Context) {
                         connection.setFixedLengthStreamingMode(chunkBytes)
                         connection.setRequestProperty("Content-Type", "application/octet-stream")
                         connection.setRequestProperty("Cache-Control", "no-cache, no-store")
-                        connection.outputStream.use { it.write(payload, 0, chunkBytes) }
+                        connection.outputStream.use {
+                            bodyWriteStarted = true
+                            it.write(payload, 0, chunkBytes)
+                        }
+                        val total = transferred.addAndGet(chunkBytes.toLong())
                         val code = connection.responseCode
                         if (code !in 200..299) throw IOException("Upload endpoint returned HTTP $code")
-                        uploadSucceeded = true
-                        val total = transferred.addAndGet(chunkBytes.toLong())
                         synchronized(lock) {
                             onProgress(total.coerceAtMost(MAX_UPLOAD_BYTES), (elapsedMillis(started).toFloat() / TRANSFER_DURATION_MILLIS).coerceIn(0f, 1f))
                         }
@@ -562,7 +566,7 @@ class NetworkDiagnosticsRepository(context: Context) {
                     } catch (_: Exception) {
                         break
                     } finally {
-                        if (!uploadSucceeded) reserved.addAndGet(-chunkBytes.toLong())
+                        if (!bodyWriteStarted) reserved.addAndGet(-chunkBytes.toLong())
                         connection?.disconnect()
                     }
                 }
