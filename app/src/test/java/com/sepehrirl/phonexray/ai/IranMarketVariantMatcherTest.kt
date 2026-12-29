@@ -36,7 +36,6 @@ class IranMarketVariantMatcherTest {
         val title = "Samsung Galaxy A15 4G 8GB RAM 256GB"
         assertFalse(isExactDigikalaVariant(title, "Samsung", "Galaxy A15 4G", 6, 128))
         assertFalse(isExactDigikalaVariant(title, "Samsung", "Galaxy A15 4G", 8, 128))
-        assertFalse(isExactDigikalaVariant(title, "Samsung", "Galaxy A15 4G", 8, 128))
     }
 
     @Test
