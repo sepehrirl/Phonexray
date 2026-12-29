@@ -41,9 +41,15 @@ function brandMatches(title: string, brand: string): boolean {
     .some(alias => title.includes(normalizeTorobText(alias)));
 }
 
-function hasStorage(title: string, value: number): boolean {
+function hasStorage(title: string, value: number, ram: number): boolean {
   const n = String(value);
-  return new RegExp(`(?:^|\\s)${n}\\s*(?:gb|گیگابایت|گیگ)(?:$|\\s)`, "i").test(title) ||
+  const ramText = String(ram);
+  const compactVariant = new RegExp(
+    `(?:^|\\s)(?:${ramText}\\s*(?:gb\\s*)?${n}|${n}\\s*(?:gb\\s*)?${ramText})(?:\\s*gb)?(?:$|\\s)`,
+    "i"
+  ).test(title);
+  return compactVariant ||
+    new RegExp(`(?:^|\\s)${n}\\s*(?:gb|گیگابایت|گیگ)(?:$|\\s)`, "i").test(title) ||
     new RegExp(`(?:حافظه|storage|memory)\\s*${n}(?:$|\\s)`, "i").test(title);
 }
 
@@ -79,7 +85,7 @@ export function isTorobProductCandidate(candidateTitle: string, query: DevicePri
   if (!title || isUsedProductTitle(title) || !brandMatches(title, query.brand) ||
       !candidates.some(candidate => title.includes(candidate))) return false;
   if (code?.[1].rejectMarkers?.some(marker => title.includes(normalizeTorobText(marker)))) return false;
-  return hasStorage(title, query.storageGb) && hasRam(title, query.ramGb, query.storageGb);
+  return hasStorage(title, query.storageGb, query.ramGb) && hasRam(title, query.ramGb, query.storageGb);
 }
 
 export function isStrongTorobProductMatch(candidateTitle: string, query: DevicePriceQuery): boolean {
@@ -99,5 +105,5 @@ export function isStrongTorobProductMatch(candidateTitle: string, query: DeviceP
   const modelCandidates = [model, ...(aliasEntry?.[1] ?? []).map(normalizeTorobText)].filter(Boolean);
   if (!title || isUsedProductTitle(title) || modelCandidates.length === 0 || !brandMatches(title, query.brand) ||
       !modelCandidates.some(candidate => title.includes(candidate))) return false;
-  return hasStorage(title, query.storageGb) && hasRam(title, query.ramGb, query.storageGb);
+  return hasStorage(title, query.storageGb, query.ramGb) && hasRam(title, query.ramGb, query.storageGb);
 }
