@@ -1,5 +1,7 @@
 package com.sepehrirl.phonexray.ai
 
+import com.sepehrirl.phonexray.BuildConfig
+
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -42,7 +44,7 @@ data class IranMarketSnapshot(
 
 class IranMarketRepository {
     companion object {
-        const val ENDPOINT = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/market"
+        val ENDPOINT = BuildConfig.MARKET_API_ENDPOINT
         private const val MAX_RESPONSE_BYTES = 256 * 1024
     }
 
