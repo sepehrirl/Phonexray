@@ -1,4 +1,4 @@
-import { handleIranMarketRequest, type IranMarketDataBinding } from "./device-value";
+import { handleIranMarketRequest } from "./device-value";
 import { handleDeviceAnalysisRequest } from "./device-analysis";
 import { formatWebSources, searchWeb, type WebSearchBinding, type WebSearchItem } from "./web-search";
 
@@ -62,7 +62,6 @@ export interface Env {
     }>;
     websearch?: WebSearchBinding["websearch"];
   };
-  IRAN_MARKET_DATA?: IranMarketDataBinding;
   MODEL_NAME?: string;
   FALLBACK_MODEL_NAME?: string;
   WEB_SEARCH_GATEWAY_ID?: string;
@@ -240,8 +239,9 @@ export default {
         aiAvailable: Boolean(env.AI),
         webSearchConfigured: env.WEB_SEARCH_ENABLED === "true" && Boolean(env.AI?.websearch),
         webSearchBindingAvailable: Boolean(env.AI?.websearch),
-        marketDataAvailable: Boolean(env.IRAN_MARKET_DATA),
-        marketStatus: env.IRAN_MARKET_DATA ? "connected" : "not_connected",
+        marketDataAvailable: true,
+        marketProvider: "torob-public",
+        marketProviderDisclaimer: "Unofficial public endpoints; terms and availability may change.",
         apiVersion: API_VERSION
       });
     }
@@ -255,7 +255,7 @@ export default {
       if (isRateLimited(request)) {
         return error("rate_limited", "Too many requests. Please try again shortly.", 429);
       }
-      return handleIranMarketRequest(request, env);
+      return handleIranMarketRequest(request);
     }
     if (url.pathname !== "/v1/chat") return error("not_found", "Endpoint not found.", 404);
     if (request.method !== "POST") return error("method_not_allowed", "Use POST for this endpoint.", 405);

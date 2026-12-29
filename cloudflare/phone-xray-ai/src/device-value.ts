@@ -1,31 +1,34 @@
-import { normalizeIranMarketOffers, type IranMarketCondition, type RawMarketOffer } from "./iran-market";
-import { searchWeb, type WebSearchEnvironment } from "./web-search";
+import { TorobPublicAdapter } from "./torob-public-adapter";
+import type { DevicePriceQuery } from "./price-provider";
 
-export interface IranMarketDataBinding {
-  fetch(request: Request): Promise<Response>;
+const MAX_REQUEST_BYTES = 4_096;
+const CACHE_TTL_SECONDS = 1_800;
+const DISCLAIMER = "قیمت‌ها تقریبی و از منبع غیررسمی هستند. همیشه در ترب تأیید کنید.";
+
+interface WorkerCache {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
 }
 
-export interface IranMarketEnvironment extends WebSearchEnvironment {
-  IRAN_MARKET_DATA?: IranMarketDataBinding;
+function workerCache(): WorkerCache | undefined {
+  return (globalThis as unknown as { caches?: { default?: WorkerCache } }).caches?.default;
 }
 
-const MAX_REQUEST_BYTES = 8_192;
-const MAX_PROVIDER_RESPONSE_BYTES = 256_000;
-
-function response(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, cacheSeconds = 0): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
+      "cache-control": cacheSeconds > 0 ? `public, max-age=${cacheSeconds}` : "no-store",
       "x-content-type-options": "nosniff"
     }
   });
 }
 
-async function readBoundedText(body: ReadableStream<Uint8Array> | null, limit: number): Promise<string | null> {
-  if (!body) return null;
-  const reader = body.getReader();
+async function readBoundedText(request: Request): Promise<string | null> {
+  const declaredLength = Number(request.headers.get("content-length") || "0");
+  if (declaredLength > MAX_REQUEST_BYTES || !request.body) return null;
+  const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {
@@ -33,7 +36,7 @@ async function readBoundedText(body: ReadableStream<Uint8Array> | null, limit: n
       const part = await reader.read();
       if (part.done) break;
       total += part.value.byteLength;
-      if (total > limit) {
+      if (total > MAX_REQUEST_BYTES) {
         await reader.cancel();
         return null;
       }
@@ -51,152 +54,115 @@ async function readBoundedText(body: ReadableStream<Uint8Array> | null, limit: n
   return new TextDecoder().decode(bytes);
 }
 
-function isRawOffer(value: unknown): value is RawMarketOffer {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Record<string, unknown>;
-  return typeof item.providerId === "string" &&
-    typeof item.providerName === "string" &&
-    typeof item.modelKey === "string" &&
-    typeof item.title === "string" &&
-    typeof item.priceToman === "number" &&
-    (item.condition === "new" || item.condition === "used") &&
-    typeof item.observedAt === "string" &&
-    typeof item.url === "string";
+function parseQuery(value: unknown): DevicePriceQuery | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  const brand = typeof body.brand === "string" ? body.brand.trim().slice(0, 60) : "";
+  const model = typeof body.model === "string" ? body.model.trim().slice(0, 100) : "";
+  const storageGb = Number.isSafeInteger(body.storage_gb) ? body.storage_gb as number : null;
+  const ramGb = Number.isSafeInteger(body.ram_gb) ? body.ram_gb as number : null;
+  const color = typeof body.color === "string" ? body.color.trim().slice(0, 40) : null;
+  if (!brand || !model || !storageGb || !ramGb || storageGb < 1 || ramGb < 1 ||
+      storageGb > 4_096 || ramGb > 512) return null;
+  return { brand, model, storageGb, ramGb, color };
 }
 
-function summarize(offers: ReturnType<typeof normalizeIranMarketOffers>, condition: IranMarketCondition) {
-  const matching = offers.filter(offer => offer.condition === condition);
-  if (matching.length === 0) {
-    return {
-      status: "unavailable" as const,
-      offerCount: 0,
-      providerCount: 0,
-      lowToman: null,
-      medianToman: null,
-      highToman: null,
-      latestObservedAt: null
-    };
-  }
-  const prices = matching.map(offer => offer.priceToman).sort((a, b) => a - b);
+function cacheRequest(query: DevicePriceQuery): Request {
+  const url = new URL("https://phonexray-price-cache.internal/v1/torob-public");
+  url.search = new URLSearchParams({
+    brand: query.brand,
+    model: query.model,
+    storage: String(query.storageGb),
+    ram: String(query.ramGb),
+    color: query.color || ""
+  }).toString();
+  return new Request(url.toString(), { method: "GET" });
+}
+
+function summarize(result: Awaited<ReturnType<TorobPublicAdapter["search"]>>) {
+  const prices = result.offers.map(offer => offer.priceToman).sort((a, b) => a - b);
+  if (!result.matchedProductTitle || prices.length === 0) return null;
   const middle = Math.floor(prices.length / 2);
   const median = prices.length % 2 === 0
     ? Math.round((prices[middle - 1] + prices[middle]) / 2)
     : prices[middle];
   return {
-    status: "available" as const,
-    offerCount: matching.length,
-    providerCount: new Set(matching.map(offer => offer.providerId)).size,
-    lowToman: prices[0],
-    medianToman: median,
-    highToman: prices[prices.length - 1],
-    latestObservedAt: Math.max(...matching.map(offer => offer.observedAtEpochMs))
+    min_toman: prices[0],
+    median_toman: median,
+    max_toman: prices[prices.length - 1],
+    shop_count: new Set(result.offers.map(offer => offer.shop)).size,
+    fetched_at: result.fetchedAt,
+    sources: result.offers.map(offer => ({
+      shop: offer.shop,
+      price: offer.priceToman,
+      url: offer.url,
+      title: offer.title,
+      observed_at: offer.observedAt
+    })),
+    provider: "torob-public",
+    confidence: result.confidence
   };
 }
 
-export async function handleIranMarketRequest(
-  request: Request,
-  env: IranMarketEnvironment
-): Promise<Response> {
-  if (request.method !== "POST") {
-    return response({ status: "unavailable", error: { code: "method_not_allowed" } }, 405);
+export async function handleIranMarketRequest(request: Request): Promise<Response> {
+  if (request.method !== "POST") return json({ success: false, error: "method_not_allowed" }, 405);
+  const raw = await readBoundedText(request);
+  if (raw === null) return json({ success: false, error: "invalid_or_oversized_request" }, 413);
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return json({ success: false, error: "invalid_json" }, 400); }
+  const query = parseQuery(parsed);
+  if (!query) return json({ success: false, error: "exact_variant_required", new_price: null, disclaimer: DISCLAIMER }, 400);
+
+  const key = cacheRequest(query);
+  const cache = workerCache();
+  if (cache) {
+    const cached = await cache.match(key);
+    if (cached) return cached;
   }
-  let body: Record<string, unknown>;
+
   try {
-    const declaredLength = Number(request.headers.get("content-length") || "0");
-    if (declaredLength > MAX_REQUEST_BYTES) return response({ status: "unavailable", error: { code: "request_too_large" } }, 413);
-    const raw = await readBoundedText(request.body, MAX_REQUEST_BYTES);
-    if (raw === null) return response({ status: "unavailable", error: { code: "request_too_large" } }, 413);
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
-    body = parsed as Record<string, unknown>;
-  } catch {
-    return response({ status: "unavailable", error: { code: "invalid_request" } }, 400);
-  }
-
-  const modelKey = typeof body.modelKey === "string" ? body.modelKey.trim().toLocaleLowerCase("en-US") : "";
-  const modelLabel = typeof body.modelLabel === "string" ? body.modelLabel.trim() : "";
-  if (!/^[a-z0-9][a-z0-9._-]{1,119}$/.test(modelKey) || !modelLabel || modelLabel.length > 160) {
-    return response({ status: "unavailable", error: { code: "invalid_device_model" } }, 400);
-  }
-
-  if (!env.IRAN_MARKET_DATA) {
-    const webResearch = await searchWeb(
-      env,
-      `${modelLabel} ${modelKey} قیمت گوشی ایران تومان فروشگاه بازار`,
-      6
-    );
-    if (webResearch.status === "available") {
-      const emptyOffers = normalizeIranMarketOffers([], modelKey);
-      return response({
-        status: "research_only",
+    const provider = new TorobPublicAdapter();
+    const result = await provider.search(query);
+    const newPrice = summarize(result);
+    const payload = {
+      success: true,
+      query: {
+        brand: query.brand,
+        model: query.model,
+        storage_gb: query.storageGb,
+        ram_gb: query.ramGb,
+        color: query.color || null,
         market: "IR",
-        currency: "TOMAN",
-        modelKey,
-        modelLabel,
-        generatedAt: Date.now(),
-        new: summarize(emptyOffers, "new"),
-        used: summarize(emptyOffers, "used"),
-        offers: [],
-        webResearch: {
-          status: webResearch.status,
-          query: webResearch.query,
-          provider: webResearch.provider,
-          items: webResearch.items
-        }
-      });
-    }
-    return response({ status: "unavailable", error: { code: "market_data_unavailable" } }, 503);
-  }
-
-  let upstream: Response;
-  try {
-    upstream = await env.IRAN_MARKET_DATA.fetch(new Request("https://market-data.internal/v1/search", {
-      method: "POST",
-      headers: { "content-type": "application/json", "accept": "application/json" },
-      body: JSON.stringify({ market: "IR", currency: "TOMAN", modelKey, modelLabel })
-    }));
+        currency: "TOMAN"
+      },
+      matched_product: result.matchedProductTitle,
+      product_url: result.productUrl,
+      new_price: newPrice,
+      fetched_at: result.fetchedAt,
+      provider: "torob-public",
+      match_status: newPrice ? "strong_match" : "no_strong_match",
+      disclaimer: DISCLAIMER
+    };
+    const response = json(payload, 200, CACHE_TTL_SECONDS);
+    if (cache && newPrice) await cache.put(key, response.clone());
+    return response;
   } catch {
-    return response({ status: "unavailable", error: { code: "market_data_provider_error" } }, 502);
+    // Do not retry around bot checks, rate limits, or provider errors.
+    return json({
+      success: false,
+      query: {
+        brand: query.brand,
+        model: query.model,
+        storage_gb: query.storageGb,
+        ram_gb: query.ramGb,
+        color: query.color || null,
+        market: "IR",
+        currency: "TOMAN"
+      },
+      new_price: null,
+      provider: "torob-public",
+      error: "provider_temporarily_unavailable",
+      disclaimer: DISCLAIMER
+    }, 200);
   }
-  if (!upstream.ok) {
-    return response({ status: "unavailable", error: { code: "market_data_provider_error" } }, 502);
-  }
-
-  let providerBody: unknown;
-  try {
-    const raw = await readBoundedText(upstream.body, MAX_PROVIDER_RESPONSE_BYTES);
-    if (raw === null) throw new Error("provider_response_too_large");
-    providerBody = JSON.parse(raw);
-  } catch {
-    return response({ status: "unavailable", error: { code: "invalid_market_data" } }, 502);
-  }
-
-  const rawOffers = providerBody && typeof providerBody === "object" &&
-    Array.isArray((providerBody as Record<string, unknown>).offers)
-    ? (providerBody as { offers: unknown[] }).offers.filter(isRawOffer).slice(0, 100)
-    : [];
-  const offers = normalizeIranMarketOffers(rawOffers, modelKey);
-  const newPrices = summarize(offers, "new");
-  const usedPrices = summarize(offers, "used");
-  const hasOffers = newPrices.offerCount + usedPrices.offerCount > 0;
-
-  return response({
-    status: hasOffers ? "available" : "unavailable",
-    market: "IR",
-    currency: "TOMAN",
-    modelKey,
-    modelLabel,
-    generatedAt: Date.now(),
-    new: newPrices,
-    used: usedPrices,
-    offers: offers.map(offer => ({
-      providerId: offer.providerId,
-      providerName: offer.providerName,
-      title: offer.title,
-      priceToman: offer.priceToman,
-      condition: offer.condition,
-      observedAt: offer.observedAtEpochMs,
-      url: offer.url
-    }))
-  });
 }

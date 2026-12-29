@@ -1,146 +1,96 @@
-import { describe, expect, it, vi } from "vitest";
-import worker, { type Env } from "../src/index";
-import type { RawMarketOffer } from "../src/iran-market";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index";
 
-const offer: RawMarketOffer = {
-  providerId: "provider-a",
-  providerName: "Iran Market Provider",
-  modelKey: "samsung-sm-a155f-128gb",
-  title: "Samsung Galaxy A15 4G 128GB",
-  priceToman: 8_500_000,
-  condition: "new",
-  observedAt: "2026-12-29T11:30:00.000Z",
-  url: "https://market.example/item/1"
+const body = {
+  brand: "Samsung",
+  model: "Galaxy A15 4G",
+  storage_gb: 128,
+  ram_gb: 6
 };
 
-function request(body: unknown): Request {
-  return new Request("https://worker.test/v1/device-value/market", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "cf-connecting-ip": "198.51.100.220"
-    },
-    body: JSON.stringify(body)
-  });
+function torobJson(data: unknown) {
+  return new Response(JSON.stringify(data), { status: 200, headers: { "content-type": "application/json" } });
 }
 
-describe("Iran device market endpoint", () => {
-  it("reports market data unavailable instead of inventing prices when no provider is configured", async () => {
-    const response = await worker.fetch(request({
-      modelKey: "samsung-sm-a155f-128gb",
-      modelLabel: "Samsung Galaxy A15 4G 128GB"
-    }), { AI: { run: vi.fn() } } as unknown as Env);
+afterEach(() => vi.unstubAllGlobals());
 
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      status: "unavailable",
-      error: { code: "market_data_unavailable" }
+describe("Torob-backed device value endpoint", () => {
+  it("returns structured Toman prices and source links for one exact new-phone variant", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(torobJson({ results: [
+        { random_key: "product-exact-123", name1: "Samsung Galaxy A15 4G", name2: "6GB RAM 128GB" }
+      ] }))
+      .mockResolvedValueOnce(torobJson({ results: [
+        { shop_name: "فروشگاه اول", price: 8_600_000, page_url: "https://torob.com/p/product-exact-123/", availability: true },
+        { shop_name: "فروشگاه دوم", price: 8_900_000, page_url: "https://torob.com/p/product-exact-123/", availability: true }
+      ] }));
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.11" },
+      body: JSON.stringify(body)
+    }), {} as never);
+    const result = await response.json() as Record<string, any>;
+
+    expect(response.status).toBe(200);
+    expect(result).toMatchObject({
+      success: true,
+      query: { market: "IR", currency: "TOMAN", storage_gb: 128, ram_gb: 6 },
+      new_price: {
+        min_toman: 8_600_000,
+        median_toman: 8_750_000,
+        max_toman: 8_900_000,
+        shop_count: 2,
+        provider: "torob-public"
+      },
+      disclaimer: expect.stringContaining("غیررسمی")
     });
+    expect(result.new_price.sources).toHaveLength(2);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects a missing or malformed model key before contacting the provider", async () => {
-    const fetch = vi.fn();
-    const response = await worker.fetch(request({ modelKey: " " }), {
-      AI: { run: vi.fn() },
-      IRAN_MARKET_DATA: { fetch }
-    } as unknown as Env);
+  it("returns null instead of a price when no exact RAM/storage match exists", async () => {
+    const fetcher = vi.fn().mockResolvedValue(torobJson({ results: [
+      { random_key: "near-match-123", name1: "Samsung Galaxy A15 4G", name2: "6GB RAM 256GB" }
+    ] }));
+    vi.stubGlobal("fetch", fetcher);
+    const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.12" },
+      body: JSON.stringify(body)
+    }), {} as never);
+    const result = await response.json() as Record<string, any>;
+    expect(result.success).toBe(true);
+    expect(result.new_price).toBeNull();
+    expect(result.match_status).toBe("no_strong_match");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 
+  it("rejects incomplete variant data before any upstream request", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.13" },
+      body: JSON.stringify({ brand: "Samsung", model: "Galaxy A15", storage_gb: null, ram_gb: 6 })
+    }), {} as never);
     expect(response.status).toBe(400);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("returns structured Iran-only new and used price ranges from validated provider offers", async () => {
-    const fetch = vi.fn(async () => new Response(JSON.stringify({
-      offers: [
-        offer,
-        { ...offer, providerId: "provider-b", providerName: "Second provider", priceToman: 8_900_000, url: "https://market.example/item/2" },
-        { ...offer, providerId: "used-provider", condition: "used", priceToman: 6_700_000, url: "https://market.example/item/3" },
-        { ...offer, modelKey: "different-model", priceToman: 1_000_000, url: "https://market.example/item/4" }
-      ]
-    }), { status: 200, headers: { "content-type": "application/json" } }));
-    const response = await worker.fetch(request({
-      modelKey: "samsung-sm-a155f-128gb",
-      modelLabel: "Samsung Galaxy A15 4G 128GB"
-    }), {
-      AI: { run: vi.fn() },
-      IRAN_MARKET_DATA: { fetch }
-    } as unknown as Env);
-
+  it("fails gracefully on Torob anti-bot or provider errors without retrying", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("blocked", { status: 490 }));
+    vi.stubGlobal("fetch", fetcher);
+    const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.14" },
+      body: JSON.stringify(body)
+    }), {} as never);
+    const result = await response.json() as Record<string, unknown>;
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      market: "IR",
-      currency: "TOMAN",
-      modelKey: "samsung-sm-a155f-128gb",
-      new: { offerCount: 2, lowToman: 8_500_000, highToman: 8_900_000 },
-      used: { offerCount: 1, lowToman: 6_700_000, highToman: 6_700_000 }
-    });
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(result.success).toBe(false);
+    expect(result.new_price).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
-
-  it("returns web research links without inventing a price when no licensed market feed is connected", async () => {
-    const websearch = vi.fn(async (_input: { gatewayId: string; query: string; provider: string; limit: number; byokAlias?: string }) => new Response(JSON.stringify({
-      items: [{
-        title: "Iranian phone listing",
-        url: "https://shop.example.ir/galaxy-a15",
-        description: "قیمت و مشخصات گوشی در بازار ایران"
-      }]
-    }), { status: 200, headers: { "content-type": "application/json" } }));
-    const response = await worker.fetch(request({
-      modelKey: "samsung-sm-a155f-128gb",
-      modelLabel: "Samsung Galaxy A15 4G 128GB"
-    }), {
-      AI: { run: vi.fn(), websearch },
-      WEB_SEARCH_GATEWAY_ID: "default",
-      WEB_SEARCH_PROVIDER: "exa"
-    } as unknown as Env);
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      status: "research_only",
-      market: "IR",
-      currency: "TOMAN",
-      new: { status: "unavailable", lowToman: null, medianToman: null, highToman: null },
-      used: { status: "unavailable", lowToman: null, medianToman: null, highToman: null },
-      webResearch: {
-        status: "available",
-        items: [{ title: "Iranian phone listing", url: "https://shop.example.ir/galaxy-a15" }]
-      }
-    });
-    expect(websearch).toHaveBeenCalledOnce();
-    expect(websearch.mock.calls[0][0].query).toContain("samsung-sm-a155f-128gb");
-  });
-
-  it("does not turn a provider failure into a price estimate", async () => {
-    const response = await worker.fetch(request({
-      modelKey: "samsung-sm-a155f-128gb",
-      modelLabel: "Samsung Galaxy A15 4G 128GB"
-    }), {
-      AI: { run: vi.fn() },
-      IRAN_MARKET_DATA: { fetch: vi.fn(async () => new Response("upstream unavailable", { status: 503 })) }
-    } as unknown as Env);
-
-    expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({
-      status: "unavailable",
-      error: { code: "market_data_provider_error" }
-    });
-  });
-  it("rate limits repeated market lookups from the same client", async () => {
-    const env = {
-      AI: { run: vi.fn() },
-      IRAN_MARKET_DATA: {
-        fetch: vi.fn(async () => new Response(JSON.stringify({ offers: [] }), { status: 200 }))
-      }
-    } as unknown as Env;
-    let last: Response | undefined;
-    for (let index = 0; index < 9; index += 1) {
-      last = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
-        method: "POST",
-        headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.99" },
-        body: JSON.stringify({ modelKey: "samsung-sm-a155f", modelLabel: "Samsung SM-A155F" })
-      }), env);
-    }
-    expect(last?.status).toBe(429);
-  });
-
 });

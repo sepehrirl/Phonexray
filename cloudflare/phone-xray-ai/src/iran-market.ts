@@ -1,51 +1,58 @@
-export type IranMarketCondition = "new" | "used";
+import type { DevicePriceQuery } from "./price-provider";
 
-export interface RawMarketOffer {
-  providerId: string;
-  providerName: string;
-  modelKey: string;
-  title: string;
-  priceToman: number;
-  condition: IranMarketCondition;
-  observedAt: string;
-  url: string;
+export function normalizeTorobText(value: string): string {
+  const digits = value
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  return digits.normalize("NFKC").toLocaleLowerCase("en-US")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
-export interface IranMarketOffer extends RawMarketOffer {
-  observedAtEpochMs: number;
+function brandMatches(title: string, brand: string): boolean {
+  const aliases: Record<string, string[]> = {
+    samsung: ["samsung", "سامسونگ"],
+    apple: ["apple", "اپل"],
+    xiaomi: ["xiaomi", "شیائومی", "شیاومی"],
+    poco: ["poco", "پوکو"],
+    redmi: ["redmi", "ردمی"],
+    huawei: ["huawei", "هواوی"],
+    honor: ["honor", "آنر"],
+    motorola: ["motorola", "موتورولا"],
+    nokia: ["nokia", "نوکیا"],
+    google: ["google", "گوگل"],
+    realme: ["realme", "ریلمی"],
+    oneplus: ["oneplus", "وان پلاس"]
+  };
+  const normalizedBrand = normalizeTorobText(brand);
+  return (aliases[normalizedBrand] || [normalizedBrand])
+    .some(alias => title.includes(normalizeTorobText(alias)));
 }
 
-const MAX_OFFER_AGE_MS = 48 * 60 * 60 * 1_000;
+function hasStorage(title: string, value: number): boolean {
+  const n = String(value);
+  return new RegExp(`(?:^|\\s)${n}\\s*(?:gb|گیگابایت|گیگ)(?:$|\\s)`, "i").test(title);
+}
 
-export function normalizeIranMarketOffers(
-  offers: readonly RawMarketOffer[],
-  requestedModelKey: string,
-  nowEpochMs = Date.now()
-): IranMarketOffer[] {
-  const modelKey = requestedModelKey.trim().toLocaleLowerCase("en-US");
-  if (!modelKey || !Number.isFinite(nowEpochMs)) return [];
+function hasRam(title: string, value: number, storage: number): boolean {
+  const n = String(value);
+  return new RegExp(`(?:^|\\s)${n}\\s*(?:gb\\s*)?ram(?:$|\\s)`, "i").test(title) ||
+    new RegExp(`(?:^|\\s)ram\\s*${n}(?:$|\\s)`, "i").test(title) ||
+    new RegExp(`(?:^|\\s)${n}\\s*گیگ(?:ابایت)?\\s*رم(?:$|\\s)`, "i").test(title) ||
+    new RegExp(`(?:^|\\s)رم\\s*${n}\\s*(?:گیگ(?:ابایت)?)?(?:$|\\s)`, "i").test(title) ||
+    new RegExp(`(?:^|\\s)${n}\\s*\\/\\s*${storage}(?:$|\\s)`).test(title);
+}
 
-  return offers
-    .filter((offer): offer is RawMarketOffer => {
-      if (!offer || typeof offer !== "object") return false;
-      if (!offer.providerId?.trim() || !offer.providerName?.trim()) return false;
-      if (!offer.title?.trim() || typeof offer.modelKey !== "string") return false;
-      if (offer.modelKey.trim().toLocaleLowerCase("en-US") !== modelKey) return false;
-      if (offer.condition !== "new" && offer.condition !== "used") return false;
-      if (!Number.isSafeInteger(offer.priceToman) || offer.priceToman <= 0) return false;
-      if (typeof offer.observedAt !== "string") return false;
-      const observedAt = Date.parse(offer.observedAt);
-      if (!Number.isFinite(observedAt) || observedAt > nowEpochMs) return false;
-      if (nowEpochMs - observedAt > MAX_OFFER_AGE_MS) return false;
-      try {
-        return new URL(offer.url).protocol === "https:";
-      } catch {
-        return false;
-      }
-    })
-    .map(offer => ({
-      ...offer,
-      observedAtEpochMs: Date.parse(offer.observedAt)
-    }))
-    .sort((left, right) => left.priceToman - right.priceToman);
+export function isStrongTorobProductMatch(candidateTitle: string, query: DevicePriceQuery): boolean {
+  if (!query.brand.trim() || !query.model.trim() ||
+      query.storageGb === null || !Number.isSafeInteger(query.storageGb) || query.storageGb <= 0 ||
+      query.ramGb === null || !Number.isSafeInteger(query.ramGb) || query.ramGb <= 0) return false;
+
+  const title = normalizeTorobText(candidateTitle);
+  const model = normalizeTorobText(query.model);
+  if (!title || !model || !brandMatches(title, query.brand) || !title.includes(model)) return false;
+  return hasStorage(title, query.storageGb) && hasRam(title, query.ramGb, query.storageGb);
 }

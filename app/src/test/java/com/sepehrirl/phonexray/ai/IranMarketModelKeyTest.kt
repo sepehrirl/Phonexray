@@ -22,7 +22,22 @@ class IranMarketModelKeyTest {
     }
 
     @Test
-    fun doesNotInferStorageOrRegionalVariants() {
-        assertEquals("samsung-sm-a155f", buildIranMarketModelKey("Samsung", "SM-A155F"))
+    fun extractsOnlyExplicitInstalledRamAndTotalStorageCapacities() {
+        val facts = """
+            Installed RAM: 6 GB
+            Total storage: 128 GB
+            Available RAM: 2 GB
+            Used storage: 42 GB
+        """.trimIndent()
+        assertEquals(IranMarketDeviceVariant(ramGb = 6, storageGb = 128), extractIranMarketDeviceVariant(facts))
+    }
+
+    @Test
+    fun doesNotInferVariantFromAvailableRamOrUsedStorage() {
+        val facts = """
+            Available RAM: 6 GB
+            Used storage: 128 GB
+        """.trimIndent()
+        assertNull(extractIranMarketDeviceVariant(facts))
     }
 }

@@ -67,6 +67,7 @@ import com.sepehrirl.phonexray.ai.IranMarketSnapshot
 import com.sepehrirl.phonexray.ai.UsedDeviceCondition
 import com.sepehrirl.phonexray.ai.buildIranMarketModelKey
 import com.sepehrirl.phonexray.ai.buildIranMarketModelLabel
+import com.sepehrirl.phonexray.ai.extractIranMarketDeviceVariant
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -83,6 +84,7 @@ fun DeviceValueScreen(
 ) {
     val modelKey = remember(manufacturer, model) { buildIranMarketModelKey(manufacturer, model) }
     val modelLabel = remember(manufacturer, model) { buildIranMarketModelLabel(manufacturer, model) }
+    val variant = remember(deviceFacts) { extractIranMarketDeviceVariant(deviceFacts) }
     val marketRepository = remember { IranMarketRepository() }
     val analysisRepository = remember { IranDeviceValueAnalysisRepository() }
     val scope = rememberCoroutineScope()
@@ -122,10 +124,16 @@ fun DeviceValueScreen(
     )
 
     fun loadMarket() {
-        val key = modelKey
-        val label = modelLabel
-        if (key == null || label == null) {
+        val brand = manufacturer?.trim().orEmpty()
+        val exactModel = model?.trim().orEmpty()
+        val exactVariant = variant
+        if (brand.isBlank() || exactModel.isBlank()) {
             marketError = "device_model_unavailable"
+            showMarketConsent = false
+            return
+        }
+        if (exactVariant == null) {
+            marketError = "exact_variant_required"
             showMarketConsent = false
             return
         }
@@ -135,7 +143,7 @@ fun DeviceValueScreen(
         marketResult = null
         scope.launch {
             try {
-                marketResult = marketRepository.fetchMarket(key, label)
+                marketResult = marketRepository.fetchMarket(brand, exactModel, exactVariant.storageGb, exactVariant.ramGb)
             } catch (failure: IranMarketException) {
                 marketError = failure.errorCode
             } catch (_: Exception) {
@@ -204,8 +212,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ بررسی قیمت" else "Allow market lookup") },
             text = {
                 Text(
-                    if (isPersian) "نام سازنده و مدل گزارش‌شده توسط اندروید برای سرویس آنلاین PhoneXray و جست‌وجوی وب از طریق Cloudflare AI Gateway فرستاده می‌شود. شناسهٔ منحصربه‌فرد دستگاه یا اطلاعات شخصی ارسال نمی‌شود."
-                    else "The Android-reported manufacturer and model are sent to PhoneXray's online service and web search through Cloudflare AI Gateway. No unique device identifier or personal data is sent."
+                    if (isPersian) "نام سازنده، مدل و ظرفیت RAM و حافظهٔ داخلیِ قابل‌تشخیص برای جست‌وجوی مستقیم در endpointهای عمومی و غیررسمی ترب فرستاده می‌شود. هیچ شناسهٔ منحصربه‌فرد یا اطلاعات شخصی ارسال نمی‌شود. قیمت‌ها تقریبی‌اند و باید در ترب تأیید شوند."
+                    else "The reported brand, model, RAM and storage capacities are sent to Torob's unofficial public endpoints. No unique device identifier or personal data is sent. Prices are estimates and must be confirmed on Torob."
                 )
             },
             confirmButton = {
@@ -251,28 +259,24 @@ fun DeviceValueScreen(
         }
 
         item {
-            SectionTitle(if (isPersian) "قیمت در بازار ایران" else "Iran market prices", if (isPersian) "قیمت نو و کارکرده به‌صورت جداگانه بررسی می‌شوند." else "New and used listings are assessed separately.")
+            SectionTitle(if (isPersian) "قیمت در بازار ایران" else "Iran market prices", if (isPersian) "فقط نسخه‌ای بررسی می‌شود که برند، مدل، RAM و حافظهٔ آن دقیقاً تطبیق داشته باشند." else "Only an exact brand, model, RAM and storage match is eligible.")
             Button(
                 onClick = { showMarketConsent = true },
-                enabled = !isMarketLoading && modelKey != null &&
-                    (serviceStatus?.marketDataAvailable != false || serviceStatus?.webSearchConfigured == true),
+                enabled = !isMarketLoading && manufacturer?.isNotBlank() == true &&
+                    model?.isNotBlank() == true && variant != null &&
+                    serviceStatus?.marketDataAvailable != false,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 if (isMarketLoading) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Search, contentDescription = null)
-                Text(if (isPersian) "دریافت قیمت از بازار ایران" else "Fetch Iranian market prices", Modifier.padding(start = 9.dp))
+                Text(if (isPersian) "بررسی قیمت گوشی نو در ترب" else "Check new-phone price on Torob", Modifier.padding(start = 9.dp))
             }
             if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
-            if (serviceStatus?.marketDataAvailable == false && serviceStatus?.webSearchConfigured == true) {
+            if (variant == null) {
                 MarketMessage(
-                    title = if (isPersian) "جست‌وجوی وب پیکربندی شده؛ قیمت قطعی هنوز نه" else "Web search is configured; verified prices are not",
-                    description = if (isPersian) "امکان جست‌وجو تنظیم شده است؛ اجرای واقعی آن به اعتبار AI Gateway یا کلید ارائه‌دهنده نیاز دارد. صفحه‌های پیدا‌شده به‌تنهایی فهرست قیمت معتبر نیستند و هیچ عددی از روی متن‌های خلاصه حدس زده نمی‌شود." else "Search is configured, but live results require AI Gateway credits or a provider key. Search pages alone are not a verified price feed, and no price is inferred from snippets."
-                )
-            } else if (serviceStatus?.marketDataAvailable == false) {
-                MarketMessage(
-                    title = if (isPersian) "منبع جست‌وجو هنوز متصل نیست" else "Market and web search are not connected",
-                    description = if (isPersian) "برای دریافت لینک‌های بازار باید Web Search کلادفلر فعال باشد؛ برای محاسبهٔ قیمت هم به منبع مجاز و ساختاریافته نیاز داریم." else "Cloudflare Web Search is required for source links, and a licensed structured feed is required for numeric prices."
+                    title = if (isPersian) "ظرفیت دقیق گوشی شناسایی نشد" else "Exact device variant unavailable",
+                    description = if (isPersian) "برای جلوگیری از قیمت اشتباه، تا وقتی RAM و ظرفیت کل حافظهٔ داخلی از اطلاعات دستگاه قابل تأیید نباشد، جست‌وجو انجام نمی‌شود." else "To avoid a wrong estimate, lookup is disabled until installed RAM and total internal storage can be verified."
                 )
             }
             marketError?.let { code ->
@@ -289,7 +293,10 @@ fun DeviceValueScreen(
                     )
                 }
                 MarketPriceCard(if (isPersian) "قیمت آگهی‌های نو" else "New listings", result.newPrices, isPersian)
-                MarketPriceCard(if (isPersian) "قیمت آگهی‌های کارکرده" else "Used listings", result.usedPrices, isPersian)
+                MarketMessage(
+                    title = if (isPersian) "منبع غیررسمی ترب" else "Unofficial Torob source",
+                    description = if (isPersian) "قیمت‌ها تقریبی و از endpointهای عمومیِ مستندنشده دریافت شده‌اند؛ پیش از هر تصمیمی قیمت و موجودی را در خود ترب بررسی کن." else "Prices come from undocumented public endpoints and are approximate. Verify price and availability on Torob."
+                )
                 Text(
                     (if (isPersian) "زمان دریافت داده: " else "Retrieved: ") + formatMarketDate(result.generatedAtEpochMs, isPersian),
                     color = MaterialTheme.colorScheme.outline,
@@ -310,7 +317,7 @@ fun DeviceValueScreen(
             } ?: if (marketError == null) {
                 MarketMessage(
                     title = if (isPersian) "قیمت فعلاً در دسترس نیست" else "Market prices are not available yet",
-                    description = if (isPersian) "تا وقتی منبع مجاز و به‌روز بازار ایران متصل نشده باشد، هیچ عددی نمایش داده نمی‌شود." else "No price is shown until an authorized, current Iranian market data source is connected."
+                    description = if (isPersian) "اگر تطبیق دقیق برند، مدل، RAM و حافظه پیدا نشود، هیچ قیمتی حدس زده نمی‌شود." else "No price is guessed when an exact brand, model, RAM and storage match is unavailable."
                 )
             } else Unit
         }
@@ -795,14 +802,16 @@ private fun AnalysisSection(title: String, description: String, footnote: String
 }
 
 private fun marketErrorTitle(code: String, isPersian: Boolean): String = when (code) {
-    "market_data_unavailable" -> if (isPersian) "منبع قیمت هنوز متصل نیست" else "No market source is connected yet"
+    "exact_variant_required" -> if (isPersian) "نسخهٔ دقیق گوشی مشخص نیست" else "Exact phone variant unavailable"
+    "market_data_unavailable" -> if (isPersian) "منبع قیمت در دسترس نیست" else "Market source unavailable"
     "network_error" -> if (isPersian) "اتصال اینترنت در دسترس نیست" else "Internet connection unavailable"
     "device_model_unavailable" -> if (isPersian) "مدل دستگاه مشخص نیست" else "Device model unavailable"
     else -> if (isPersian) "دریافت قیمت ناموفق بود" else "Could not load market prices"
 }
 
 private fun marketErrorDescription(code: String, isPersian: Boolean): String = when (code) {
-    "market_data_unavailable" -> if (isPersian) "جست‌وجوی وب در دسترس نبود یا اعتبار AI Gateway/کلید ارائه‌دهنده تنظیم نشده است. تا اتصال منبع مجاز بازار، هیچ قیمت ساختگی نمایش داده نمی‌شود." else "Web search was unavailable or AI Gateway credits/provider credentials are not configured. No fabricated price is shown without an authorized market feed."
+    "exact_variant_required" -> if (isPersian) "ظرفیت نصب‌شدهٔ RAM و حافظهٔ کل باید از اطلاعات فنی دستگاه قابل تأیید باشد؛ مقادیر آزاد یا مصرف‌شده جایگزین آن‌ها نمی‌شوند." else "Installed RAM and total storage must be explicitly available; free RAM and used storage are not substitutes."
+    "market_data_unavailable" -> if (isPersian) "منبع عمومی ترب فعلاً پاسخ قابل‌استفاده نداد. بعداً دوباره تلاش کن." else "Torob public endpoint did not return usable data. Try again later."
     "network_error" -> if (isPersian) "اتصال اینترنت را بررسی کن و دوباره تلاش کن." else "Check your internet connection and try again."
     "device_model_unavailable" -> if (isPersian) "اندروید مدل گوشی را گزارش نکرده است؛ برای جلوگیری از تطبیق اشتباه، جست‌وجو انجام نشد." else "Android did not report a model, so lookup was skipped to avoid a mismatch."
     else -> if (isPersian) "سرویس بازار پاسخ معتبر نداد. بعداً دوباره تلاش کن." else "The market service returned an invalid response. Try again later."
