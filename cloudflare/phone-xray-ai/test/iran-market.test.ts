@@ -25,7 +25,8 @@ describe("Torob exact variant matching", () => {
   it("treats a model-code title as a candidate only when the exact variant is present", () => {
     const modelCodeQuery = { brand: "Samsung", model: "SM-A155F", storageGb: 128, ramGb: 6 };
     expect(isKnownTorobModelCode(modelCodeQuery.brand, modelCodeQuery.model)).toBe(true);
-    expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(true);
+    expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 4G حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(true);
+    expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
     expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 5G حافظه ۱۲۸ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
     expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۲۵۶ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
   });
