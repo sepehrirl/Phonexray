@@ -241,8 +241,8 @@ export default {
         webSearchBindingAvailable: Boolean(env.AI?.websearch),
         marketDataAvailable: false,
         marketStatus: "provider_fallback_configured",
-        marketProvider: "torob-public+digikala-public",
-        marketProviders: ["torob-public", "digikala-public"],
+        marketProvider: "torob-public+digikala-public+emalls-public",
+        marketProviders: ["torob-public", "digikala-public", "emalls-public"],
         marketProviderDisclaimer: "Unofficial public endpoints; availability may change. A successful status check does not guarantee a live listing for every model.",
         apiVersion: API_VERSION
       });
