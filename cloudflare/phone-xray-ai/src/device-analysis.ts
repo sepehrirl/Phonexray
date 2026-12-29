@@ -163,10 +163,18 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
       request.deviceFacts.toLocaleLowerCase().includes(key.toLocaleLowerCase())
     );
     if (matchedEvidenceKeys.length === 0) return [];
+    const evidence = request.deviceFacts.split(/\\r?\\n/)
+      .map(line => line.trim())
+      .filter(line => line && matchedEvidenceKeys.some(key =>
+        line.toLocaleLowerCase().includes(key.toLocaleLowerCase())
+      ))
+      .slice(0, 3);
+    if (evidence.length === 0) return [];
     return [{
       title: item.title.trim().slice(0, 100),
       assessment: item.assessment.trim().slice(0, 500),
-      evidenceKeys: matchedEvidenceKeys.slice(0, 8)
+      evidenceKeys: matchedEvidenceKeys.slice(0, 8),
+      evidence
     }];
   }) : [];
   const support = isRecord(value.softwareSupport) ? value.softwareSupport : {};
