@@ -160,19 +160,39 @@ export class DigikalaPublicAdapter implements PriceProvider {
   }
 
   private async requestJson(url: URL): Promise<unknown> {
-    const response = await this.fetcher(url, {
-      method: "GET",
-      headers: {
-        accept: "application/json",
-        "accept-language": "fa-IR,fa;q=0.9,en;q=0.5",
-        "user-agent": USER_AGENT,
-        "x-web-client": "desktop",
-        "x-web-optimize-response": "1",
-        "referer": "https://www.digikala.com/"
-      },
-      redirect: "follow",
-      signal: AbortSignal.timeout(10_000)
-    });
+    let current = new URL(url.toString());
+    const visited = new Set<string>();
+    let response: Response | null = null;
+    for (let hop = 0; hop < 4; hop += 1) {
+      const currentUrl = current.toString();
+      if (visited.has(currentUrl)) throw new Error("digikala_redirect_loop");
+      visited.add(currentUrl);
+      response = await this.fetcher(current, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          "accept-language": "fa-IR,fa;q=0.9,en;q=0.5",
+          "user-agent": USER_AGENT,
+          "x-web-client": "desktop",
+          "x-web-optimize-response": "1",
+          referer: "https://www.digikala.com/"
+        },
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000)
+      });
+      if (![301, 302, 303, 307, 308].includes(response.status)) break;
+      const location = response.headers.get("location");
+      if (!location) throw new Error("digikala_redirect_missing_location");
+      const nextUrl = new URL(location, current);
+      if (nextUrl.protocol !== "https:" ||
+          !["api.digikala.com", "www.digikala.com", "digikala.com"].includes(nextUrl.hostname)) {
+        throw new Error("digikala_redirect_host_not_allowed");
+      }
+      await response.body?.cancel();
+      current = nextUrl;
+      response = null;
+    }
+    if (!response) throw new Error("digikala_too_many_redirects");
     if (!response.ok) throw new Error(`digikala_http_${response.status}`);
     const contentType = response.headers.get("content-type") || "";
     if (!contentType.toLowerCase().includes("application/json")) {
