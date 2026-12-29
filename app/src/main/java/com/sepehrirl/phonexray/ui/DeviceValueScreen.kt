@@ -276,7 +276,7 @@ fun DeviceValueScreen(
             DeviceValueSection(
                 title = if (isPersian) "قیمت گوشی در ایران" else "Iran phone price",
                 description = when {
-                    marketResult?.newPrices?.available == true -> if (isPersian) "دادهٔ ترب دریافت شد؛ برای جزئیات باز کن." else "Torob data received; open for details."
+                    marketResult?.newPrices?.available == true -> if (isPersian) "دادهٔ قیمت بازار دریافت شد؛ برای جزئیات باز کن." else "Market price data received; open for details."
                     marketError != null -> if (isPersian) "بررسی قبلی ناموفق بود؛ برای تلاش دوباره باز کن." else "The last lookup failed; open to retry."
                     else -> if (isPersian) "قیمت نو را با تطبیق دقیق نسخه بررسی کن." else "Check the new price with an exact variant match."
                 },
@@ -598,9 +598,9 @@ private fun DeviceValueHero(
                 ServiceStatusPill(
                     modifier = Modifier.weight(1f),
                     label = when {
-                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "مسیر ترب آماده" else "Torob route ready"
-                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی ترب…" else "Checking Torob"
-                        else -> if (isPersian) "ترب نامشخص" else "Torob unknown"
+                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "قیمت بازار در دسترس" else "Market prices available"
+                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی منابع بازار…" else "Checking market sources"
+                        else -> if (isPersian) "قیمت بازار تأیید نشده" else "Market prices unverified"
                     },
                     active = serviceStatus?.marketDataAvailable == true
                 )
