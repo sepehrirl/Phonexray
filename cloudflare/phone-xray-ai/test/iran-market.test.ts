@@ -36,8 +36,9 @@ describe("Torob exact variant matching", () => {
   });
 
   it("matches Samsung model codes to common A15 retailer title formats", () => {
-    expect(isTorobProductCandidate("Samsung A15 4G 128GB/6GB", query)).toBe(true);
-    expect(isTorobProductCandidate("Samsung Galaxy A15 5G 128GB/6GB", query)).toBe(false);
+    const modelCodeQuery = { ...query, model: "SM-A155F" };
+    expect(isTorobProductCandidate("Samsung A15 4G 128GB/6GB", modelCodeQuery)).toBe(true);
+    expect(isTorobProductCandidate("Samsung Galaxy A15 5G 128GB/6GB", modelCodeQuery)).toBe(false);
   });
 
   it("supports Persian brand spelling when the model and variant are explicit", () => {
