@@ -133,7 +133,7 @@ describe("EmallsPublicAdapter", () => {
         }]
       }))
       .mockResolvedValueOnce(productPage([
-        sellerRow({ priceRial: 806_000_000, name: "فروشندهٔ A15" })
+        sellerRow({ priceRial: 806_000_000, name: "فروشندهٔ A15", url: buyUrl })
       ], "Samsung Galaxy A15 4G 128/6 GB", "MediaTek Helio G99"))
       .mockResolvedValueOnce(json([]));
     const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search({
