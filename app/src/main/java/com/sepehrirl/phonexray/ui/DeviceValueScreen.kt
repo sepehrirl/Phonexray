@@ -235,6 +235,23 @@ private fun MarketPriceCard(summary: IranMarketPriceSummary, isPersian: Boolean)
                 color = MaterialTheme.colorScheme.outline,
                 fontSize = 10.sp
             )
+            val confidence = when {
+                summary.providerCount >= 3 && summary.offerCount >= 8 -> if (isPersian) "زیاد" else "High"
+                summary.providerCount >= 2 && summary.offerCount >= 3 -> if (isPersian) "متوسط" else "Medium"
+                else -> if (isPersian) "محدود" else "Low"
+            }
+            Text(
+                (if (isPersian) "پوشش داده: " else "Data coverage: ") + confidence,
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 10.sp
+            )
+            summary.latestObservedAtEpochMs?.let {
+                Text(
+                    (if (isPersian) "آخرین به‌روزرسانی منبع: " else "Latest source update: ") + formatMarketDate(it, isPersian),
+                    color = MaterialTheme.colorScheme.outline,
+                    fontSize = 10.sp
+                )
+            }
         }
     }
 }
