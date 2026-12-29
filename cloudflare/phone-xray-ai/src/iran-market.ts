@@ -53,6 +53,15 @@ export function isStrongTorobProductMatch(candidateTitle: string, query: DeviceP
 
   const title = normalizeTorobText(candidateTitle);
   const model = normalizeTorobText(query.model);
-  if (!title || !model || !brandMatches(title, query.brand) || !title.includes(model)) return false;
+  const normalizedBrand = normalizeTorobText(query.brand);
+  const knownModelAliases: Record<string, string[]> = {
+    "samsung sm a155f": ["galaxy a15 4g"],
+    "samsung sm a156b": ["galaxy a15 5g"]
+  };
+  const fullQuery = `${normalizedBrand} ${model}`;
+  const aliasEntry = Object.entries(knownModelAliases).find(([code]) => fullQuery.includes(code));
+  const modelCandidates = [model, ...(aliasEntry?.[1] ?? []).map(normalizeTorobText)].filter(Boolean);
+  if (!title || modelCandidates.length === 0 || !brandMatches(title, query.brand) ||
+      !modelCandidates.some(candidate => title.includes(candidate))) return false;
   return hasStorage(title, query.storageGb) && hasRam(title, query.ramGb, query.storageGb);
 }
