@@ -70,9 +70,13 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             buildConfigField("String", "MARKET_API_ENDPOINT", "\"$stagingMarketEndpoint\"")
+            buildConfigField("String", "DEVICE_VALUE_ANALYSIS_ENDPOINT", "\"https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/analyze\"")
+            buildConfigField("String", "DEVICE_VALUE_STATUS_ENDPOINT", "\"https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/status\"")
         }
         release {
             buildConfigField("String", "MARKET_API_ENDPOINT", "\"$productionMarketEndpoint\"")
+            buildConfigField("String", "DEVICE_VALUE_ANALYSIS_ENDPOINT", "\"https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/analyze\"")
+            buildConfigField("String", "DEVICE_VALUE_STATUS_ENDPOINT", "\"https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/status\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
