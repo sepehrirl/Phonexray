@@ -419,6 +419,126 @@ fun DeviceValueScreen(
 }
 
 @Composable
+private fun DeviceValueHero(
+    modelLabel: String?,
+    isPersian: Boolean,
+    serviceStatus: IranDeviceValueServiceStatus?,
+    statusUnavailable: Boolean
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = RoundedCornerShape(26.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        if (isPersian) "گزارش اختصاصی دستگاه" else "YOUR DEVICE REPORT",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    )
+                    Text(
+                        if (isPersian) "گوشیم چند؟" else "What's my phone worth?",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        modelLabel ?: if (isPersian) "مدل گوشی شناسایی نشد" else "Device model unavailable",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(66.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Assessment,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+            }
+            Text(
+                if (isPersian) "مشخصات واقعی اندروید، تحلیل سخت‌افزار و داده‌های بازار ایران در یک گزارش." else "Android-reported facts, hardware analysis and Iranian market data in one report.",
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.84f),
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ServiceStatusPill(
+                    modifier = Modifier.weight(1f),
+                    label = when {
+                        serviceStatus?.aiAvailable == true -> if (isPersian) "هوش مصنوعی آماده" else "AI ready"
+                        serviceStatus == null && !statusUnavailable -> if (isPersian) "در حال بررسی AI" else "Checking AI"
+                        else -> if (isPersian) "AI در دسترس نیست" else "AI unavailable"
+                    },
+                    active = serviceStatus?.aiAvailable == true
+                )
+                ServiceStatusPill(
+                    modifier = Modifier.weight(1f),
+                    label = when {
+                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "بازار متصل" else "Market connected"
+                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی بازار…" else "Checking market…"
+                        else -> if (isPersian) "منبع قیمت متصل نیست" else "No price feed"
+                    },
+                    active = serviceStatus?.marketDataAvailable == true
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServiceStatusPill(
+    modifier: Modifier = Modifier,
+    label: String,
+    active: Boolean
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Box(
+            Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+        )
+        Text(
+            label,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 private fun SectionTitle(title: String, description: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
