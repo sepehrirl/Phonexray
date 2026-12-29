@@ -239,9 +239,6 @@ function validateModelOutput(
       };
     });
   const completeHardware = [...hardware, ...fallbackHardware].slice(0, 12);
-  const modelValueNote = isRecord(value.valueForMoney) && typeof value.valueForMoney.note === "string"
-    ? value.valueForMoney.note.trim().slice(0, 700)
-    : "";
   return {
     modelKey: request.modelKey,
     modelLabel: request.modelLabel,
@@ -266,7 +263,7 @@ function validateModelOutput(
       status: marketData ? "market_data_available" : "insufficient_market_data",
       score: null,
       note: marketData
-        ? (modelValueNote || marketData.valueNote)
+        ? marketData.valueNote
         : (fa
             ? "برای ارزیابی ارزش خرید، ابتدا بررسی قیمت نو در ترب را با اجازهٔ خودت انجام بده؛ بدون دادهٔ واقعی بازار هیچ قیمتی حدس زده نمی‌شود."
             : "Allow the Torob new-price lookup first. No market price is guessed without real market data.")
