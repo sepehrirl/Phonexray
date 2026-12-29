@@ -65,7 +65,7 @@ describe("Iran device analysis endpoint", () => {
     const response = await worker.fetch(makeRequest({
       ...payload,
       marketLookup: { brand: "Samsung", model: "Galaxy A15 4G", storageGb: 128, ramGb: 6 }
-    }), {
+    }, "198.51.100.241"), {
       AI: { run: vi.fn(async () => ({ response: modelJson })) },
       MODEL_NAME: "test-model"
     } as unknown as Env);
