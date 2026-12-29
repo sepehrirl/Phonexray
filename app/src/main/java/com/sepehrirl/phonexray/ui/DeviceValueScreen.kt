@@ -204,8 +204,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ بررسی قیمت" else "Allow market lookup") },
             text = {
                 Text(
-                    if (isPersian) "فقط نام سازنده و مدل گزارش‌شده توسط اندروید برای جست‌وجو به سرویس آنلاین PhoneXray فرستاده می‌شود. شناسهٔ منحصربه‌فرد دستگاه یا اطلاعات شخصی ارسال نمی‌شود."
-                    else "Only the manufacturer and model reported by Android are sent to PhoneXray's online service. No unique device identifier or personal data is sent."
+                    if (isPersian) "نام سازنده و مدل گزارش‌شده توسط اندروید برای سرویس آنلاین PhoneXray و جست‌وجوی وب از طریق Cloudflare AI Gateway فرستاده می‌شود. شناسهٔ منحصربه‌فرد دستگاه یا اطلاعات شخصی ارسال نمی‌شود."
+                    else "The Android-reported manufacturer and model are sent to PhoneXray's online service and web search through Cloudflare AI Gateway. No unique device identifier or personal data is sent."
                 )
             },
             confirmButton = {
@@ -223,8 +223,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ تحلیل هوشمند دستگاه" else "Allow device analysis") },
             text = {
                 Text(
-                    if (isPersian) "خلاصهٔ مشخصات فنی قابل‌دسترسی دستگاه و وضعیت‌هایی که خودت برای گوشی کارکرده انتخاب کرده‌ای، برای تحلیل به سرویس هوش مصنوعی PhoneXray ارسال می‌شود. اطلاعات شخصی یا شناسهٔ یکتای دستگاه ارسال نمی‌شود. قیمت و پشتیبانی نرم‌افزاری بدون منبع معتبر حدس زده نخواهد شد."
-                    else "A summary of Android-exposed device specifications and the used-device condition you selected will be sent to PhoneXray AI. No personal data or unique device identifier is sent. Prices and software support will not be guessed without verified sources."
+                    if (isPersian) "خلاصهٔ مشخصات فنی قابل‌دسترسی دستگاه و وضعیت‌هایی که خودت برای گوشی کارکرده انتخاب کرده‌ای، برای تحلیل و جست‌وجوی وب به سرویس آنلاین PhoneXray ارسال می‌شود. جست‌وجو از طریق Cloudflare AI Gateway انجام می‌شود. اطلاعات شخصی یا شناسهٔ یکتای دستگاه ارسال نمی‌شود. قیمت و پشتیبانی نرم‌افزاری بدون منبع معتبر حدس زده نخواهد شد."
+                    else "A summary of Android-exposed device specifications and your used-device condition selections will be sent to PhoneXray for analysis and web search through Cloudflare AI Gateway. No personal data or unique device identifier is sent. Prices and software support will not be guessed without verified sources."
                 )
             },
             confirmButton = {
@@ -264,7 +264,7 @@ fun DeviceValueScreen(
                 Text(if (isPersian) "دریافت قیمت از بازار ایران" else "Fetch Iranian market prices", Modifier.padding(start = 9.dp))
             }
             if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
-            if (serviceStatus?.marketDataAvailable == false && serviceStatus.webSearchAvailable) {
+            if (serviceStatus?.marketDataAvailable == false && serviceStatus.webSearchAvailable == true) {
                 MarketMessage(
                     title = if (isPersian) "جست‌وجوی وب فعال است؛ قیمت قطعی هنوز نه" else "Web research is available; verified prices are not",
                     description = if (isPersian) "می‌توانیم صفحه‌های مرتبط با مدل گوشی را پیدا کنیم؛ اما نتیجهٔ جست‌وجو به‌تنهایی فهرست قیمت معتبر نیست و هیچ عددی از روی متن‌های خلاصه حدس زده نمی‌شود." else "PhoneXray can find pages related to this model, but search results alone are not a verified price feed. No price is inferred from snippets."
