@@ -492,6 +492,48 @@ fun DeviceValueScreen(
 }
 
 @Composable
+private fun DeviceValueSection(
+    title: String,
+    description: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .animateContentSize()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 15.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+            Icon(
+                Icons.Default.ExpandMore,
+                contentDescription = if (expanded) "Collapse" else "Expand",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
 private fun DeviceValueHero(
     modelLabel: String?,
     isPersian: Boolean,
@@ -570,21 +612,13 @@ private fun DeviceValueHero(
                 ServiceStatusPill(
                     modifier = Modifier.weight(1f),
                     label = when {
-                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "قیمت متصل" else "Price feed"
+                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "مسیر ترب آماده" else "Torob route ready"
                         serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی بازار…" else "Checking market…"
-                        else -> if (isPersian) "قیمت متصل نیست" else "No price feed"
+                        else -> if (isPersian) "وضعیت ترب نامشخص" else "Torob status unknown"
                     },
                     active = serviceStatus?.marketDataAvailable == true
                 )
-                ServiceStatusPill(
-                    modifier = Modifier.weight(1f),
-                    label = when {
-                        serviceStatus?.webSearchConfigured == true -> if (isPersian) "وب تنظیم‌شده" else "Web configured"
-                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی وب…" else "Checking web…"
-                        else -> if (isPersian) "جست‌وجو خاموش" else "Search off"
-                    },
-                    active = serviceStatus?.webSearchConfigured == true
-                )
+
             }
         }
     }
