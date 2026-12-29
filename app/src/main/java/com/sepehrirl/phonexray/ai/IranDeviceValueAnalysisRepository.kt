@@ -15,7 +15,7 @@ data class IranDeviceValueServiceStatus(
     val aiAvailable: Boolean,
     val marketDataAvailable: Boolean,
     val marketStatus: String,
-    val webSearchAvailable: Boolean
+    val webSearchConfigured: Boolean
 )
 
 data class UsedDeviceCondition(
@@ -130,7 +130,7 @@ class IranDeviceValueAnalysisRepository {
                 aiAvailable = response.optBoolean("aiAvailable", false),
                 marketDataAvailable = response.optBoolean("marketDataAvailable", false),
                 marketStatus = response.optString("marketStatus", "unknown"),
-                webSearchAvailable = response.optBoolean("webSearchAvailable", false)
+                webSearchConfigured = response.optBoolean("webSearchConfigured", false)
             )
         } catch (failure: IranMarketException) {
             throw failure
