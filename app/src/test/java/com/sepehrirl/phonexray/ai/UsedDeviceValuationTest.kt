@@ -77,6 +77,39 @@ class UsedDeviceValuationTest {
     }
 
     @Test
+    fun mapsDetailedOwnerAnswersIntoTheAiWorkerContract() {
+        val condition = UsedDeviceAssessmentAnswers(
+            battery = "replaced",
+            body = "fair",
+            screen = "damaged",
+            functionality = "minor_issue",
+            repairHistory = "repaired",
+            accessories = "partial"
+        ).toLegacyCondition()
+
+        assertEquals("worn", condition.battery)
+        assertEquals("fair", condition.body)
+        assertEquals("damaged", condition.screen)
+        assertEquals("partial", condition.accessories)
+        assertEquals("minor_issue", condition.functionality)
+        assertEquals("repaired", condition.repairHistory)
+    }
+
+    @Test
+    fun rejectsUnsupportedConditionValuesInsteadOfReturningAnEstimate() {
+        val invalid = UsedDeviceAssessmentAnswers(
+            battery = "perfect",
+            body = "good",
+            screen = "good",
+            functionality = "all_work",
+            repairHistory = "none",
+            accessories = "complete"
+        )
+
+        assertNull(calculateUsedDeviceBuybackEstimate(10_000_000L, invalid))
+    }
+
+    @Test
     fun unknownAnswersReduceConfidenceRatherThanInventingBetterCondition() {
         val result = calculateUsedDeviceBuybackEstimate(
             marketMedianToman = 10_000_000L,
