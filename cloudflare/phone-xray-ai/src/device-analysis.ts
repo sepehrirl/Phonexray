@@ -124,7 +124,6 @@ function parseModelJson(content: string): unknown {
 
 function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Record<string, unknown> | null {
   if (!isRecord(value)) return null;
-  const summary = typeof value.summary === "string" ? value.summary.trim().slice(0, 900) : "";
   const hardware = Array.isArray(value.hardware) ? value.hardware.slice(0, 12).flatMap(item => {
     if (!isRecord(item) || typeof item.title !== "string" || typeof item.assessment !== "string") return [];
     const evidenceKeys = Array.isArray(item.evidenceKeys)
