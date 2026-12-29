@@ -42,6 +42,10 @@ describe("TorobPublicAdapter", () => {
       ramGb: 6
     };
     const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ results: [] }))
+      .mockResolvedValueOnce(json({ results: [] }))
+      .mockResolvedValueOnce(json({ results: [] }))
+      .mockResolvedValueOnce(json({ results: [] }))
       .mockResolvedValueOnce(json({ results: [
         {
           random_key: "5e721b3d-eea1-414a-a21d-4aea071b2106",
@@ -63,7 +67,8 @@ describe("TorobPublicAdapter", () => {
     expect(result.matchedProductTitle).toContain("Galaxy A15");
     expect(result.offers).toHaveLength(1);
     expect(result.offers[0].priceToman).toBe(75_000_000);
-    expect(String(fetcher.mock.calls[0][0])).toContain("size=100");
+    expect(String(fetcher.mock.calls[0][0])).toContain("size=20");
+    expect(String(fetcher.mock.calls[4][0])).toContain("page=4");
     expect(String(fetcher.mock.calls[1][0])).toContain("/v4/base-product/details/");
     expect(String(fetcher.mock.calls[2][0])).toContain("/v4/base-product/sellers/");
     expect(String(fetcher.mock.calls[2][0])).toContain("list_type=products_info");
@@ -81,6 +86,10 @@ describe("TorobPublicAdapter", () => {
       .mockResolvedValueOnce(json({ results: [
         { random_key: "7967a011-342b-40ff-8023-dc1668e479f7", name1: "گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", name2: "" }
       ] }))
+      .mockResolvedValueOnce(json({ results: [] }))
+      .mockResolvedValueOnce(json({ results: [] }))
+      .mockResolvedValueOnce(json({ results: [] }))
+      .mockResolvedValueOnce(json({ results: [] }))
       .mockResolvedValueOnce(json({
         name1: "Samsung Galaxy A15 128/6 GB",
         key_specs: [{ items: [{ key: "شبکه‌های ارتباطی", value: ["5G"] }] }]
