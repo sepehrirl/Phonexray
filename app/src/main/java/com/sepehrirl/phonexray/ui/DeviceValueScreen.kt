@@ -1,6 +1,8 @@
 package com.sepehrirl.phonexray.ui
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,17 +14,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,178 +38,440 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sepehrirl.phonexray.ai.DeviceHardwareAssessment
+import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysis
+import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysisRepository
 import com.sepehrirl.phonexray.ai.IranMarketException
 import com.sepehrirl.phonexray.ai.IranMarketOffer
 import com.sepehrirl.phonexray.ai.IranMarketPriceSummary
 import com.sepehrirl.phonexray.ai.IranMarketRepository
 import com.sepehrirl.phonexray.ai.IranMarketSnapshot
+import com.sepehrirl.phonexray.ai.UsedDeviceCondition
 import com.sepehrirl.phonexray.ai.buildIranMarketModelKey
 import com.sepehrirl.phonexray.ai.buildIranMarketModelLabel
 import java.text.NumberFormat
-import java.util.Locale
-import java.util.Date
 import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
 fun DeviceValueScreen(
     manufacturer: String?,
     model: String?,
+    deviceFacts: String,
     isPersian: Boolean,
     modifier: Modifier = Modifier
 ) {
     val modelKey = remember(manufacturer, model) { buildIranMarketModelKey(manufacturer, model) }
     val modelLabel = remember(manufacturer, model) { buildIranMarketModelLabel(manufacturer, model) }
-    val repository = remember { IranMarketRepository() }
+    val marketRepository = remember { IranMarketRepository() }
+    val analysisRepository = remember { IranDeviceValueAnalysisRepository() }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
-    var showConsent by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<IranMarketSnapshot?>(null) }
-    var errorCode by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+
+    var showMarketConsent by rememberSaveable { mutableStateOf(false) }
+    var showAnalysisConsent by rememberSaveable { mutableStateOf(false) }
+    var isMarketLoading by rememberSaveable { mutableStateOf(false) }
+    var isAnalysisLoading by rememberSaveable { mutableStateOf(false) }
+    var marketResult by remember { mutableStateOf<IranMarketSnapshot?>(null) }
+    var analysisResult by remember { mutableStateOf<IranDeviceValueAnalysis?>(null) }
+    var marketError by rememberSaveable { mutableStateOf<String?>(null) }
+    var analysisError by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var batteryCondition by rememberSaveable { mutableStateOf("unknown") }
+    var bodyCondition by rememberSaveable { mutableStateOf("unknown") }
+    var screenCondition by rememberSaveable { mutableStateOf("unknown") }
+    var accessoriesCondition by rememberSaveable { mutableStateOf("unknown") }
+
+    val usedCondition = UsedDeviceCondition(
+        battery = batteryCondition,
+        body = bodyCondition,
+        screen = screenCondition,
+        accessories = accessoriesCondition
+    )
 
     fun loadMarket() {
         val key = modelKey
         val label = modelLabel
         if (key == null || label == null) {
-            errorCode = "device_model_unavailable"
-            showConsent = false
+            marketError = "device_model_unavailable"
+            showMarketConsent = false
             return
         }
-        showConsent = false
-        isLoading = true
-        errorCode = null
-        result = null
+        showMarketConsent = false
+        isMarketLoading = true
+        marketError = null
+        marketResult = null
         scope.launch {
             try {
-                result = repository.fetchMarket(key, label)
+                marketResult = marketRepository.fetchMarket(key, label)
             } catch (failure: IranMarketException) {
-                errorCode = failure.errorCode
+                marketError = failure.errorCode
             } catch (_: Exception) {
-                errorCode = "request_failed"
+                marketError = "request_failed"
             } finally {
-                isLoading = false
+                isMarketLoading = false
             }
         }
     }
 
-    if (showConsent) {
+    fun runAnalysis() {
+        val key = modelKey
+        val label = modelLabel
+        if (key == null || label == null) {
+            analysisError = "device_model_unavailable"
+            showAnalysisConsent = false
+            return
+        }
+        if (deviceFacts.isBlank()) {
+            analysisError = "device_facts_unavailable"
+            showAnalysisConsent = false
+            return
+        }
+        showAnalysisConsent = false
+        isAnalysisLoading = true
+        analysisError = null
+        analysisResult = null
+        scope.launch {
+            try {
+                analysisResult = analysisRepository.analyze(
+                    modelKey = key,
+                    modelLabel = label,
+                    deviceFacts = deviceFacts,
+                    usedCondition = usedCondition,
+                    newMarket = marketResult?.newPrices
+                )
+            } catch (failure: IranMarketException) {
+                analysisError = failure.errorCode
+            } catch (_: Exception) {
+                analysisError = "analysis_unavailable"
+            } finally {
+                isAnalysisLoading = false
+            }
+        }
+    }
+
+    fun shareReport() {
+        val reportText = analysisResult?.toShareText() ?: buildString {
+            appendLine("PhoneXray — گوشی من چند؟")
+            appendLine(modelLabel ?: "مدل دستگاه گزارش نشده")
+            appendLine("اطلاعات فنی فقط از خوانش‌های محلی PhoneXray تهیه شده است.")
+            appendLine("قیمت بازار ایران تا اتصال منبع مجاز قابل ارائه نیست.")
+            appendLine("وضعیت پشتیبانی نرم‌افزاری نیازمند تأیید سازنده است.")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "PhoneXray — گوشی من چند؟")
+            putExtra(Intent.EXTRA_TEXT, reportText)
+        }
+        runCatching { context.startActivity(Intent.createChooser(intent, if (isPersian) "اشتراک گزارش" else "Share report")) }
+    }
+
+    if (showMarketConsent) {
         AlertDialog(
-            onDismissRequest = { showConsent = false },
+            onDismissRequest = { showMarketConsent = false },
             title = { Text(if (isPersian) "اجازهٔ بررسی قیمت" else "Allow market lookup") },
             text = {
                 Text(
-                    if (isPersian) "نام سازنده و مدل گزارش‌شده توسط اندروید برای جست‌وجوی قیمت به سرویس آنلاین PhoneXray فرستاده می‌شود. شناسهٔ منحصربه‌فرد دستگاه یا اطلاعات شخصی ارسال نمی‌شود."
-                    else "The manufacturer and model reported by Android will be sent to PhoneXray's online service for market lookup. No unique device identifier or personal data is sent."
+                    if (isPersian) "فقط نام سازنده و مدل گزارش‌شده توسط اندروید برای جست‌وجو به سرویس آنلاین PhoneXray فرستاده می‌شود. شناسهٔ منحصربه‌فرد دستگاه یا اطلاعات شخصی ارسال نمی‌شود."
+                    else "Only the manufacturer and model reported by Android are sent to PhoneXray's online service. No unique device identifier or personal data is sent."
                 )
             },
             confirmButton = {
                 TextButton(onClick = ::loadMarket) { Text(if (isPersian) "ادامه" else "Continue") }
             },
             dismissButton = {
-                TextButton(onClick = { showConsent = false }) { Text(if (isPersian) "انصراف" else "Cancel") }
+                TextButton(onClick = { showMarketConsent = false }) { Text(if (isPersian) "انصراف" else "Cancel") }
+            }
+        )
+    }
+
+    if (showAnalysisConsent) {
+        AlertDialog(
+            onDismissRequest = { showAnalysisConsent = false },
+            title = { Text(if (isPersian) "اجازهٔ تحلیل هوشمند دستگاه" else "Allow device analysis") },
+            text = {
+                Text(
+                    if (isPersian) "خلاصهٔ مشخصات فنی قابل‌دسترسی دستگاه و وضعیت‌هایی که خودت برای گوشی کارکرده انتخاب کرده‌ای، برای تحلیل به سرویس هوش مصنوعی PhoneXray ارسال می‌شود. اطلاعات شخصی یا شناسهٔ یکتای دستگاه ارسال نمی‌شود. قیمت و پشتیبانی نرم‌افزاری بدون منبع معتبر حدس زده نخواهد شد."
+                    else "A summary of Android-exposed device specifications and the used-device condition you selected will be sent to PhoneXray AI. No personal data or unique device identifier is sent. Prices and software support will not be guessed without verified sources."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = ::runAnalysis) { Text(if (isPersian) "اجازه و تحلیل" else "Allow and analyze") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAnalysisConsent = false }) { Text(if (isPersian) "انصراف" else "Cancel") }
             }
         )
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 116.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 118.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(if (isPersian) "بازار موبایل ایران" else "IRAN PHONE MARKET", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text(if (isPersian) "گوشیم چند؟" else "What's my phone worth?", color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                Text(if (isPersian) "قیمت‌های ثبت‌شده برای مدل گوشی‌ات را در بازار ایران بررسی کن." else "Check observed listings for your phone model in Iran.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(
+                    if (isPersian) "تحلیل دستگاه و بازار ایران" else "DEVICE VALUE • IRAN MARKET",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp
+                )
+                Text(
+                    if (isPersian) "گوشیم چند؟" else "What's my phone worth?",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    if (isPersian) "قیمت بازار، تحلیل سخت‌افزار و گزارش قابل‌اشتراک؛ بر پایهٔ داده، نه حدس." else "Market listings, hardware analysis and a shareable report—evidence, not guesses.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
             }
         }
+
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(22.dp)
             ) {
-                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (isPersian) "مدل شناسایی‌شده" else "Detected model", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    Text(modelLabel ?: if (isPersian) "مدل توسط اندروید گزارش نشده" else "Android did not report a model", color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(if (isPersian) "ظرفیت حافظه و نسخهٔ منطقه‌ای حدس زده نمی‌شود." else "Storage and regional variants are not guessed.", color = MaterialTheme.colorScheme.outline, fontSize = 11.sp)
+                    Text(
+                        modelLabel ?: if (isPersian) "مدل توسط اندروید گزارش نشده" else "Android did not report a model",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (isPersian) "مدل از اطلاعات سیستم خوانده شده است. ظرفیت حافظه و نسخهٔ منطقه‌ای از روی حدس تکمیل نمی‌شود." else "The model comes from system readings. Storage and regional variants are never inferred.",
+                        color = MaterialTheme.colorScheme.outline,
+                        fontSize = 11.sp
+                    )
                 }
             }
         }
+
         item {
+            SectionTitle(if (isPersian) "قیمت در بازار ایران" else "Iran market prices", if (isPersian) "قیمت نو و کارکرده به‌صورت جداگانه بررسی می‌شوند." else "New and used listings are assessed separately.")
             Button(
-                onClick = { showConsent = true },
-                enabled = !isLoading && modelKey != null,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(17.dp)
+                onClick = { showMarketConsent = true },
+                enabled = !isMarketLoading && modelKey != null,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp)
             ) {
-                if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                if (isMarketLoading) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Search, contentDescription = null)
-                Text(if (isPersian) "بررسی قیمت در بازار ایران" else "Check Iranian market prices", Modifier.padding(start = 9.dp))
+                Text(if (isPersian) "دریافت قیمت از بازار ایران" else "Fetch Iranian market prices", Modifier.padding(start = 9.dp))
             }
-        }
-        if (isLoading) {
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                    Text(if (isPersian) "در حال دریافت داده‌های بازار…" else "Loading market data…", Modifier.padding(start = 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        errorCode?.let { code ->
-            item {
-                val title = when (code) {
-                    "market_data_unavailable" -> if (isPersian) "منبع قیمت هنوز متصل نیست" else "No market source is connected yet"
-                    "network_error" -> if (isPersian) "اتصال اینترنت در دسترس نیست" else "Internet connection unavailable"
-                    "device_model_unavailable" -> if (isPersian) "مدل دستگاه مشخص نیست" else "Device model unavailable"
-                    else -> if (isPersian) "دریافت اطلاعات ناموفق بود" else "Could not load market data"
-                }
-                val detail = when (code) {
-                    "market_data_unavailable" -> if (isPersian) "تا اتصال منبع مجاز بازار ایران، هیچ قیمتی نمایش داده نمی‌شود." else "No prices are shown until an authorized Iranian market source is connected."
-                    "network_error" -> if (isPersian) "اتصال را بررسی کن و دوباره تلاش کن." else "Check your connection and try again."
-                    "device_model_unavailable" -> if (isPersian) "برای جلوگیری از قیمت اشتباه، جست‌وجو انجام نشد." else "Lookup was skipped to avoid a mismatched price."
-                    else -> if (isPersian) "سرویس بازار پاسخ معتبر نداد. بعداً دوباره تلاش کن." else "The market service returned an invalid response."
-                }
-                MarketMessage(title, detail)
-            }
-        }
-        result?.let { snapshot ->
-            item {
-                Text(if (isPersian) "قیمت گوشی نو" else "New phone listings", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                MarketPriceCard(snapshot.newPrices, isPersian)
-            }
-            item {
-                Text(if (isPersian) "قیمت گوشی کارکرده" else "Used phone listings", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                MarketPriceCard(snapshot.usedPrices, isPersian)
-            }
-            item {
+            if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
+            marketError?.let { code ->
                 MarketMessage(
-                    if (isPersian) "نکته دربارهٔ قیمت کارکرده" else "About used listings",
-                    if (isPersian) "این بازه فقط از آگهی‌های هم‌مدل به دست آمده و قیمت قطعی گوشی خودت نیست. سلامت باتری، بدنه، نمایشگر و لوازم همراه باید جداگانه بررسی شوند."
-                    else "This range comes from listings for the same model; it is not an appraisal of your own phone. Battery, body, display and accessories need separate assessment."
+                    title = marketErrorTitle(code, isPersian),
+                    description = marketErrorDescription(code, isPersian)
                 )
             }
-            if (snapshot.offers.isNotEmpty()) {
-                item {
-                    Text(if (isPersian) "منابع قیمت" else "Price sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                }
-                items(snapshot.offers.take(8), key = { it.url }) { offer ->
-                    MarketOfferRow(offer, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
-                }
-            }
-            item {
+            marketResult?.let { result ->
+                MarketPriceCard(if (isPersian) "قیمت آگهی‌های نو" else "New listings", result.newPrices, isPersian)
+                MarketPriceCard(if (isPersian) "قیمت آگهی‌های کارکرده" else "Used listings", result.usedPrices, isPersian)
                 Text(
-                    (if (isPersian) "آخرین دریافت: " else "Retrieved: ") + formatMarketDate(snapshot.generatedAtEpochMs, isPersian),
+                    (if (isPersian) "زمان دریافت داده: " else "Retrieved: ") + formatMarketDate(result.generatedAtEpochMs, isPersian),
                     color = MaterialTheme.colorScheme.outline,
                     fontSize = 10.sp
+                )
+                if (result.offers.isNotEmpty()) {
+                    Text(if (isPersian) "آگهی‌ها و منابع" else "Listings and sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    items(result.offers.take(10), key = { it.url }) { offer ->
+                        MarketOfferRow(offer, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
+                    }
+                }
+            } ?: if (marketError == null) {
+                MarketMessage(
+                    title = if (isPersian) "قیمت فعلاً در دسترس نیست" else "Market prices are not available yet",
+                    description = if (isPersian) "تا وقتی منبع مجاز و به‌روز بازار ایران متصل نشده باشد، هیچ عددی نمایش داده نمی‌شود." else "No price is shown until an authorized, current Iranian market data source is connected."
+                )
+            } else Unit
+        }
+
+        item {
+            SectionTitle(if (isPersian) "وضعیت گوشی کارکرده" else "Used-device condition", if (isPersian) "این موارد را خودت انتخاب کن؛ PhoneXray وضعیت ظاهری را از راه دور تشخیص نمی‌دهد." else "Select these yourself. PhoneXray cannot remotely inspect physical condition.")
+            ConditionPicker(
+                title = if (isPersian) "وضعیت باتری" else "Battery condition",
+                selected = batteryCondition,
+                options = listOf(
+                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
+                    "good" to if (isPersian) "خوب" else "Good",
+                    "worn" to if (isPersian) "ضعیف" else "Worn"
+                ),
+                onSelect = { batteryCondition = it }
+            )
+            ConditionPicker(
+                title = if (isPersian) "وضعیت بدنه" else "Body condition",
+                selected = bodyCondition,
+                options = listOf(
+                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
+                    "good" to if (isPersian) "خوب" else "Good",
+                    "fair" to if (isPersian) "معمولی" else "Fair",
+                    "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
+                ),
+                onSelect = { bodyCondition = it }
+            )
+            ConditionPicker(
+                title = if (isPersian) "وضعیت نمایشگر" else "Display condition",
+                selected = screenCondition,
+                options = listOf(
+                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
+                    "good" to if (isPersian) "خوب" else "Good",
+                    "fair" to if (isPersian) "معمولی" else "Fair",
+                    "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
+                ),
+                onSelect = { screenCondition = it }
+            )
+            ConditionPicker(
+                title = if (isPersian) "لوازم همراه" else "Included accessories",
+                selected = accessoriesCondition,
+                options = listOf(
+                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
+                    "complete" to if (isPersian) "کامل" else "Complete",
+                    "partial" to if (isPersian) "ناقص" else "Partial"
+                ),
+                onSelect = { accessoriesCondition = it }
+            )
+            MarketMessage(
+                title = if (isPersian) "شفافیت تخمین" else "Estimate transparency",
+                description = if (isPersian) "وضعیت انتخابی تو در گزارش ثبت می‌شود؛ اما تا وقتی آگهی‌های کارکرده با شرایط مشابه و منبع معتبر وجود نداشته باشد، قیمت اختصاصی برای گوشی تو محاسبه نمی‌کنیم." else "Your selections are included in the report, but no personalized price is calculated without verified listings in comparable condition."
+            )
+        }
+
+        item {
+            SectionTitle(if (isPersian) "تحلیل هوشمند دستگاه" else "AI device analysis", if (isPersian) "مشخصات واقعی و وضعیت انتخابی تو به گزارش ساختاریافته تبدیل می‌شوند." else "Actual device readings and your condition selections become a structured report.")
+            OutlinedButton(
+                onClick = { showAnalysisConsent = true },
+                enabled = !isAnalysisLoading && modelKey != null && deviceFacts.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                if (isAnalysisLoading) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Default.Assessment, contentDescription = null)
+                Text(if (isPersian) "ساخت گزارش هوشمند" else "Generate AI report", Modifier.padding(start = 9.dp))
+            }
+            if (isAnalysisLoading) LoadingLine(if (isPersian) "در حال تحلیل اطلاعات دستگاه…" else "Analyzing device readings…")
+            analysisError?.let { code ->
+                MarketMessage(
+                    title = if (isPersian) "تحلیل انجام نشد" else "Analysis failed",
+                    description = if (isPersian) analysisErrorDescription(code) else "The analysis service could not complete the report. Check your connection and try again."
+                )
+            }
+            analysisResult?.let { report ->
+                AnalysisSummaryCard(report, isPersian)
+                AnalysisSection(
+                    title = if (isPersian) "تحلیل سخت‌افزار" else "Hardware analysis",
+                    description = report.hardware.joinToString("\n\n") { "• ${it.title}: ${it.assessment}" }.ifBlank {
+                        if (isPersian) "دادهٔ کافی برای تحلیل جزئیات سخت‌افزار موجود نیست." else "There is not enough evidence for detailed hardware analysis."
+                    }
+                )
+                AnalysisSection(
+                    title = if (isPersian) "پشتیبانی نرم‌افزاری و به‌روزرسانی" else "Software support & updates",
+                    description = report.softwareSupport.note,
+                    footnote = if (isPersian) "وضعیت فعلی پشتیبانی سازنده با منبع رسمی بررسی زنده نشده است." else "Current manufacturer support has not been checked against a live official source."
+                )
+                AnalysisSection(
+                    title = if (isPersian) "ارزش خرید" else "Value for money",
+                    description = report.valueForMoney.note,
+                    footnote = if (report.valueForMoney.score == null) {
+                        if (isPersian) "امتیاز عددی صادر نشده؛ دادهٔ قیمت و رقبای هم‌قیمت کافی نیست." else "No numeric score is issued without verified prices and comparable models."
+                    } else (if (isPersian) "امتیاز: " else "Score: ") + report.valueForMoney.score
+                )
+                AnalysisSection(
+                    title = if (isPersian) "رقبای هم‌قیمت در ایران" else "Similarly priced competitors in Iran",
+                    description = report.competitors.note,
+                    footnote = if (isPersian) "تا اتصال منبع معتبر بازار، هیچ مدل رقیبی حدس زده نمی‌شود." else "No competitor models are guessed before a verified market feed is available."
+                )
+                AnalysisSection(
+                    title = if (isPersian) "ارزیابی گوشی کارکرده" else "Used-device assessment",
+                    description = report.usedDeviceNote
+                )
+                if (report.limitations.isNotEmpty()) {
+                    AnalysisSection(
+                        title = if (isPersian) "محدودیت‌های گزارش" else "Report limitations",
+                        description = report.limitations.joinToString("\n") { "• $it" }
+                    )
+                }
+                OutlinedButton(
+                    onClick = ::shareReport,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null)
+                    Text(if (isPersian) "اشتراک‌گذاری گزارش" else "Share report", Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+
+        if (analysisResult == null) {
+            item {
+                MarketMessage(
+                    title = if (isPersian) "گزارش قابل اشتراک" else "Shareable report",
+                    description = if (isPersian) "پس از ساخت گزارش هوشمند، خلاصهٔ مدل، مشخصات قابل‌دسترسی، وضعیت قیمت و محدودیت‌ها را می‌توانی به‌صورت متن به اشتراک بگذاری." else "After generating an AI report, you can share the model, available specifications, price status and limitations as text."
+                )
+                OutlinedButton(onClick = ::shareReport, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Share, contentDescription = null)
+                    Text(if (isPersian) "اشتراک خلاصهٔ فعلی" else "Share current summary", Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, description: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun LoadingLine(message: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        Text(message, Modifier.padding(start = 9.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun ConditionPicker(
+    title: String,
+    selected: String,
+    options: List<Pair<String, String>>,
+    onSelect: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            options.forEach { (value, label) ->
+                FilterChip(
+                    selected = selected == value,
+                    onClick = { onSelect(value) },
+                    label = { Text(label, fontSize = 11.sp) }
                 )
             }
         }
@@ -209,20 +479,21 @@ fun DeviceValueScreen(
 }
 
 @Composable
-private fun MarketPriceCard(summary: IranMarketPriceSummary, isPersian: Boolean) {
+private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPersian: Boolean) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(19.dp)
     ) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(title, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             if (!summary.available || summary.lowToman == null || summary.highToman == null) {
                 Text(if (isPersian) "دادهٔ کافی در دسترس نیست" else "Not enough data available", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Text(
                     formatToman(summary.lowToman, isPersian) + " تا " + formatToman(summary.highToman, isPersian) + if (isPersian) " تومان" else " Toman",
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 summary.medianToman?.let {
@@ -235,19 +506,15 @@ private fun MarketPriceCard(summary: IranMarketPriceSummary, isPersian: Boolean)
                 color = MaterialTheme.colorScheme.outline,
                 fontSize = 10.sp
             )
-            val confidence = when {
-                summary.providerCount >= 3 && summary.offerCount >= 8 -> if (isPersian) "زیاد" else "High"
+            val coverage = when {
+                summary.providerCount >= 3 && summary.offerCount >= 8 -> if (isPersian) "بالا" else "High"
                 summary.providerCount >= 2 && summary.offerCount >= 3 -> if (isPersian) "متوسط" else "Medium"
-                else -> if (isPersian) "محدود" else "Low"
+                else -> if (isPersian) "محدود" else "Limited"
             }
-            Text(
-                (if (isPersian) "پوشش داده: " else "Data coverage: ") + confidence,
-                color = MaterialTheme.colorScheme.outline,
-                fontSize = 10.sp
-            )
+            Text((if (isPersian) "پوشش داده: " else "Data coverage: ") + coverage, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
             summary.latestObservedAtEpochMs?.let {
                 Text(
-                    (if (isPersian) "آخرین به‌روزرسانی منبع: " else "Latest source update: ") + formatMarketDate(it, isPersian),
+                    (if (isPersian) "آخرین به‌روزرسانی: " else "Latest listing update: ") + formatMarketDate(it, isPersian),
                     color = MaterialTheme.colorScheme.outline,
                     fontSize = 10.sp
                 )
@@ -264,15 +531,12 @@ private fun MarketOfferRow(offer: IranMarketOffer, isPersian: Boolean, onOpen: (
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(offer.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(offer.providerName, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+            Text(offer.providerName + " • " + formatMarketDate(offer.observedAtEpochMs, isPersian), color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
             Text(formatToman(offer.priceToman, isPersian) + if (isPersian) " تومان" else " Toman", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
         Icon(Icons.Default.OpenInNew, contentDescription = if (isPersian) "باز کردن منبع" else "Open source", tint = MaterialTheme.colorScheme.outline)
     }
 }
-
-private fun formatMarketDate(epochMs: Long, isPersian: Boolean): String =
-    SimpleDateFormat("yyyy/MM/dd HH:mm", if (isPersian) Locale("fa", "IR") else Locale.US).format(Date(epochMs))
 
 @Composable
 private fun MarketMessage(title: String, description: String) {
@@ -281,12 +545,72 @@ private fun MarketMessage(title: String, description: String) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(18.dp)
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
         }
     }
 }
 
+@Composable
+private fun AnalysisSummaryCard(report: IranDeviceValueAnalysis, isPersian: Boolean) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = RoundedCornerShape(21.dp)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(if (isPersian) "خلاصهٔ تحلیل PhoneXray" else "PhoneXray analysis summary", color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(report.summary, color = MaterialTheme.colorScheme.onPrimaryContainer, fontSize = 13.sp, lineHeight = 20.sp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.18f))
+            Text(
+                if (isPersian) "به‌روزرسانی: " + formatMarketDate(report.generatedAtEpochMs, true) else "Updated: " + formatMarketDate(report.generatedAtEpochMs, false),
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f),
+                fontSize = 10.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnalysisSection(title: String, description: String, footnote: String? = null) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(description, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
+            footnote?.let { Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp, lineHeight = 15.sp) }
+        }
+    }
+}
+
+private fun marketErrorTitle(code: String, isPersian: Boolean): String = when (code) {
+    "market_data_unavailable" -> if (isPersian) "منبع قیمت هنوز متصل نیست" else "No market source is connected yet"
+    "network_error" -> if (isPersian) "اتصال اینترنت در دسترس نیست" else "Internet connection unavailable"
+    "device_model_unavailable" -> if (isPersian) "مدل دستگاه مشخص نیست" else "Device model unavailable"
+    else -> if (isPersian) "دریافت قیمت ناموفق بود" else "Could not load market prices"
+}
+
+private fun marketErrorDescription(code: String, isPersian: Boolean): String = when (code) {
+    "market_data_unavailable" -> if (isPersian) "تا اتصال منبع مجاز و به‌روز بازار ایران، هیچ قیمت ساختگی نمایش داده نمی‌شود." else "No fabricated price is shown until an authorized, current Iranian market feed is connected."
+    "network_error" -> if (isPersian) "اتصال اینترنت را بررسی کن و دوباره تلاش کن." else "Check your internet connection and try again."
+    "device_model_unavailable" -> if (isPersian) "اندروید مدل گوشی را گزارش نکرده است؛ برای جلوگیری از تطبیق اشتباه، جست‌وجو انجام نشد." else "Android did not report a model, so lookup was skipped to avoid a mismatch."
+    else -> if (isPersian) "سرویس بازار پاسخ معتبر نداد. بعداً دوباره تلاش کن." else "The market service returned an invalid response. Try again later."
+}
+
+private fun analysisErrorDescription(code: String): String = when (code) {
+    "device_facts_unavailable" -> "اطلاعات فنی کافی از PhoneXray در دسترس نیست؛ ابتدا دستگاه را تازه‌سازی کن."
+    "network_error" -> "اتصال اینترنت در دسترس نیست."
+    "request_too_large" -> "حجم اطلاعات دستگاه از حد مجاز بیشتر است."
+    "model_mismatch" -> "پاسخ سرویس با مدل شناسایی‌شده مطابقت ندارد."
+    else -> "سرویس هوش مصنوعی در حال حاضر نتوانست گزارش معتبر بسازد."
+}
+
 private fun formatToman(value: Long, isPersian: Boolean): String =
     NumberFormat.getIntegerInstance(if (isPersian) Locale("fa", "IR") else Locale.US).format(value)
+
+private fun formatMarketDate(epochMs: Long, isPersian: Boolean): String =
+    SimpleDateFormat("yyyy/MM/dd HH:mm", if (isPersian) Locale("fa", "IR") else Locale.US).format(Date(epochMs))
