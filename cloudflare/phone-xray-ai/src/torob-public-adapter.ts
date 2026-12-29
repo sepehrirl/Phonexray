@@ -178,7 +178,7 @@ export class TorobPublicAdapter implements PriceProvider {
       }
     }
 
-    const network = normalizeTorobText(networkValues.join("")).replace(/\\s+/g, "");
+    const network = normalizeTorobText(networkValues.join("")).replace(/\s+/g, "");
     return expected === "4g"
       ? network.includes("4g") && !network.includes("5g")
       : network.includes("5g");
