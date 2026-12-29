@@ -4,7 +4,7 @@ import type {
   ProviderOffer,
   ProviderSearchResult
 } from "./price-provider";
-import { isTorobProductCandidate } from "./iran-market";
+import { isKnownTorobModelCode, isTorobProductCandidate, normalizeTorobText } from "./iran-market";
 
 const USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 PhoneXray/1.3.0";
@@ -113,6 +113,8 @@ export class DigikalaPublicAdapter implements PriceProvider {
     const candidates = listingProducts
       .filter(product => readText(product.status) === "marketable" || !product.status)
       .filter(product => isTorobProductCandidate(productTitle(product), query))
+      .filter(product => !isKnownTorobModelCode(query.brand, query.model) ||
+        normalizeTorobText(productTitle(product)).includes("4g"))
       .map(product => ({ product, title: productTitle(product), id: positiveInteger(product.id)! }));
 
     // Search ranking is not proof of an exact variant. Ambiguous results are never priced.
