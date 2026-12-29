@@ -16,6 +16,12 @@ describe("Torob exact variant matching", () => {
     expect(isStrongTorobProductMatch("Samsung Galaxy A15 4G 128GB", query)).toBe(false);
   });
 
+  it("resolves Samsung SM-A155F as the 4G Galaxy A15 without matching the 5G variant", () => {
+    const modelCodeQuery = { brand: "Samsung", model: "SM-A155F", storageGb: 128, ramGb: 6 };
+    expect(isStrongTorobProductMatch("Samsung Galaxy A15 4G 6GB RAM 128GB", modelCodeQuery)).toBe(true);
+    expect(isStrongTorobProductMatch("Samsung Galaxy A15 5G 6GB RAM 128GB", modelCodeQuery)).toBe(false);
+  });
+
   it("supports Persian brand spelling when the model and variant are explicit", () => {
     expect(isStrongTorobProductMatch("گوشی سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت", query)).toBe(true);
   });
