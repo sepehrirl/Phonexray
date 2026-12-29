@@ -68,6 +68,7 @@ export interface Env {
   WEB_SEARCH_GATEWAY_ID?: string;
   WEB_SEARCH_PROVIDER?: string;
   WEB_SEARCH_BYOK_ALIAS?: string;
+  WEB_SEARCH_ENABLED?: string;
 }
 
 const API_VERSION = "1";
@@ -237,7 +238,8 @@ export default {
         market: "IR",
         currency: "TOMAN",
         aiAvailable: Boolean(env.AI),
-        webSearchConfigured: Boolean(env.AI?.websearch),
+        webSearchConfigured: env.WEB_SEARCH_ENABLED === "true" && Boolean(env.AI?.websearch),
+        webSearchBindingAvailable: Boolean(env.AI?.websearch),
         marketDataAvailable: Boolean(env.IRAN_MARKET_DATA),
         marketStatus: env.IRAN_MARKET_DATA ? "connected" : "not_connected",
         apiVersion: API_VERSION
@@ -286,7 +288,7 @@ export default {
         messages: modelMessages,
         max_tokens: MAX_OUTPUT_TOKENS,
         temperature: 0.2,
-        ...(allowSearch && env.AI.websearch
+        ...(allowSearch && env.WEB_SEARCH_ENABLED === "true" && env.AI.websearch
           ? { tools: [WEB_SEARCH_TOOL], tool_choice: "auto" as const, parallel_tool_calls: false }
           : {}),
         ...(modelId.startsWith("@cf/deepseek-ai/deepseek-v4.1-flash")
@@ -294,7 +296,7 @@ export default {
           : { chat_template_kwargs: { enable_thinking: false } })
       });
       try {
-        result = await runModel(preferredModel, messages, Boolean(env.AI.websearch));
+        result = await runModel(preferredModel, messages, (env.WEB_SEARCH_ENABLED === "true" && Boolean(env.AI.websearch)));
       } catch (primaryFailure) {
         if (fallbackModel === preferredModel) throw primaryFailure;
         model = fallbackModel;
@@ -302,7 +304,7 @@ export default {
       }
 
       let webSources: WebSearchItem[] = [];
-      const searchCall = env.AI.websearch ? extractWebSearchCall(result) : null;
+      const searchCall = env.WEB_SEARCH_ENABLED === "true" && env.AI.websearch ? extractWebSearchCall(result) : null;
       if (searchCall) {
         const searchResult = await searchWeb(env, searchCall.query, 5);
         webSources = searchResult.items;

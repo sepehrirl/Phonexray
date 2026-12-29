@@ -29,6 +29,7 @@ export interface WebSearchEnvironment {
   WEB_SEARCH_GATEWAY_ID?: string;
   WEB_SEARCH_PROVIDER?: string;
   WEB_SEARCH_BYOK_ALIAS?: string;
+  WEB_SEARCH_ENABLED?: string;
 }
 
 const MAX_QUERY_CHARS = 1_024;
@@ -131,7 +132,7 @@ export async function searchWeb(
 ): Promise<WebSearchResult> {
   const cleanQuery = query.trim().slice(0, MAX_QUERY_CHARS);
   const ai = env.AI;
-  if (!ai?.websearch || !cleanQuery) {
+  if (env.WEB_SEARCH_ENABLED !== "true" || !ai?.websearch || !cleanQuery) {
     return { status: "unavailable", query: cleanQuery, items: [] };
   }
 
