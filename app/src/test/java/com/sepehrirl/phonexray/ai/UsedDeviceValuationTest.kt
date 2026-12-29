@@ -84,7 +84,9 @@ class UsedDeviceValuationTest {
             screen = "damaged",
             functionality = "minor_issue",
             repairHistory = "repaired",
-            accessories = "partial"
+            accessories = "partial",
+            screenUsability = "touch_issue",
+            repairComponent = "screen"
         ).toLegacyCondition()
 
         assertEquals("worn", condition.battery)
@@ -93,6 +95,8 @@ class UsedDeviceValuationTest {
         assertEquals("partial", condition.accessories)
         assertEquals("minor_issue", condition.functionality)
         assertEquals("repaired", condition.repairHistory)
+        assertEquals("touch_issue", condition.screenUsability)
+        assertEquals("screen", condition.repairComponent)
     }
 
     @Test
