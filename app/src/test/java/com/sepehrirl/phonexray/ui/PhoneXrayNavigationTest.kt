@@ -9,7 +9,7 @@ import org.junit.Test
 class PhoneXrayNavigationTest {
     @Test
     fun toolsMenuRemainsSelectedForGroupedDestinations() {
-        listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 13).forEach { destination ->
+        listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13).forEach { destination ->
             assertTrue(isFloatingNavigationItemSelected(destination, 4))
         }
     }
@@ -52,6 +52,12 @@ class PhoneXrayNavigationTest {
         assertTrue(isFloatingNavigationItemSelected(8, 4))
         assertEquals(3, floatingNavigationIndexForTab(8))
         assertEquals(4, floatingNavigationBackTarget(8))
+    }
+
+    @Test
+    fun quickAccessOnlyPagesReturnToHomeInsteadOfMoreTools() {
+        assertEquals(0, floatingNavigationBackTarget(12))
+        assertEquals(0, floatingNavigationBackTarget(13))
     }
 
     @Test
