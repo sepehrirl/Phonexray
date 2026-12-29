@@ -1,9 +1,12 @@
 package com.sepehrirl.phonexray.ui
 
 import android.content.Intent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
@@ -33,12 +37,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.ai.DeviceHardwareAssessment
 import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysis
+import com.sepehrirl.phonexray.ai.IranDeviceValueServiceStatus
 import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysisRepository
 import com.sepehrirl.phonexray.ai.IranMarketException
 import com.sepehrirl.phonexray.ai.IranMarketOffer
@@ -87,6 +94,17 @@ fun DeviceValueScreen(
     var analysisResult by remember { mutableStateOf<IranDeviceValueAnalysis?>(null) }
     var marketError by rememberSaveable { mutableStateOf<String?>(null) }
     var analysisError by rememberSaveable { mutableStateOf<String?>(null) }
+    var serviceStatus by remember { mutableStateOf<IranDeviceValueServiceStatus?>(null) }
+    var serviceStatusUnavailable by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(analysisRepository) {
+        try {
+            serviceStatus = analysisRepository.fetchServiceStatus()
+            serviceStatusUnavailable = false
+        } catch (_: Exception) {
+            serviceStatusUnavailable = true
+        }
+    }
 
     var batteryCondition by rememberSaveable { mutableStateOf("unknown") }
     var bodyCondition by rememberSaveable { mutableStateOf("unknown") }
@@ -221,49 +239,12 @@ fun DeviceValueScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(
-                    if (isPersian) "تحلیل دستگاه و بازار ایران" else "DEVICE VALUE • IRAN MARKET",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp
-                )
-                Text(
-                    if (isPersian) "گوشیم چند؟" else "What's my phone worth?",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    if (isPersian) "قیمت بازار، تحلیل سخت‌افزار و گزارش قابل‌اشتراک؛ بر پایهٔ داده، نه حدس." else "Market listings, hardware analysis and a shareable report—evidence, not guesses.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp
-                )
-            }
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (isPersian) "مدل شناسایی‌شده" else "Detected model", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    Text(
-                        modelLabel ?: if (isPersian) "مدل توسط اندروید گزارش نشده" else "Android did not report a model",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        if (isPersian) "مدل از اطلاعات سیستم خوانده شده است. ظرفیت حافظه و نسخهٔ منطقه‌ای از روی حدس تکمیل نمی‌شود." else "The model comes from system readings. Storage and regional variants are never inferred.",
-                        color = MaterialTheme.colorScheme.outline,
-                        fontSize = 11.sp
-                    )
-                }
-            }
+            DeviceValueHero(
+                modelLabel = modelLabel,
+                isPersian = isPersian,
+                serviceStatus = serviceStatus,
+                statusUnavailable = serviceStatusUnavailable
+            )
         }
 
         item {
