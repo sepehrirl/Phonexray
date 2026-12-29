@@ -327,8 +327,8 @@ fun PhoneXrayAiScreen(
                 Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(if (fa) "حریم خصوصی دستیار" else "Assistant privacy", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
-                        if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری PhoneXray فرستاده می‌شوند. در صورت روشن بودن اشتراک‌گذاری، خلاصه محدود و فنی گوشی نیز همراه درخواست می‌رود. این داده‌ها برای ساخت پاسخ استفاده می‌شوند و در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
-                        else "Messages are sent to the PhoneXray Cloudflare Worker. When sharing is enabled, a bounded technical device summary is included. These facts are used to generate the reply and are not stored in a conversation database.",
+                        if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری PhoneXray فرستاده می‌شوند. در صورت نیاز به اطلاعات به‌روز، دستیار ممکن است عبارت جست‌وجوی مرتبط را از طریق Cloudflare AI Gateway به ارائه‌دهنده جست‌وجو بفرستد و لینک منابع را در پاسخ نمایش دهد. خلاصه فنی گوشی فقط در صورت رضایت تو همراه درخواست می‌رود. پیام‌ها و مشخصات دستگاه در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
+                        else "Messages are sent to the PhoneXray Cloudflare Worker. When current information is needed, the assistant may send a relevant search query through Cloudflare AI Gateway to a search provider and include source links in its reply. A technical device summary is included only with your consent. Messages and device facts are not stored in a conversation database.",
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         fontSize = 11.sp,
                         lineHeight = 16.sp
