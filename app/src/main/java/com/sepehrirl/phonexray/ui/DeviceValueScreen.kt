@@ -1,5 +1,6 @@
 package com.sepehrirl.phonexray.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,9 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -31,9 +34,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.ai.IranMarketException
+import com.sepehrirl.phonexray.ai.IranMarketOffer
 import com.sepehrirl.phonexray.ai.IranMarketPriceSummary
 import com.sepehrirl.phonexray.ai.IranMarketRepository
 import com.sepehrirl.phonexray.ai.IranMarketSnapshot
@@ -41,6 +46,8 @@ import com.sepehrirl.phonexray.ai.buildIranMarketModelKey
 import com.sepehrirl.phonexray.ai.buildIranMarketModelLabel
 import java.text.NumberFormat
 import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 import kotlinx.coroutines.launch
 
 @Composable
@@ -54,6 +61,7 @@ fun DeviceValueScreen(
     val modelLabel = remember(manufacturer, model) { buildIranMarketModelLabel(manufacturer, model) }
     val repository = remember { IranMarketRepository() }
     val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
     var showConsent by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<IranMarketSnapshot?>(null) }
@@ -181,6 +189,21 @@ fun DeviceValueScreen(
                     else "This range comes from listings for the same model; it is not an appraisal of your own phone. Battery, body, display and accessories need separate assessment."
                 )
             }
+            if (snapshot.offers.isNotEmpty()) {
+                item {
+                    Text(if (isPersian) "منابع قیمت" else "Price sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                }
+                items(snapshot.offers.take(8), key = { it.url }) { offer ->
+                    MarketOfferRow(offer, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
+                }
+            }
+            item {
+                Text(
+                    (if (isPersian) "آخرین دریافت: " else "Retrieved: ") + formatMarketDate(snapshot.generatedAtEpochMs, isPersian),
+                    color = MaterialTheme.colorScheme.outline,
+                    fontSize = 10.sp
+                )
+            }
         }
     }
 }
@@ -215,6 +238,24 @@ private fun MarketPriceCard(summary: IranMarketPriceSummary, isPersian: Boolean)
         }
     }
 }
+
+@Composable
+private fun MarketOfferRow(offer: IranMarketOffer, isPersian: Boolean, onOpen: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onOpen(offer.url) }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(offer.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(offer.providerName, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+            Text(formatToman(offer.priceToman, isPersian) + if (isPersian) " تومان" else " Toman", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
+        Icon(Icons.Default.OpenInNew, contentDescription = if (isPersian) "باز کردن منبع" else "Open source", tint = MaterialTheme.colorScheme.outline)
+    }
+}
+
+private fun formatMarketDate(epochMs: Long, isPersian: Boolean): String =
+    SimpleDateFormat("yyyy/MM/dd HH:mm", if (isPersian) Locale("fa", "IR") else Locale.US).format(Date(epochMs))
 
 @Composable
 private fun MarketMessage(title: String, description: String) {
