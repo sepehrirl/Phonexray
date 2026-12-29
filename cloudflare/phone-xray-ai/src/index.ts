@@ -48,6 +48,7 @@ export interface Env {
       }
     ): Promise<{
       response?: string;
+      tool_calls?: AiToolCall[];
       choices?: Array<{
         message?: {
           content?: string | null;
