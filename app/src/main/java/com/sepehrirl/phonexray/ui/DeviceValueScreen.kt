@@ -316,7 +316,7 @@ fun DeviceValueScreen(
                 marketResult?.let { result ->
                     MarketPriceCard(if (isPersian) "آگهی‌های نو در بازار ایران" else "New Iran market listings", result.newPrices, isPersian)
                     MarketMessage(
-                        title = if (isPersian) "منبع عمومی ترب یا دیجی‌کالا" else "Public Torob or Digikala source",
+                        title = if (isPersian) "منبع عمومی ترب، دیجی‌کالا یا ایمالز" else "Public Torob, Digikala or Emalls source",
                         description = if (isPersian) "این قیمت‌ها فقط آگهی‌های پیدا‌شده را نشان می‌دهند؛ پیش از تصمیم‌گیری، قیمت و موجودی را در صفحهٔ منبع بررسی کن." else "These are observed listings only. Verify price and availability on the source page."
                     )
                     Text(
