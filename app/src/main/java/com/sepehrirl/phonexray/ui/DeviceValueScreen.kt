@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +60,7 @@ import com.sepehrirl.phonexray.ai.DeviceWebSource
 import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysis
 import com.sepehrirl.phonexray.ai.IranDeviceValueServiceStatus
 import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysisRepository
+import com.sepehrirl.phonexray.ai.IranMarketLookupRequest
 import com.sepehrirl.phonexray.ai.IranMarketException
 import com.sepehrirl.phonexray.ai.IranMarketOffer
 import com.sepehrirl.phonexray.ai.IranMarketPriceSummary
@@ -93,6 +95,8 @@ fun DeviceValueScreen(
 
     var showMarketConsent by rememberSaveable { mutableStateOf(false) }
     var showAnalysisConsent by rememberSaveable { mutableStateOf(false) }
+    var marketLookupConsentGranted by rememberSaveable { mutableStateOf(false) }
+    var expandedSection by rememberSaveable { mutableStateOf("market") }
     var isMarketLoading by rememberSaveable { mutableStateOf(false) }
     var isAnalysisLoading by rememberSaveable { mutableStateOf(false) }
     var marketResult by remember { mutableStateOf<IranMarketSnapshot?>(null) }
@@ -137,6 +141,7 @@ fun DeviceValueScreen(
             showMarketConsent = false
             return
         }
+        marketLookupConsentGranted = true
         showMarketConsent = false
         isMarketLoading = true
         marketError = null
@@ -171,6 +176,13 @@ fun DeviceValueScreen(
         isAnalysisLoading = true
         analysisError = null
         analysisResult = null
+        val marketLookup = if (marketLookupConsentGranted && variant != null) {
+            val brand = manufacturer?.trim().orEmpty()
+            val exactModel = model?.trim().orEmpty()
+            if (brand.isNotBlank() && exactModel.isNotBlank()) {
+                IranMarketLookupRequest(brand, exactModel, variant.storageGb, variant.ramGb)
+            } else null
+        } else null
         scope.launch {
             try {
                 analysisResult = analysisRepository.analyze(
@@ -178,7 +190,8 @@ fun DeviceValueScreen(
                     modelLabel = label,
                     deviceFacts = deviceFacts,
                     usedCondition = usedCondition,
-                    language = if (isPersian) "fa" else "en"
+                    language = if (isPersian) "fa" else "en",
+                    marketLookup = marketLookup
                 )
             } catch (failure: IranMarketException) {
                 analysisError = failure.errorCode
@@ -231,8 +244,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ تحلیل هوشمند دستگاه" else "Allow device analysis") },
             text = {
                 Text(
-                    if (isPersian) "خلاصهٔ مشخصات فنی قابل‌دسترسی دستگاه و وضعیت‌هایی که خودت برای گوشی کارکرده انتخاب کرده‌ای، برای تحلیل و جست‌وجوی وب به سرویس آنلاین PhoneXray ارسال می‌شود. جست‌وجو از طریق Cloudflare AI Gateway انجام می‌شود. اطلاعات شخصی یا شناسهٔ یکتای دستگاه ارسال نمی‌شود. قیمت و پشتیبانی نرم‌افزاری بدون منبع معتبر حدس زده نخواهد شد."
-                    else "A summary of Android-exposed device specifications and your used-device condition selections will be sent to PhoneXray for analysis and web search through Cloudflare AI Gateway. No personal data or unique device identifier is sent. Prices and software support will not be guessed without verified sources."
+                    if (isPersian) "خلاصهٔ مشخصات فنی و وضعیت انتخابی گوشی کارکرده برای تحلیل به PhoneXray ارسال می‌شود. اگر قبلاً اجازهٔ بررسی قیمت را داده باشی، فقط سازنده، مدل و ظرفیت RAM و حافظه دوباره از endpoint عمومی ترب استعلام می‌شود تا گزارش ارزش خرید به دادهٔ واقعی بازار وصل شود. شناسهٔ یکتا یا اطلاعات شخصی ارسال نمی‌شود؛ قیمت و پشتیبانی بدون منبع معتبر حدس زده نخواهد شد."
+                    else "A summary of device specifications and your used-device condition is sent to PhoneXray for analysis. If you previously allowed market lookup, only brand, model, RAM and storage are queried again from Torob's public endpoint to ground the value report. No unique device identifier or personal data is sent; prices and support are never guessed without sources."
                 )
             },
             confirmButton = {
@@ -246,8 +259,8 @@ fun DeviceValueScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 118.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 118.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             DeviceValueHero(
@@ -259,219 +272,219 @@ fun DeviceValueScreen(
         }
 
         item {
-            SectionTitle(if (isPersian) "قیمت در بازار ایران" else "Iran market prices", if (isPersian) "فقط نسخه‌ای بررسی می‌شود که برند، مدل، RAM و حافظهٔ آن دقیقاً تطبیق داشته باشند." else "Only an exact brand, model, RAM and storage match is eligible.")
-            Button(
-                onClick = { showMarketConsent = true },
-                enabled = !isMarketLoading && manufacturer?.isNotBlank() == true &&
-                    model?.isNotBlank() == true && variant != null &&
-                    serviceStatus?.marketDataAvailable != false,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp)
+            DeviceValueSection(
+                title = if (isPersian) "قیمت گوشی در ایران" else "Iran phone price",
+                description = when {
+                    marketResult?.newPrices?.available == true -> if (isPersian) "دادهٔ ترب دریافت شد؛ برای جزئیات باز کن." else "Torob data received; open for details."
+                    marketError != null -> if (isPersian) "بررسی قبلی ناموفق بود؛ برای تلاش دوباره باز کن." else "The last lookup failed; open to retry."
+                    else -> if (isPersian) "قیمت نو را با تطبیق دقیق نسخه بررسی کن." else "Check the new price with an exact variant match."
+                },
+                expanded = expandedSection == "market",
+                onToggle = { expandedSection = if (expandedSection == "market") "" else "market" }
             ) {
-                if (isMarketLoading) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Search, contentDescription = null)
-                Text(if (isPersian) "بررسی قیمت گوشی نو در ترب" else "Check new-phone price on Torob", Modifier.padding(start = 9.dp))
-            }
-            if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
-            if (variant == null) {
-                MarketMessage(
-                    title = if (isPersian) "ظرفیت دقیق گوشی شناسایی نشد" else "Exact device variant unavailable",
-                    description = if (isPersian) "برای جلوگیری از قیمت اشتباه، تا وقتی RAM و ظرفیت کل حافظهٔ داخلی از اطلاعات دستگاه قابل تأیید نباشد، جست‌وجو انجام نمی‌شود." else "To avoid a wrong estimate, lookup is disabled until installed RAM and total internal storage can be verified."
-                )
-            }
-            marketError?.let { code ->
-                MarketMessage(
-                    title = marketErrorTitle(code, isPersian),
-                    description = marketErrorDescription(code, isPersian)
-                )
-            }
-            marketResult?.let { result ->
-                if (result.researchOnly) {
+                Button(
+                    onClick = { showMarketConsent = true },
+                    enabled = !isMarketLoading && manufacturer?.isNotBlank() == true &&
+                        model?.isNotBlank() == true && variant != null,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(15.dp)
+                ) {
+                    if (isMarketLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Search, contentDescription = null)
+                    Text(if (isPersian) "استعلام قیمت از ترب" else "Check Torob prices", Modifier.padding(start = 8.dp))
+                }
+                if (isMarketLoading) LoadingLine(if (isPersian) "در حال دریافت قیمت‌های واقعی…" else "Fetching live listings…")
+                if (variant == null) {
                     MarketMessage(
-                        title = if (isPersian) "نتایج جست‌وجوی وب؛ نه قیمت تأییدشده" else "Web search results; not verified prices",
-                        description = if (isPersian) "این صفحه‌ها برای بررسی دستی پیدا شده‌اند. تا اتصال منبع ساختاریافته و مجاز، قیمت نو و کارکرده محاسبه نمی‌شود." else "These pages were found for manual review. New and used prices are not calculated until a licensed structured feed is connected."
+                        title = if (isPersian) "نسخهٔ دقیق شناسایی نشد" else "Exact variant unavailable",
+                        description = if (isPersian) "ظرفیت RAM و حافظه باید از اطلاعات دستگاه قابل تأیید باشد؛ در غیر این صورت قیمت حدس زده نمی‌شود." else "RAM and storage must be verified from device readings; otherwise no price is guessed."
                     )
                 }
-                MarketPriceCard(if (isPersian) "قیمت آگهی‌های نو" else "New listings", result.newPrices, isPersian)
-                MarketMessage(
-                    title = if (isPersian) "منبع غیررسمی ترب" else "Unofficial Torob source",
-                    description = if (isPersian) "قیمت‌ها تقریبی و از endpointهای عمومیِ مستندنشده دریافت شده‌اند؛ پیش از هر تصمیمی قیمت و موجودی را در خود ترب بررسی کن." else "Prices come from undocumented public endpoints and are approximate. Verify price and availability on Torob."
-                )
-                Text(
-                    (if (isPersian) "زمان دریافت داده: " else "Retrieved: ") + formatMarketDate(result.generatedAtEpochMs, isPersian),
-                    color = MaterialTheme.colorScheme.outline,
-                    fontSize = 10.sp
-                )
-                if (result.offers.isNotEmpty()) {
-                    Text(if (isPersian) "آگهی‌ها و منابع" else "Listings and sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    result.offers.take(10).forEach { offer ->
-                        MarketOfferRow(offer, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
-                    }
+                marketError?.let { code ->
+                    MarketMessage(
+                        title = marketErrorTitle(code, isPersian),
+                        description = marketErrorDescription(code, isPersian)
+                    )
                 }
-                if (result.webSources.isNotEmpty()) {
-                    Text(if (isPersian) "صفحه‌های پیدا‌شده در وب" else "Web research sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                marketResult?.let { result ->
+                    MarketPriceCard(if (isPersian) "آگهی‌های نو در ترب" else "New Torob listings", result.newPrices, isPersian)
+                    MarketMessage(
+                        title = if (isPersian) "منبع عمومی و غیررسمی ترب" else "Unofficial public Torob source",
+                        description = if (isPersian) "این قیمت‌ها فقط آگهی‌های پیدا‌شده را نشان می‌دهند؛ پیش از خرید، قیمت و موجودی را در خود ترب بررسی کن." else "These are observed listings only. Verify price and availability on Torob before buying."
+                    )
+                    Text(
+                        (if (isPersian) "آخرین دریافت: " else "Retrieved: ") + formatMarketDate(result.generatedAtEpochMs, isPersian),
+                        color = MaterialTheme.colorScheme.outline,
+                        fontSize = 10.sp
+                    )
+                    if (result.offers.isNotEmpty()) {
+                        Text(if (isPersian) "فروشگاه‌ها و منابع" else "Shops and sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        result.offers.take(8).forEach { offer ->
+                            MarketOfferRow(offer, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
+                        }
+                    }
                     result.webSources.forEach { source ->
                         MarketWebSourceRow(source, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
                     }
-                }
-            } ?: if (marketError == null) {
-                MarketMessage(
-                    title = if (isPersian) "قیمت فعلاً در دسترس نیست" else "Market prices are not available yet",
-                    description = if (isPersian) "اگر تطبیق دقیق برند، مدل، RAM و حافظه پیدا نشود، هیچ قیمتی حدس زده نمی‌شود." else "No price is guessed when an exact brand, model, RAM and storage match is unavailable."
-                )
-            } else Unit
-        }
-
-        item {
-            SectionTitle(
-                if (isPersian) "وضعیت گوشی کارکرده" else "Used-device condition",
-                if (isPersian) "چهار مورد را خودت مشخص کن؛ هیچ‌کدام از راه دور حدس زده نمی‌شوند." else "Choose these four details yourself. None are guessed remotely."
-            )
-            Card(
-                modifier = Modifier.fillMaxWidth().animateContentSize(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    ConditionPicker(
-                        title = if (isPersian) "باتری" else "Battery",
-                        selected = batteryCondition,
-                        options = listOf(
-                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
-                            "good" to if (isPersian) "خوب" else "Good",
-                            "worn" to if (isPersian) "فرسوده" else "Worn"
-                        ),
-                        onSelect = { batteryCondition = it }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ConditionPicker(
-                        title = if (isPersian) "بدنه" else "Body",
-                        selected = bodyCondition,
-                        options = listOf(
-                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
-                            "good" to if (isPersian) "خوب" else "Good",
-                            "fair" to if (isPersian) "معمولی" else "Fair",
-                            "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
-                        ),
-                        onSelect = { bodyCondition = it }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ConditionPicker(
-                        title = if (isPersian) "نمایشگر" else "Display",
-                        selected = screenCondition,
-                        options = listOf(
-                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
-                            "good" to if (isPersian) "خوب" else "Good",
-                            "fair" to if (isPersian) "معمولی" else "Fair",
-                            "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
-                        ),
-                        onSelect = { screenCondition = it }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ConditionPicker(
-                        title = if (isPersian) "لوازم همراه" else "Accessories",
-                        selected = accessoriesCondition,
-                        options = listOf(
-                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
-                            "complete" to if (isPersian) "کامل" else "Complete",
-                            "partial" to if (isPersian) "ناقص" else "Partial"
-                        ),
-                        onSelect = { accessoriesCondition = it }
-                    )
-                }
-            }
-            MarketMessage(
-                title = if (isPersian) "قیمت شخصی‌سازی‌شده" else "Personalized estimate",
-                description = if (isPersian) "این انتخاب‌ها در گزارش ثبت می‌شوند؛ قیمت اختصاصی فقط وقتی محاسبه می‌شود که آگهی‌های معتبر با شرایط مشابه وجود داشته باشند." else "These choices are included in your report. A personalized estimate requires verified listings in comparable condition."
-            )
-        }
-
-        item {
-            SectionTitle(if (isPersian) "تحلیل هوشمند دستگاه" else "AI device analysis", if (isPersian) "مشخصات واقعی و وضعیت انتخابی تو به گزارش ساختاریافته تبدیل می‌شوند." else "Actual device readings and your condition selections become a structured report.")
-            OutlinedButton(
-                onClick = { showAnalysisConsent = true },
-                enabled = !isAnalysisLoading && modelKey != null && deviceFacts.isNotBlank() && serviceStatus?.aiAvailable != false,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                if (isAnalysisLoading) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Default.Assessment, contentDescription = null)
-                Text(if (isPersian) "ساخت گزارش هوشمند" else "Generate AI report", Modifier.padding(start = 9.dp))
-            }
-            if (isAnalysisLoading) LoadingLine(if (isPersian) "در حال تحلیل اطلاعات دستگاه…" else "Analyzing device readings…")
-            analysisError?.let { code ->
-                MarketMessage(
-                    title = if (isPersian) "تحلیل انجام نشد" else "Analysis failed",
-                    description = if (isPersian) analysisErrorDescription(code) else "The analysis service could not complete the report. Check your connection and try again."
-                )
-            }
-            analysisResult?.let { report ->
-                AnalysisSummaryCard(report, isPersian)
-                if (report.webSearchStatus != "available") {
+                } ?: if (marketError == null) {
                     MarketMessage(
-                        title = if (isPersian) "جست‌وجوی زنده انجام نشد" else "Live web search was unavailable",
-                        description = if (isPersian) "تحلیل سخت‌افزار همچنان بر پایهٔ داده‌های واقعی دستگاه است؛ اما اطلاعات به‌روز بازار و پشتیبانی از وب تأیید نشد. برای جست‌وجو، Worker باید به‌روز و AI Gateway دارای اعتبار یا کلید ارائه‌دهنده باشد." else "Hardware analysis remains grounded in device readings, but current market and support information could not be verified. The Worker must be updated and AI Gateway needs credits or a provider key."
+                        title = if (isPersian) "هنوز قیمتی دریافت نشده" else "No price fetched yet",
+                        description = if (isPersian) "برای شروع، استعلام ترب را اجرا کن. فقط تطبیق دقیق نسخه پذیرفته می‌شود." else "Run a Torob lookup to begin. Only exact variant matches are accepted."
                     )
-                }
-                AnalysisSection(
-                    title = if (isPersian) "تحلیل سخت‌افزار" else "Hardware analysis",
-                    description = report.hardware.joinToString("\n\n") { item -> "• ${item.title}: ${item.assessment}" + item.evidence.takeIf { it.isNotEmpty() }?.let { lines -> "\n  " + (if (isPersian) "شاهد ثبت‌شده: " else "Reported evidence: ") + lines.joinToString("؛ ") }.orEmpty() }.ifBlank {
-                        if (isPersian) "دادهٔ کافی برای تحلیل جزئیات سخت‌افزار موجود نیست." else "There is not enough evidence for detailed hardware analysis."
-                    }
-                )
-                AnalysisSection(
-                    title = if (isPersian) "پشتیبانی نرم‌افزاری و به‌روزرسانی" else "Software support & updates",
-                    description = report.softwareSupport.note,
-                    footnote = if (isPersian) "وضعیت فعلی پشتیبانی سازنده با منبع رسمی بررسی زنده نشده است." else "Current manufacturer support has not been checked against a live official source."
-                )
-                AnalysisSection(
-                    title = if (isPersian) "ارزش خرید" else "Value for money",
-                    description = report.valueForMoney.note,
-                    footnote = if (report.valueForMoney.score == null) {
-                        if (isPersian) "امتیاز عددی صادر نشده؛ دادهٔ قیمت و رقبای هم‌قیمت کافی نیست." else "No numeric score is issued without verified prices and comparable models."
-                    } else (if (isPersian) "امتیاز: " else "Score: ") + report.valueForMoney.score
-                )
-                AnalysisSection(
-                    title = if (isPersian) "رقبای هم‌قیمت در ایران" else "Similarly priced competitors in Iran",
-                    description = report.competitors.note,
-                    footnote = if (isPersian) "تا اتصال منبع معتبر بازار، هیچ مدل رقیبی حدس زده نمی‌شود." else "No competitor models are guessed before a verified market feed is available."
-                )
-                AnalysisSection(
-                    title = if (isPersian) "ارزیابی گوشی کارکرده" else "Used-device assessment",
-                    description = report.usedDeviceNote
-                )
-                if (report.webSources.isNotEmpty()) {
-                    Text(if (isPersian) "منابع جست‌وجوی وب" else "Web research sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    report.webSources.forEach { source ->
-                        MarketWebSourceRow(source, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
-                    }
-                }
-                if (report.limitations.isNotEmpty()) {
-                    AnalysisSection(
-                        title = if (isPersian) "محدودیت‌های گزارش" else "Report limitations",
-                        description = report.limitations.joinToString("\n") { "• $it" }
-                    )
-                }
-                OutlinedButton(
-                    onClick = ::shareReport,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null)
-                    Text(if (isPersian) "اشتراک‌گذاری گزارش" else "Share report", Modifier.padding(start = 8.dp))
-                }
+                } else Unit
             }
         }
 
-        if (analysisResult == null) {
-            item {
+        item {
+            DeviceValueSection(
+                title = if (isPersian) "وضعیت گوشی کارکرده" else "Used-device condition",
+                description = if (isPersian) "فقط مواردی را که خودت می‌دانی انتخاب کن." else "Choose only what you know about the device.",
+                expanded = expandedSection == "used",
+                onToggle = { expandedSection = if (expandedSection == "used") "" else "used" }
+            ) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().animateContentSize(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                        ConditionPicker(
+                            title = if (isPersian) "باتری" else "Battery",
+                            selected = batteryCondition,
+                            options = listOf(
+                                "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                                "good" to if (isPersian) "خوب" else "Good",
+                                "worn" to if (isPersian) "فرسوده" else "Worn"
+                            ),
+                            onSelect = { batteryCondition = it }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        ConditionPicker(
+                            title = if (isPersian) "بدنه" else "Body",
+                            selected = bodyCondition,
+                            options = listOf(
+                                "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                                "good" to if (isPersian) "خوب" else "Good",
+                                "fair" to if (isPersian) "معمولی" else "Fair",
+                                "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
+                            ),
+                            onSelect = { bodyCondition = it }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        ConditionPicker(
+                            title = if (isPersian) "نمایشگر" else "Display",
+                            selected = screenCondition,
+                            options = listOf(
+                                "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                                "good" to if (isPersian) "خوب" else "Good",
+                                "fair" to if (isPersian) "معمولی" else "Fair",
+                                "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
+                            ),
+                            onSelect = { screenCondition = it }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        ConditionPicker(
+                            title = if (isPersian) "لوازم همراه" else "Accessories",
+                            selected = accessoriesCondition,
+                            options = listOf(
+                                "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                                "complete" to if (isPersian) "کامل" else "Complete",
+                                "partial" to if (isPersian) "ناقص" else "Partial"
+                            ),
+                            onSelect = { accessoriesCondition = it }
+                        )
+                    }
+                }
                 MarketMessage(
-                    title = if (isPersian) "گزارش قابل اشتراک" else "Shareable report",
-                    description = if (isPersian) "پس از ساخت گزارش هوشمند، خلاصهٔ مدل، مشخصات قابل‌دسترسی، وضعیت قیمت و محدودیت‌ها را می‌توانی به‌صورت متن به اشتراک بگذاری." else "After generating an AI report, you can share the model, available specifications, price status and limitations as text."
+                    title = if (isPersian) "قیمت کارکرده قطعی نیست" else "Used price is not guaranteed",
+                    description = if (isPersian) "این وضعیت‌ها به گزارش اضافه می‌شوند؛ قیمت کارکرده فقط با آگهی‌های مشابه و معتبر قابل محاسبه است." else "These details are included in the report. A used estimate needs comparable, reliable listings."
                 )
-                OutlinedButton(onClick = ::shareReport, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.Share, contentDescription = null)
-                    Text(if (isPersian) "اشتراک خلاصهٔ فعلی" else "Share current summary", Modifier.padding(start = 8.dp))
+            }
+        }
+
+        item {
+            DeviceValueSection(
+                title = if (isPersian) "تحلیل هوشمند و ارزش خرید" else "AI analysis & value",
+                description = if (isPersian) "مشخصات واقعی گوشی و در صورت اجازه، دادهٔ قیمت ترب." else "Actual device readings and, with consent, Torob price evidence.",
+                expanded = expandedSection == "analysis",
+                onToggle = { expandedSection = if (expandedSection == "analysis") "" else "analysis" }
+            ) {
+                OutlinedButton(
+                    onClick = { showAnalysisConsent = true },
+                    enabled = !isAnalysisLoading && modelKey != null && deviceFacts.isNotBlank() && serviceStatus?.aiAvailable != false,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(15.dp)
+                ) {
+                    if (isAnalysisLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Assessment, contentDescription = null)
+                    Text(if (isPersian) "ساخت گزارش هوشمند" else "Generate AI report", Modifier.padding(start = 8.dp))
+                }
+                if (isAnalysisLoading) LoadingLine(if (isPersian) "در حال تحلیل اطلاعات دستگاه و داده‌های بازار…" else "Analyzing device and market evidence…")
+                analysisError?.let { code ->
+                    MarketMessage(
+                        title = if (isPersian) "تحلیل انجام نشد" else "Analysis failed",
+                        description = if (isPersian) analysisErrorDescription(code) else "The analysis service could not complete the report. Check your connection and try again."
+                    )
+                }
+                analysisResult?.let { report ->
+                    AnalysisSummaryCard(report, isPersian)
+                    if (report.webSearchStatus != "available") {
+                        MarketMessage(
+                            title = if (isPersian) "جست‌وجوی زندهٔ وب در دسترس نبود" else "Live web search was unavailable",
+                            description = if (isPersian) "تحلیل سخت‌افزار و قیمت ترب جداگانه نمایش داده می‌شوند؛ اطلاعات تازهٔ پشتیبانی سازنده و رقبا بدون جست‌وجوی وب تأیید نشده‌اند." else "Hardware analysis and Torob pricing are shown separately; current manufacturer support and competitor data remain unverified without web search."
+                        )
+                    }
+                    AnalysisSection(
+                        title = if (isPersian) "تحلیل سخت‌افزار" else "Hardware analysis",
+                        description = report.hardware.joinToString("\n\n") { item ->
+                            "• ${item.title}: ${item.assessment}" + item.evidence.takeIf { it.isNotEmpty() }?.let { lines ->
+                                "\n  " + (if (isPersian) "شاهد ثبت‌شده: " else "Reported evidence: ") + lines.joinToString("؛ ")
+                            }.orEmpty()
+                        }.ifBlank {
+                            if (isPersian) "دادهٔ کافی برای تحلیل جزئیات سخت‌افزار موجود نیست." else "There is not enough evidence for detailed hardware analysis."
+                        }
+                    )
+                    AnalysisSection(
+                        title = if (isPersian) "پشتیبانی نرم‌افزاری و به‌روزرسانی" else "Software support & updates",
+                        description = report.softwareSupport.note,
+                        footnote = if (isPersian) "وضعیت فعلی پشتیبانی سازنده با منبع رسمی بررسی زنده نشده است." else "Current manufacturer support has not been checked against a live official source."
+                    )
+                    AnalysisSection(
+                        title = if (isPersian) "ارزش خرید در بازار ایران" else "Value for money in Iran",
+                        description = report.valueForMoney.note,
+                        footnote = if (report.valueForMoney.score == null) {
+                            if (isPersian) "امتیاز عددی فقط پس از اتصال قیمت مدل‌های هم‌رده صادر می‌شود." else "A numeric score requires sourced prices for comparable models."
+                        } else (if (isPersian) "امتیاز: " else "Score: ") + report.valueForMoney.score
+                    )
+                    AnalysisSection(
+                        title = if (isPersian) "رقبای هم‌قیمت در ایران" else "Similarly priced competitors in Iran",
+                        description = report.competitors.note,
+                        footnote = if (isPersian) "مدل رقیب بدون دادهٔ ساختاریافته حدس زده نمی‌شود." else "Competitors are never guessed without structured market data."
+                    )
+                    AnalysisSection(
+                        title = if (isPersian) "ارزیابی گوشی کارکرده" else "Used-device assessment",
+                        description = report.usedDeviceNote
+                    )
+                    if (report.webSources.isNotEmpty()) {
+                        Text(if (isPersian) "منابع جست‌وجوی وب" else "Web research sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        report.webSources.forEach { source ->
+                            MarketWebSourceRow(source, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
+                        }
+                    }
+                    if (report.limitations.isNotEmpty()) {
+                        AnalysisSection(
+                            title = if (isPersian) "محدودیت‌های گزارش" else "Report limitations",
+                            description = report.limitations.joinToString("\n") { "• $it" }
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = ::shareReport,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(15.dp)
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = null)
+                        Text(if (isPersian) "اشتراک‌گذاری گزارش" else "Share report", Modifier.padding(start = 8.dp))
+                    }
                 }
             }
         }
