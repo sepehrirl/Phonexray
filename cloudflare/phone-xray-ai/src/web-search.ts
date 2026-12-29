@@ -33,34 +33,20 @@ export interface WebSearchEnvironment {
 
 const MAX_QUERY_CHARS = 1_024;
 const MAX_TITLE_CHARS = 180;
-const MAX_DESCRIPTION_CHARS = 600;
+const MAX_DESCRIPTION_CHARS = 320;
+const MAX_SEARCH_RESPONSE_BYTES = 64 * 1024;
 
 function isPrivateOrLocalHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
   if (
     host === "localhost" ||
     host.endsWith(".localhost") ||
     host.endsWith(".local") ||
-    host === "::1" ||
-    host === "::" ||
-    host === "0.0.0.0"
+    host.endsWith(".internal") ||
+    host.includes(":")
   ) return true;
-
   const ipv4 = host.split(".");
-  if (ipv4.length !== 4 || ipv4.some(part => !/^\d{1,3}$/.test(part) || Number(part) > 255)) {
-    return host.includes(":") && (
-      host === "::1" ||
-      host.startsWith("fc") ||
-      host.startsWith("fd") ||
-      host.startsWith("fe80:")
-    );
-  }
-  const [a, b] = ipv4.map(Number);
-  return a === 0 || a === 10 || a === 127 ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    a >= 224;
+  return ipv4.length === 4 && ipv4.every(part => /^\\d{1,3}$/.test(part) && Number(part) <= 255);
 }
 
 function safeHttpsUrl(value: unknown): string | null {
@@ -103,6 +89,37 @@ export function normalizeWebSearchItems(value: unknown, limit = 5): WebSearchIte
   return normalized;
 }
 
+async function readBoundedSearchResponse(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes: number
+): Promise<string | null> {
+  if (!body) return null;
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 function providerFromEnvironment(value: string | undefined): WebSearchProvider {
   return value === "ceramic" || value === "linkup" ? value : "exa";
 }
@@ -130,7 +147,12 @@ export async function searchWeb(
         : {})
     });
     if (!response.ok) return { status: "unavailable", query: cleanQuery, provider, items: [] };
-    const payload: unknown = await response.json();
+    const raw = await readBoundedSearchResponse(response.body, MAX_SEARCH_RESPONSE_BYTES);
+    if (raw === null) return { status: "unavailable", query: cleanQuery, provider, items: [] };
+    let payload: unknown;
+    try { payload = JSON.parse(raw); } catch {
+      return { status: "unavailable", query: cleanQuery, provider, items: [] };
+    }
     const items = normalizeWebSearchItems(payload, limit);
     return {
       status: items.length > 0 ? "available" : "unavailable",
