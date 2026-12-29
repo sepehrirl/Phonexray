@@ -168,13 +168,7 @@ describe("Iran market device value endpoint", () => {
           } }
         ] } }
       ] } }))
-      .mockResolvedValueOnce(torobJson({ data: { product: {
-        id: 155001,
-        title_fa: "گوشی سامسونگ Galaxy A15 4G",
-        title_en: "Samsung Galaxy A15 4G",
-        default_variant: { price: { selling_price: 890_000_000 } }
-      } } }))
-      .mockResolvedValueOnce(new Response("temporarily unavailable", { status: 503 }));
+      ;
     vi.stubGlobal("fetch", fetcher);
 
     const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
