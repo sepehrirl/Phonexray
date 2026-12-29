@@ -18,6 +18,7 @@ export interface ProviderSearchResult {
   matchedProductTitle: string | null;
   productUrl: string | null;
   offers: ProviderOffer[];
+  shopCount?: number;
   fetchedAt: string;
   confidence: number;
 }
