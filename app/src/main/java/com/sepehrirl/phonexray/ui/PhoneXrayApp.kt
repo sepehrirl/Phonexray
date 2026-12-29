@@ -409,14 +409,14 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 }
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
-    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 12)
+    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13)
     else currentTab == itemTab
 
 internal fun aiReturnTarget(previousTab: Int): Int =
     if (previousTab == 10) 0 else previousTab
 
 internal fun floatingNavigationBackTarget(tab: Int): Int =
-    if (tab in setOf(5, 6, 7, 8, 9, 12)) 4 else 0
+    if (tab in setOf(5, 6, 7, 8, 9, 12, 13)) 4 else 0
 
 internal fun floatingNavigationIndicatorDirection(layoutDirection: LayoutDirection): Int =
     if (layoutDirection == LayoutDirection.Ltr) 1 else -1
@@ -425,7 +425,7 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     10 -> 1
     11 -> 2
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 12 -> 3
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13 -> 3
     else -> null
 }
 
