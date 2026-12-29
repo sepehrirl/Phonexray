@@ -255,7 +255,7 @@ fun DeviceValueScreen(
             Button(
                 onClick = { showMarketConsent = true },
                 enabled = !isMarketLoading && modelKey != null &&
-                    (serviceStatus?.marketDataAvailable != false || serviceStatus?.webSearchAvailable == true),
+                    (serviceStatus?.marketDataAvailable != false || serviceStatus?.webSearchConfigured == true),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -264,7 +264,7 @@ fun DeviceValueScreen(
                 Text(if (isPersian) "دریافت قیمت از بازار ایران" else "Fetch Iranian market prices", Modifier.padding(start = 9.dp))
             }
             if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
-            if (serviceStatus?.marketDataAvailable == false && serviceStatus?.webSearchAvailable == true) {
+            if (serviceStatus?.marketDataAvailable == false && serviceStatus?.webSearchConfigured == true) {
                 MarketMessage(
                     title = if (isPersian) "جست‌وجوی وب فعال است؛ قیمت قطعی هنوز نه" else "Web research is available; verified prices are not",
                     description = if (isPersian) "می‌توانیم صفحه‌های مرتبط با مدل گوشی را پیدا کنیم؛ اما نتیجهٔ جست‌وجو به‌تنهایی فهرست قیمت معتبر نیست و هیچ عددی از روی متن‌های خلاصه حدس زده نمی‌شود." else "PhoneXray can find pages related to this model, but search results alone are not a verified price feed. No price is inferred from snippets."
@@ -553,11 +553,11 @@ private fun DeviceValueHero(
                 ServiceStatusPill(
                     modifier = Modifier.weight(1f),
                     label = when {
-                        serviceStatus?.webSearchAvailable == true -> if (isPersian) "جست‌وجوی وب" else "Web search"
+                        serviceStatus?.webSearchConfigured == true -> if (isPersian) "جست‌وجوی وب" else "Web search"
                         serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی وب…" else "Checking web…"
                         else -> if (isPersian) "جست‌وجو خاموش" else "Search off"
                     },
-                    active = serviceStatus?.webSearchAvailable == true
+                    active = serviceStatus?.webSearchConfigured == true
                 )
             }
         }
