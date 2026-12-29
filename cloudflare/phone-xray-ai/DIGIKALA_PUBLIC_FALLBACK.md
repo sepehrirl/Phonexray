@@ -1,9 +1,9 @@
 # Digikala public market-price fallback
 
-PhoneXray's Iran-only new-phone price lookup uses a provider chain:
+PhoneXray's Iran-only new-phone price lookup uses a layered provider chain:
 
-1. Torob's public, undocumented endpoints are tried first.
-2. If Torob is blocked, unavailable, or has no exact match, Digikala's public product search is tried.
+1. The Worker tries Torob first, then Digikala if Torob is unavailable or has no exact match.
+2. If the Worker cannot return an exact listing, the Android app makes one read-only request to Digikala's public API directly from the device network. This avoids depending on the Worker's outbound route; it does not solve or bypass anti-bot challenges.
 
 ## Digikala endpoints
 
@@ -24,11 +24,11 @@ These are public web endpoints, not a supported commercial API contract. The pre
 
 ## Cache and privacy
 
-Successful exact matches are cached for 30 minutes. Failed or ambiguous results are not cached. Only brand, model, RAM and storage are sent to the public provider endpoints after the user consents in the app. No unique device ID or personal data is sent.
+Successful exact matches returned by the Worker are cached for 30 minutes. Failed or ambiguous results are not cached. Only brand, model, RAM and storage are sent to the public provider endpoints after the user consents in the app. If the Worker has no exact result, the same fields are sent directly from the Android device to Digikala. No unique device ID or personal data is sent.
 
 ## Operational limitation
 
-A successful Worker health/status response means the PhoneXray route is deployed; it does not guarantee that Digikala will return a result for every model or region. The UI must report unavailable data honestly and must never fabricate a price.
+A successful Worker health/status response means the PhoneXray route is deployed; it does not guarantee that either marketplace will return a result for every model or region. Digikala may redirect or deny requests from some server networks. The Android fallback uses normal public access only; if Digikala presents a block or challenge, PhoneXray stops and reports unavailable data rather than bypassing it. The UI must never fabricate a price.
 
 ## References
 
