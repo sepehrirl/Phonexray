@@ -13,4 +13,14 @@ class MarketPriceFormattingTest {
     fun formatsSmallMarketPricesWithoutLocaleDependentDigits() {
         assertEquals("1 Toman", formatMarketPriceToman(1L))
     }
+
+    @Test
+    fun formatsPersianMarketPriceWithPersianDigitsAndTomanUnit() {
+        assertEquals("۸٬۹۰۰٬۰۰۰ تومان", formatMarketPriceDisplay(8_900_000L, isPersian = true))
+    }
+
+    @Test
+    fun keepsEnglishMarketPriceFormattingForEnglishLanguage() {
+        assertEquals("8,900,000 Toman", formatMarketPriceDisplay(8_900_000L, isPersian = false))
+    }
 }
