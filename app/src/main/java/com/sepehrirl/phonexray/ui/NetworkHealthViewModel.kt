@@ -119,9 +119,9 @@ class NetworkHealthViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun cancelSpeedTest() {
+        // Let the cancelled coroutine's finally block own state cleanup. Clearing the
+        // job/flag here allowed a second test to start before the first one finished cancelling.
         speedTestJob?.cancel()
-        speedTestJob = null
-        _isSpeedTestRunning.value = false
     }
 
     fun startStabilityTest() {
@@ -147,8 +147,7 @@ class NetworkHealthViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun cancelStabilityTest() {
+        // Keep the running flag until the coroutine has actually completed cancellation.
         stabilityTestJob?.cancel()
-        stabilityTestJob = null
-        _isStabilityTestRunning.value = false
     }
 }

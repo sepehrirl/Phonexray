@@ -187,8 +187,11 @@ class NetworkDiagnosticsRepository(context: Context) {
         val dnsStart = System.nanoTime()
         var resolvedCount = 0
         val dnsLatency = try {
+            coroutineContext.ensureActive()
             resolvedCount = InetAddress.getAllByName("one.one.one.one").size
             ((System.nanoTime() - dnsStart) / 1_000_000L).coerceAtLeast(0L)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         }
@@ -197,6 +200,7 @@ class NetworkDiagnosticsRepository(context: Context) {
             "Cloudflare" to "https://cp.cloudflare.com/generate_204",
             "Google" to "https://connectivitycheck.gstatic.com/generate_204"
         ).map { (name, endpoint) ->
+            coroutineContext.ensureActive()
             checkEndpoint(name, endpoint)
         }
 
