@@ -4,7 +4,12 @@ import type {
   ProviderOffer,
   ProviderSearchResult
 } from "./price-provider";
-import { isKnownTorobModelCode, isTorobProductCandidate, isTorobProductCandidateForDetails, normalizeTorobText } from "./iran-market";
+import {
+  isKnownTorobModelCode,
+  isTorobProductCandidate,
+  isTorobProductCandidateForDetails,
+  normalizeTorobText
+} from "./iran-market";
 
 const SITE = "https://emalls.ir";
 const PHONE_CATEGORY_ID = 39;
@@ -15,31 +20,6 @@ type JsonObject = Record<string, unknown>;
 
 function object(value: unknown): JsonObject | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : null;
-  private async fetchProductPage(url: string): Promise<string> {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || !["emalls.ir", "www.emalls.ir"].includes(parsed.hostname)) {
-      throw new Error("emalls_product_host_not_allowed");
-    }
-    const response = await this.fetcher(parsed, {
-      method: "GET",
-      headers: {
-        accept: "text/html,application/xhtml+xml",
-        "accept-language": "fa-IR,fa;q=0.9,en;q=0.5",
-        "user-agent": USER_AGENT
-      },
-      redirect: "follow",
-      signal: AbortSignal.timeout(10_000)
-    });
-    if (!response.ok) throw new Error("emalls_product_http_" + response.status);
-    const finalUrl = new URL(response.url || parsed.toString());
-    if (finalUrl.protocol !== "https:" || !["emalls.ir", "www.emalls.ir"].includes(finalUrl.hostname)) {
-      throw new Error("emalls_product_redirect_host_not_allowed");
-    }
-    const body = await response.text();
-    if (body.length > MAX_RESPONSE_CHARS) throw new Error("emalls_product_response_too_large");
-    return body;
-  }
-}
 }
 
 function readText(value: unknown): string {
@@ -80,7 +60,11 @@ export class EmallsPublicAdapter implements PriceProvider {
 
     const identity = normalizeTorobText(query.brand + " " + query.model);
     const expectedNetwork = identity.includes("sm a155f") ? "4g" : identity.includes("sm a156b") ? "5g" : null;
-    const searchModel = expectedNetwork === "4g" ? "Galaxy A15 4G" : expectedNetwork === "5g" ? "Galaxy A15 5G" : query.model;
+    const searchModel = expectedNetwork === "4g"
+      ? "Galaxy A15 4G"
+      : expectedNetwork === "5g"
+        ? "Galaxy A15 5G"
+        : query.model;
     const searchText = query.brand + " " + searchModel + " " + query.ramGb + "GB " + query.storageGb + "GB";
     const currentPath = "/" + encodeURIComponent("لیست-قیمت") +
       "~Category~" + PHONE_CATEGORY_ID + "~skey~" + encodeURIComponent(searchText);
@@ -118,6 +102,7 @@ export class EmallsPublicAdapter implements PriceProvider {
     if (searchTextBody.length > MAX_RESPONSE_CHARS) throw new Error("emalls_response_too_large");
     const searchBody = object(JSON.parse(searchTextBody));
     const rows = Array.isArray(searchBody?.lstsearchresualt) ? searchBody.lstsearchresualt : [];
+    const knownCode = isKnownTorobModelCode(query.brand, query.model);
     const candidates = rows.map(object)
       .filter((row): row is JsonObject => row !== null)
       .map(row => ({
@@ -128,12 +113,12 @@ export class EmallsPublicAdapter implements PriceProvider {
       .filter(candidate =>
         Number.isSafeInteger(candidate.id) && candidate.id > 0 &&
         !hasUsedMarker(candidate.title) &&
-        (isKnownTorobModelCode(query.brand, query.model)
+        (knownCode
           ? isTorobProductCandidateForDetails(candidate.title, query)
           : isTorobProductCandidate(candidate.title, query))
       );
 
-    // Emalls can return several catalog entries for the same exact variant; choose the lowest valid Toman price.
+    // Emalls can return several catalog entries for one exact variant; choose the lowest valid Toman price.
     const pricedCandidates = candidates.map(candidate => ({
       ...candidate,
       priceToman: parsePriceToman(candidate.row.price),
@@ -142,6 +127,7 @@ export class EmallsPublicAdapter implements PriceProvider {
       candidate.priceToman !== null &&
       Number.isSafeInteger(candidate.shopCount) && candidate.shopCount >= 1
     ).sort((a, b) => (a.priceToman ?? Number.POSITIVE_INFINITY) - (b.priceToman ?? Number.POSITIVE_INFINITY));
+
     const selected = pricedCandidates[0];
     if (!selected || selected.priceToman === null) {
       return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
@@ -177,5 +163,30 @@ export class EmallsPublicAdapter implements PriceProvider {
       fetchedAt,
       confidence: 0.78
     };
+  }
+
+  private async fetchProductPage(url: string): Promise<string> {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !["emalls.ir", "www.emalls.ir"].includes(parsed.hostname)) {
+      throw new Error("emalls_product_host_not_allowed");
+    }
+    const response = await this.fetcher(parsed, {
+      method: "GET",
+      headers: {
+        accept: "text/html,application/xhtml+xml",
+        "accept-language": "fa-IR,fa;q=0.9,en;q=0.5",
+        "user-agent": USER_AGENT
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (!response.ok) throw new Error("emalls_product_http_" + response.status);
+    const finalUrl = new URL(response.url || parsed.toString());
+    if (finalUrl.protocol !== "https:" || !["emalls.ir", "www.emalls.ir"].includes(finalUrl.hostname)) {
+      throw new Error("emalls_product_redirect_host_not_allowed");
+    }
+    const body = await response.text();
+    if (body.length > MAX_RESPONSE_CHARS) throw new Error("emalls_product_response_too_large");
+    return body;
   }
 }
