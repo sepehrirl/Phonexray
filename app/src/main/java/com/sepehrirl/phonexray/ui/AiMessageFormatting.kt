@@ -1,10 +1,30 @@
 package com.sepehrirl.phonexray.ui
 
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+
+private fun AnnotatedString.Builder.appendWithUrlLinks(value: String) {
+    val pattern = Regex("""https://\\S+""")
+    var cursor = 0
+    pattern.findAll(value).forEach { match ->
+        append(value.substring(cursor, match.range.first))
+        val rawUrl = match.value
+        val url = rawUrl.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}', '»')
+        val trailing = rawUrl.substring(url.length)
+        if (url.isNotBlank()) {
+            withLink(LinkAnnotation.Url(url)) { append(url) }
+            append(trailing)
+        } else {
+            append(rawUrl)
+        }
+        cursor = match.range.last + 1
+    }
+    append(value.substring(cursor))
+}
 
 /** Renders the small, safe Markdown subset used by PhoneXray AI. */
 internal fun formatAiMessage(content: String): AnnotatedString {
@@ -12,7 +32,7 @@ internal fun formatAiMessage(content: String): AnnotatedString {
     return buildAnnotatedString {
         var cursor = 0
         markerPattern.findAll(content).forEach { match ->
-            append(content.substring(cursor, match.range.first))
+            appendWithUrlLinks(content.substring(cursor, match.range.first))
             val start = length
             append(match.groupValues[2])
             val style = if (match.groupValues[1] == "`") {
@@ -23,7 +43,7 @@ internal fun formatAiMessage(content: String): AnnotatedString {
             addStyle(style, start, length)
             cursor = match.range.last + 1
         }
-        append(content.substring(cursor))
+        appendWithUrlLinks(content.substring(cursor))
     }
 }
 
