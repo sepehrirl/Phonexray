@@ -33,6 +33,29 @@ class IranMarketModelKeyTest {
     }
 
     @Test
+    fun readsAndroidReportedByteCapacitiesFromTheActualDiagnosticsReport() {
+        val facts = """
+            Total memory (bytes): 5798205849
+            Internal storage capacity (bytes): 128000000000
+            Total storage (bytes): 113000000000
+            Available memory (bytes): 2147483648
+            Free storage (bytes): 42000000000
+        """.trimIndent()
+        assertEquals(IranMarketDeviceVariant(ramGb = 6, storageGb = 128), extractIranMarketDeviceVariant(facts))
+    }
+
+    @Test
+    fun doesNotTreatTheDataPartitionAsTheAdvertisedStorageCapacity() {
+        val facts = """
+            Total memory (bytes): 5798205849
+            Total storage (bytes): 113000000000
+            Available memory (bytes): 2147483648
+            Free storage (bytes): 42000000000
+        """.trimIndent()
+        assertNull(extractIranMarketDeviceVariant(facts))
+    }
+
+    @Test
     fun doesNotInferVariantFromAvailableRamOrUsedStorage() {
         val facts = """
             Available RAM: 6 GB
