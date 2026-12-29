@@ -22,7 +22,7 @@ internal fun isExactDigikalaVariant(
 
     val ramPattern = Regex("(?<!\\d)$ramGb\\s*(?:gb|گیگ(?:ابایت)?)(?![\\p{L}\\d])|(?:ram|رم)\\s*$ramGb(?!\\d)")
     val storagePattern = Regex("(?<!\\d)$storageGb\\s*(?:gb|گیگ(?:ابایت)?)(?![\\p{L}\\d])|(?:storage|حافظه|ظرفیت)\\s*$storageGb(?!\\d)")
-    val slashVariant = Regex("(?<!\\d)$ramGb\\s*/\\s*$storageGb(?!\\d)").containsMatchIn(normalizedTitle)
+    val slashVariant = Regex("(?<!\\d)$ramGb(?:\\s*gb)?\\s+$storageGb(?:\\s*gb)?(?!\\d)").containsMatchIn(normalizedTitle)
     val ramMatches = slashVariant || ramPattern.containsMatchIn(normalizedTitle)
     val storageMatches = slashVariant || storagePattern.containsMatchIn(normalizedTitle)
     return ramMatches && storageMatches
