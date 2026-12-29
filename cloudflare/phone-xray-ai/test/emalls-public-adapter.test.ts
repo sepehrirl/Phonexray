@@ -16,48 +16,99 @@ function json(data: unknown) {
   });
 }
 
-function productPage(body: string) {
-  return new Response(body, {
-    status: 200,
-    headers: { "content-type": "text/html; charset=utf-8" }
-  });
+function reverse(value: string) {
+  return Array.from(value).reverse().join("");
+}
+
+function sellerRow(options: {
+  priceRial: number;
+  name?: string;
+  age?: string;
+  isUsed?: boolean;
+  inStock?: boolean;
+  url?: string;
+}) {
+  const name = options.name ?? "فروشگاه آزمایشی";
+  const url = options.url ?? "https://click.emalls.ir/click?itemid=19616381&exid=12345";
+  return `<div class="shop-row" isused="${options.isUsed ? "true" : "false"}" refur="false" inorg="false" endlist="0" data-mojod="${options.inStock === false ? "0" : "1"}" data-price="${options.priceRial}" data-sname="${name}" data-city="تهران-تهران">
+    <a href="/Shop/123/"><span>${name}</span></a>
+    <span class="lbl-update">بروزشده در <span>${options.age ?? "۱ ساعت پیش"}</span></span>
+    <span class="btn shop-button green" data-url="${url}">مشاهده فروشنده</span>
+  </div>`;
+}
+
+function productPage(rows: string[], title = "گوشی موبایل سامسونگ Galaxy A15 4G ظرفیت 128 گیگابایت رم 6 گیگابایت", extra = "MediaTek Helio G99") {
+  return new Response(
+    `<html><head><link rel="canonical" href="https://emalls.ir/مشخصات~id~19616381" /></head><body>
+      <h1>${title}</h1><div class="specs">${extra}</div>${rows.join("\n")}
+    </body></html>`,
+    { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+  );
 }
 
 describe("EmallsPublicAdapter", () => {
-  it("chooses the lowest Toman price among exact new variants", async () => {
-    const fetcher = vi.fn().mockResolvedValue(json({
-      lstsearchresualt: [
+  it("returns exact-variant seller prices and direct seller click-through links", async () => {
+    const buyUrl = "https://click.emalls.ir/click?itemid=19616381&exid=98765";
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({
+        lstsearchresualt: [
+          { id: 12345, title: "Samsung Galaxy A15 4G 6GB RAM 128GB", price: "۸۹,۰۰۰,۰۰۰", offcount: 12 },
+          { id: 12346, title: "Samsung Galaxy A15 4G 128/6 GB", price: "۸۰,۶۰۰,۰۰۰", offcount: 1 }
+        ]
+      }))
+      .mockResolvedValueOnce(productPage([
+        sellerRow({ priceRial: 810_000_000, name: "فروشگاه صفحه محصول" })
+      ]))
+      .mockResolvedValueOnce(json([
         {
-          id: 12345,
-          title: "گوشی موبایل سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
-          price: "۸۹,۰۰۰,۰۰۰",
-          offcount: 12
+          Shoptitle: "فروشگاه ارزان‌تر",
+          Shopid: 456,
+          Price: 80_600_000,
+          Buyurl: reverse(buyUrl),
+          ismojood: true,
+          Islock: false,
+          endlist: 0,
+          isused: false,
+          refur: false,
+          lastupdate: "۱ ساعت پیش",
+          Itemtitle: "Samsung Galaxy A15 4G 6/128"
         },
         {
-          id: 12346,
-          title: "Samsung Galaxy A15 4G 128/6 GB",
-          price: "۸۰,۶۰۰,۰۰۰",
-          offcount: 1
+          Shoptitle: "فروشگاه ناموجود",
+          Price: 1,
+          Buyurl: reverse(buyUrl),
+          ismojood: false,
+          Islock: true,
+          endlist: 1,
+          isused: false,
+          refur: false,
+          lastupdate: "۱ ساعت پیش"
         }
-      ]
-    }));
+      ]));
     const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search(query);
 
     expect(result.matchedProductTitle).toContain("Galaxy A15 4G");
-    expect(result.offers).toHaveLength(1);
+    expect(result.offers).toHaveLength(2);
+    expect(result.offers.map(offer => offer.priceToman)).toEqual([80_600_000, 81_000_000]);
     expect(result.offers[0]).toMatchObject({
-      priceToman: 80_600_000,
-      url: "https://emalls.ir/%D9%85%D8%B4%D8%AE%D8%B5%D8%A7%D8%AA~id~12346"
+      shop: "فروشگاه ارزان‌تر",
+      url: buyUrl,
+      title: "Samsung Galaxy A15 4G 6/128"
     });
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    const [url, init] = fetcher.mock.calls[0];
-    expect(String(url)).toBe("https://emalls.ir/swservice/site_search");
-    expect(init?.method).toBe("POST");
-    expect(new Headers(init?.headers).get("x-requested-with")).toBe("XMLHttpRequest");
-    expect(new Headers(init?.headers).has("cookie")).toBe(false);
+    expect(result.offers[1].url).toContain("click.emalls.ir/click");
+    expect(result.productUrl).toContain("emalls.ir/");
+    expect(result.shopCount).toBe(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    const [searchUrl, searchInit] = fetcher.mock.calls[0];
+    expect(String(searchUrl)).toBe("https://emalls.ir/swservice/site_search");
+    expect(searchInit?.method).toBe("POST");
+    expect(new Headers(searchInit?.headers).get("x-requested-with")).toBe("XMLHttpRequest");
+    const [offersUrl, offersInit] = fetcher.mock.calls[2];
+    expect(String(offersUrl)).toBe("https://emalls.ir/swservice/webshopproduct/WebShopProduct");
+    expect(new URLSearchParams(String(offersInit?.body)).get("id")).toBe("12346");
   });
 
-  it("rejects wrong RAM or storage", async () => {
+  it("rejects wrong RAM or storage before opening product pages", async () => {
     const fetcher = vi.fn().mockResolvedValue(json({
       lstsearchresualt: [
         { id: 1, title: "Samsung Galaxy A15 4G 6GB RAM 256GB", price: "80,000,000", offcount: 4 },
@@ -67,9 +118,11 @@ describe("EmallsPublicAdapter", () => {
     const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search(query);
     expect(result.matchedProductTitle).toBeNull();
     expect(result.offers).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it("verifies the A15 4G product details when the search title omits the network generation", async () => {
+  it("verifies the SM-A155F 4G chipset on the product page and returns its seller", async () => {
+    const buyUrl = "https://click.emalls.ir/click?itemid=19616381&exid=45678";
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({
         lstsearchresualt: [{
@@ -79,23 +132,25 @@ describe("EmallsPublicAdapter", () => {
           offcount: 1
         }]
       }))
-      .mockResolvedValueOnce(productPage("<html>Samsung Galaxy A15 4G. Chipset: MediaTek Helio G99. RAM 6GB. Storage 128GB.</html>"));
-    const modelCodeQuery = { ...query, model: "SM-A155F" };
-    const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search(modelCodeQuery);
+      .mockResolvedValueOnce(productPage([
+        sellerRow({ priceRial: 806_000_000, name: "فروشندهٔ A15" })
+      ], "Samsung Galaxy A15 4G 128/6 GB", "MediaTek Helio G99"))
+      .mockResolvedValueOnce(json([]));
+    const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search({
+      ...query,
+      model: "SM-A155F"
+    });
 
-    expect(result.matchedProductTitle).toContain("Galaxy A15");
+    expect(result.matchedProductTitle).toContain("Galaxy A15 4G");
     expect(result.offers).toHaveLength(1);
-    expect(result.offers[0].priceToman).toBe(80_600_000);
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    const [searchUrl, searchInit] = fetcher.mock.calls[0];
-    const searchForm = new URLSearchParams(String(searchInit?.body));
+    expect(result.offers[0]).toMatchObject({ priceToman: 80_600_000, shop: "فروشندهٔ A15" });
+    expect(result.offers[0].url).toBe(buyUrl);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    const searchForm = new URLSearchParams(String(fetcher.mock.calls[0][1]?.body));
     expect(searchForm.get("currenturl")).toContain("Galaxy%20A15%204G");
-    expect(String(searchUrl)).toBe("https://emalls.ir/swservice/site_search");
-    expect(String(fetcher.mock.calls[1][0])).toContain("19616381");
-    expect(fetcher.mock.calls[1][1]?.redirect).toBe("follow");
   });
 
-  it("rejects an A15 5G detail page for the SM-A155F 4G model code", async () => {
+  it("rejects an A15 5G product page for the SM-A155F 4G model code", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({
         lstsearchresualt: [{
@@ -105,7 +160,11 @@ describe("EmallsPublicAdapter", () => {
           offcount: 12
         }]
       }))
-      .mockResolvedValueOnce(productPage("<html>Samsung Galaxy A15 5G. MediaTek Dimensity 6100+.</html>"));
+      .mockResolvedValueOnce(productPage(
+        [sellerRow({ priceRial: 890_000_000 })],
+        "Samsung Galaxy A15 5G 128/6 GB",
+        "MediaTek Dimensity 6100+"
+      ));
     const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search({
       ...query,
       model: "SM-A155F"
@@ -113,6 +172,73 @@ describe("EmallsPublicAdapter", () => {
     expect(result.matchedProductTitle).toBeNull();
     expect(result.offers).toEqual([]);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects used, unavailable, stale, and invalid seller offers", async () => {
+    const validUrl = "https://click.emalls.ir/click?itemid=19616381&exid=valid";
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({
+        lstsearchresualt: [{
+          id: 12345,
+          title: "Samsung Galaxy A15 4G 6GB RAM 128GB",
+          price: "۸۹,۰۰۰,۰۰۰",
+          offcount: 4
+        }]
+      }))
+      .mockResolvedValueOnce(productPage([
+        sellerRow({ priceRial: 750_000_000, isUsed: true }),
+        sellerRow({ priceRial: 760_000_000, inStock: false }),
+        sellerRow({ priceRial: 770_000_000, age: "۴ روز پیش" })
+      ]))
+      .mockResolvedValueOnce(json([
+        {
+          Shoptitle: "فروشندهٔ کارکرده",
+          Price: 60_000_000,
+          Buyurl: reverse(validUrl),
+          ismojood: true,
+          Islock: false,
+          endlist: 0,
+          isused: true,
+          refur: false,
+          lastupdate: "۱ ساعت پیش"
+        },
+        {
+          Shoptitle: "فروشندهٔ قفل‌شده",
+          Price: 61_000_000,
+          Buyurl: reverse(validUrl),
+          ismojood: true,
+          Islock: true,
+          endlist: 0,
+          isused: false,
+          refur: false,
+          lastupdate: "۱ ساعت پیش"
+        },
+        {
+          Shoptitle: "فروشندهٔ قدیمی",
+          Price: 62_000_000,
+          Buyurl: reverse(validUrl),
+          ismojood: true,
+          Islock: false,
+          endlist: 0,
+          isused: false,
+          refur: false,
+          lastupdate: "۴ روز پیش"
+        },
+        {
+          Shoptitle: "لینک نامعتبر",
+          Price: 63_000_000,
+          Buyurl: reverse("https://example.com/click"),
+          ismojood: true,
+          Islock: false,
+          endlist: 0,
+          isused: false,
+          refur: false,
+          lastupdate: "۱ ساعت پیش"
+        }
+      ]));
+    const result = await new EmallsPublicAdapter(fetcher as typeof fetch).search(query);
+    expect(result.matchedProductTitle).toBeNull();
+    expect(result.offers).toEqual([]);
   });
 
   it("does not request upstream data for incomplete variants", async () => {
