@@ -1,10 +1,11 @@
 import { TorobPublicAdapter } from "./torob-public-adapter";
 import { DigikalaPublicAdapter } from "./digikala-public-adapter";
+import { EmallsPublicAdapter } from "./emalls-public-adapter";
 import type { DevicePriceQuery } from "./price-provider";
 
 const MAX_REQUEST_BYTES = 4_096;
 const CACHE_TTL_SECONDS = 1_800;
-const DISCLAIMER = "قیمت‌ها تقریبی و از APIهای عمومی ترب یا دیجی‌کالا دریافت می‌شوند؛ پیش از تصمیم‌گیری، قیمت و موجودی را در صفحهٔ فروشنده بررسی کنید.";
+const DISCLAIMER = "قیمت‌ها از منابع عمومی ترب، دیجی‌کالا یا ایمالز دریافت می‌شوند؛ پیش از تصمیم‌گیری، قیمت و موجودی را در صفحهٔ منبع بررسی کنید.";
 
 interface WorkerCache {
   match(request: Request): Promise<Response | undefined>;
@@ -122,63 +123,67 @@ export async function handleIranMarketRequest(request: Request): Promise<Respons
   }
 
   const providers = [
-      { id: "torob-public", adapter: new TorobPublicAdapter() },
-      { id: "digikala-public", adapter: new DigikalaPublicAdapter() }
-    ] as const;
-    const unavailable: string[] = [];
+    { id: "torob-public", adapter: new TorobPublicAdapter() },
+    { id: "digikala-public", adapter: new DigikalaPublicAdapter() },
+    { id: "emalls-public", adapter: new EmallsPublicAdapter() }
+  ] as const;
+  const unavailable: string[] = [];
   const providerErrors: Record<string, string> = {};
-    for (const candidate of providers) {
-      try {
-        const result = await candidate.adapter.search(query);
-        const newPrice = summarize(result, candidate.id);
-        if (!newPrice) continue;
-        const payload = {
-          success: true,
-          query: {
-            brand: query.brand,
-            model: query.model,
-            storage_gb: query.storageGb,
-            ram_gb: query.ramGb,
-            color: query.color || null,
-            market: "IR",
-            currency: "TOMAN"
-          },
-          matched_product: result.matchedProductTitle,
-          product_url: result.productUrl,
-          new_price: newPrice,
-          fetched_at: result.fetchedAt,
-          provider: candidate.id,
-          match_status: "strong_match",
-          disclaimer: DISCLAIMER
-        };
-        const response = json(payload, 200, CACHE_TTL_SECONDS);
-        if (cache) await cache.put(key, response.clone());
-        return response;
-      } catch (failure) {
-        unavailable.push(candidate.id);
-        const message = failure instanceof Error ? failure.message : "provider_unknown_error";
-        providerErrors[candidate.id] = /^[a-z0-9_]{3,80}$/.test(message) ? message : "provider_request_failed";
-      }
+
+  for (const candidate of providers) {
+    try {
+      const result = await candidate.adapter.search(query);
+      const newPrice = summarize(result, candidate.id);
+      if (!newPrice) continue;
+      const payload = {
+        success: true,
+        query: {
+          brand: query.brand,
+          model: query.model,
+          storage_gb: query.storageGb,
+          ram_gb: query.ramGb,
+          color: query.color || null,
+          market: "IR",
+          currency: "TOMAN"
+        },
+        matched_product: result.matchedProductTitle,
+        product_url: result.productUrl,
+        new_price: newPrice,
+        fetched_at: result.fetchedAt,
+        provider: candidate.id,
+        match_status: "strong_match",
+        disclaimer: DISCLAIMER
+      };
+      const response = json(payload, 200, CACHE_TTL_SECONDS);
+      if (cache) await cache.put(key, response.clone());
+      return response;
+    } catch (failure) {
+      unavailable.push(candidate.id);
+      const message = failure instanceof Error ? failure.message : "provider_unknown_error";
+      providerErrors[candidate.id] = /^[a-z0-9_]{3,80}$/.test(message) ? message : "provider_request_failed";
     }
-    return json({
-      success: false,
-      query: {
-        brand: query.brand,
-        model: query.model,
-        storage_gb: query.storageGb,
-        ram_gb: query.ramGb,
-        color: query.color || null,
-        market: "IR",
-        currency: "TOMAN"
-      },
-      matched_product: null,
-      product_url: null,
-      new_price: null,
-      provider: null,
-      attempted_providers: providers.map(item => item.id),
-      unavailable_providers: unavailable,
-      provider_errors: providerErrors,
-      match_status: "no_strong_match",
-      error: unavailable.length === providers.length ? "providers_temporarily_unavailable" : "no_exact_variant_found",
-      disclaimer: DISCLAIMER
-    }, 200);}
+  }
+
+  return json({
+    success: false,
+    query: {
+      brand: query.brand,
+      model: query.model,
+      storage_gb: query.storageGb,
+      ram_gb: query.ramGb,
+      color: query.color || null,
+      market: "IR",
+      currency: "TOMAN"
+    },
+    matched_product: null,
+    product_url: null,
+    new_price: null,
+    provider: null,
+    attempted_providers: providers.map(item => item.id),
+    unavailable_providers: unavailable,
+    provider_errors: providerErrors,
+    match_status: "no_strong_match",
+    error: unavailable.length === providers.length ? "providers_temporarily_unavailable" : "no_exact_variant_found",
+    disclaimer: DISCLAIMER
+  }, 200);
+}
