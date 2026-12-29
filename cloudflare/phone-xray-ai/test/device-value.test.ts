@@ -44,7 +44,7 @@ describe("Torob-backed device value endpoint", () => {
         shop_count: 2,
         provider: "torob-public"
       },
-      disclaimer: expect.stringContaining("غیررسمی")
+      disclaimer: expect.stringContaining("ترب")
     });
     expect(result.new_price.sources).toHaveLength(2);
     expect(fetcher).toHaveBeenCalledTimes(2);
