@@ -46,7 +46,7 @@ function isPrivateOrLocalHostname(hostname: string): boolean {
     host.includes(":")
   ) return true;
   const ipv4 = host.split(".");
-  return ipv4.length === 4 && ipv4.every(part => /^\\d{1,3}$/.test(part) && Number(part) <= 255);
+  return ipv4.length === 4 && ipv4.every(part => /^\d{1,3}$/.test(part) && Number(part) <= 255);
 }
 
 function safeHttpsUrl(value: unknown): string | null {
