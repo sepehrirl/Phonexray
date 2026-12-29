@@ -240,6 +240,7 @@ export default {
         webSearchConfigured: env.WEB_SEARCH_ENABLED === "true" && Boolean(env.AI?.websearch),
         webSearchBindingAvailable: Boolean(env.AI?.websearch),
         marketDataAvailable: true,
+        marketStatus: "experimental",
         marketProvider: "torob-public",
         marketProviderDisclaimer: "Unofficial public endpoints; terms and availability may change.",
         apiVersion: API_VERSION
