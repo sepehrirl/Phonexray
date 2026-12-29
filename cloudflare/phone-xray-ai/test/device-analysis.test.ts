@@ -207,7 +207,9 @@ describe("Iran device analysis endpoint", () => {
         screen: "damaged",
         accessories: "partial",
         functionality: "minor_issue",
-        repairHistory: "repaired"
+        repairHistory: "repaired",
+        screenUsability: "touch_issue",
+        repairComponent: "screen"
       }
     }, "198.51.100.245"), {
       AI: { run: vi.fn(async () => ({ response: modelJson })) },
@@ -222,7 +224,9 @@ describe("Iran device analysis endpoint", () => {
       screen: "damaged",
       accessories: "partial",
       functionality: "minor_issue",
-      repairHistory: "repaired"
+      repairHistory: "repaired",
+      screenUsability: "touch_issue",
+      repairComponent: "screen"
     });
   });
 
@@ -233,14 +237,14 @@ describe("Iran device analysis endpoint", () => {
       ...payload,
       usedCondition: {
         battery: "good", body: "good", screen: "good", accessories: "complete",
-        functionality: "perfect", repairHistory: "none"
+        functionality: "perfect", repairHistory: "none", screenUsability: "unknown", repairComponent: "unknown"
       }
     }, "198.51.100.246"), env);
     const invalidRepairHistory = await worker.fetch(makeRequest({
       ...payload,
       usedCondition: {
         battery: "good", body: "good", screen: "good", accessories: "complete",
-        functionality: "all_work", repairHistory: "secret"
+        functionality: "all_work", repairHistory: "secret", screenUsability: "unknown", repairComponent: "unknown"
       }
     }, "198.51.100.247"), env);
 
