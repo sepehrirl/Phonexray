@@ -64,7 +64,7 @@ describe("Torob-backed device value endpoint", () => {
     expect(result.success).toBe(true);
     expect(result.new_price).toBeNull();
     expect(result.match_status).toBe("no_strong_match");
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("rejects incomplete variant data before any upstream request", async () => {
@@ -91,6 +91,29 @@ describe("Torob-backed device value endpoint", () => {
     expect(response.status).toBe(200);
     expect(result.success).toBe(false);
     expect(result.new_price).toBeNull();
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back to an exact Digikala listing when Torob is blocked", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response("blocked", { status: 490 }))
+      .mockResolvedValueOnce(torobJson({ data: { products: [{
+        id: 12345,
+        title_fa: "گوشی سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
+        default_variant: { price: { selling_price: 89_000_000 } }
+      }] } }));
+    vi.stubGlobal("fetch", fetcher);
+    const response = await worker.fetch(new Request("https://worker.test/v1/device-value/market", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.15" },
+      body: JSON.stringify(body)
+    }), {} as never);
+    const result = await response.json() as Record<string, any>;
+    expect(response.status).toBe(200);
+    expect(result.success).toBe(true);
+    expect(result.provider).toBe("digikala-public");
+    expect(result.new_price).toMatchObject({ min_toman: 8_900_000, median_toman: 8_900_000, max_toman: 8_900_000, shop_count: 1 });
+    expect(result.new_price.sources[0].url).toContain("digikala.com/product/dkp-12345");
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
