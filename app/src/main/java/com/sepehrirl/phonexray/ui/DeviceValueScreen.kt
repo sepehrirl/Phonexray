@@ -344,7 +344,7 @@ fun DeviceValueScreen(
                 onToggle = { expandedSection = if (expandedSection == "used") "" else "used" }
             ) {
                 Card(
-                    modifier = Modifier.fillMaxWidth().animateContentSize(),
+                    modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     shape = RoundedCornerShape(18.dp)
                 ) {
@@ -542,7 +542,7 @@ private fun DeviceValueHero(
     statusUnavailable: Boolean
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         shape = RoundedCornerShape(22.dp)
     ) {
@@ -681,7 +681,7 @@ private fun ConditionPicker(
 @Composable
 private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPersian: Boolean) {
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(19.dp)
     ) {
@@ -741,7 +741,7 @@ private fun MarketOfferRow(offer: IranMarketOffer, isPersian: Boolean, onOpen: (
 @Composable
 private fun MarketMessage(title: String, description: String) {
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(18.dp)
     ) {
@@ -755,7 +755,7 @@ private fun MarketMessage(title: String, description: String) {
 @Composable
 private fun AnalysisSummaryCard(report: IranDeviceValueAnalysis, isPersian: Boolean) {
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         shape = RoundedCornerShape(21.dp)
     ) {
@@ -779,7 +779,7 @@ private fun MarketWebSourceRow(
     onOpen: (String) -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable { onOpen(source.url) },
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().clickable { onOpen(source.url) },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(15.dp)
     ) {
@@ -800,7 +800,7 @@ private fun AnalysisSection(title: String, description: String, footnote: String
         mutableStateOf(title == "تحلیل سخت‌افزار" || title == "Hardware analysis")
     }
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp)
     ) {
