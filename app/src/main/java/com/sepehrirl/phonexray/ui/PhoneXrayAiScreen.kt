@@ -264,7 +264,7 @@ fun PhoneXrayAiScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
         ) {
@@ -281,7 +281,7 @@ fun PhoneXrayAiScreen(
                         Icons.Default.AutoAwesome,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(10.dp).size(23.dp)
+                        modifier = Modifier.phoneXrayMotion().padding(10.dp).size(23.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -320,7 +320,7 @@ fun PhoneXrayAiScreen(
             exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 4 }
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
@@ -339,7 +339,7 @@ fun PhoneXrayAiScreen(
 
         if (waitingForHealthSharing && !includeDiagnostics && !needsDeviceConsent) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.tertiaryContainer
             ) {
@@ -402,7 +402,7 @@ fun PhoneXrayAiScreen(
                                             else -> Icons.Default.Wifi
                                         }
                                         Surface(
-                                            modifier = Modifier.weight(1f).clickable { draft = prompt },
+                                            modifier = Modifier.phoneXrayMotion().weight(1f).clickable { draft = prompt },
                                             shape = RoundedCornerShape(17.dp),
                                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f),
                                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
@@ -478,7 +478,7 @@ fun PhoneXrayAiScreen(
             exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { it / 3 }
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 color = MaterialTheme.colorScheme.errorContainer,
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -510,7 +510,7 @@ fun PhoneXrayAiScreen(
         }
 
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
             shape = RoundedCornerShape(25.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
@@ -736,7 +736,7 @@ private fun AiSuggestedPrompts(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { suggestion ->
                     Surface(
-                        modifier = Modifier.weight(1f).clickable { onSelect(suggestion.text) },
+                        modifier = Modifier.phoneXrayMotion().weight(1f).clickable { onSelect(suggestion.text) },
                         shape = RoundedCornerShape(15.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
@@ -789,7 +789,7 @@ private fun AiMessageBubble(
 ) {
     val user = message.role == "user"
     Surface(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         color = if (user) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
         shape = RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = if (user) 21.dp else 6.dp, bottomEnd = if (user) 6.dp else 21.dp),
         border = if (user) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f))
@@ -799,7 +799,7 @@ private fun AiMessageBubble(
                 Surface(
                     shape = CircleShape,
                     color = if (user) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(23.dp)
+                    modifier = Modifier.phoneXrayMotion().size(23.dp)
                 ) {
                     Icon(
                         if (user) Icons.Default.Devices else Icons.Default.AutoAwesome,
