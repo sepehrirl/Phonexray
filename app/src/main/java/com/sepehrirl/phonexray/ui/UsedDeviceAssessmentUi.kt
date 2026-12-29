@@ -182,6 +182,7 @@ internal fun UsedDeviceAssessmentPanel(
 ) {
     val questions = usedDeviceQuestions(answers)
     val currentStep = step.coerceIn(0, questions.lastIndex)
+    val question = questions[currentStep]
 
     Card(
         modifier = modifier.fillMaxWidth().animateContentSize(),
