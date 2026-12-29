@@ -61,7 +61,7 @@ describe("Torob-backed device value endpoint", () => {
       body: JSON.stringify(body)
     }), {} as never);
     const result = await response.json() as Record<string, any>;
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
     expect(result.new_price).toBeNull();
     expect(result.match_status).toBe("no_strong_match");
     expect(fetcher).toHaveBeenCalledTimes(2);
