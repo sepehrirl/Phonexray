@@ -14,6 +14,7 @@ internal fun isExactDigikalaVariant(
 ): Boolean {
     if (title.isBlank() || brand.isBlank() || model.isBlank() || ramGb <= 0 || storageGb <= 0) return false
     val normalizedTitle = normalizeMarketMatchText(title)
+    if (isUsedMarketProductTitle(normalizedTitle)) return false
     if (!brandAliases(brand).any { normalizeMarketMatchText(it) in normalizedTitle }) return false
 
     val modelAliases = modelAliases(model)
@@ -30,6 +31,12 @@ internal fun isExactDigikalaVariant(
 internal fun isKnownDigikalaModelCode(model: String): Boolean {
     val normalized = normalizeMarketMatchText(model).replace(" ", "")
     return normalized == "sma155f" || normalized == "sma156b"
+}
+
+internal fun isUsedMarketProductTitle(title: String): Boolean {
+    val normalized = normalizeMarketMatchText(title)
+    return listOf("کارکرده", "دست دوم", "استوک", "used", "refurbished", "renewed")
+        .any { normalizeMarketMatchText(it) in normalized }
 }
 
 internal fun normalizeMarketMatchText(value: String): String {
