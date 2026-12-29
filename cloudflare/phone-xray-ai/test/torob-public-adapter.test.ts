@@ -34,7 +34,7 @@ describe("TorobPublicAdapter", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it("verifies Samsung model codes against Torob product details before returning a price", async () => {
+  it("prices an explicit Galaxy A15 4G listing for SM-A155F without requiring the raw code in details", async () => {
     const modelCodeQuery: DevicePriceQuery = {
       brand: "Samsung",
       model: "SM-A155F",
@@ -45,43 +45,38 @@ describe("TorobPublicAdapter", () => {
       .mockResolvedValueOnce(json({ results: [
         {
           random_key: "7967a011-342b-40ff-8023-dc1668e479f7",
-          name1: "گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت دو سیم‌کارت ویتنام",
+          name1: "گوشی سامسونگ Galaxy A15 4G حافظه ۱۲۸ رم ۶ گیگابایت",
           name2: ""
         }
       ] }))
-      .mockResolvedValueOnce(json({
-        key_specs: [{ key: "حافظه داخلی", value: "128 گیگابایت" }, { key: "رم", value: "6 گیگابایت" }],
-        seller_items: [{ name1: "گوشی موبایل سامسونگ SAMSUNG A15 6/128GB SM-A155F/DSN Yellow" }]
-      }))
       .mockResolvedValueOnce(json({ results: [
         { shop_name: "فروشگاه اول", price: 79_000_000, page_url: "https://torob.com/p/seller-product/", availability: true, is_price_unreliable: false }
       ] }));
     const adapter = new TorobPublicAdapter(fetcher as typeof fetch, "https://api.torob.com");
     const result = await adapter.search(modelCodeQuery);
-    expect(result.matchedProductTitle).toContain("Galaxy A15");
+    expect(result.matchedProductTitle).toContain("Galaxy A15 4G");
     expect(result.offers).toHaveLength(1);
     expect(result.offers[0].priceToman).toBe(79_000_000);
-    expect(String(fetcher.mock.calls[1][0])).toContain("/v4/base-product/details/");
-    expect(String(fetcher.mock.calls[2][0])).toContain("/v4/base-product/sellers/");
+    expect(String(fetcher.mock.calls[1][0])).toContain("/v4/base-product/sellers/");
+    expect(String(fetcher.mock.calls[1][0])).toContain("list_type=products_info");
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects a model-code candidate when Torob details do not expose that exact code", async () => {
+  it("rejects an SM-A155F candidate when the title does not explicitly identify the 4G variant", async () => {
     const modelCodeQuery: DevicePriceQuery = {
       brand: "Samsung",
       model: "SM-A155F",
       storageGb: 128,
       ramGb: 6
     };
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({ results: [
-        { random_key: "7967a011-342b-40ff-8023-dc1668e479f7", name1: "گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", name2: "" }
-      ] }))
-      .mockResolvedValueOnce(json({ key_specs: [{ key: "حافظه داخلی", value: "128 گیگابایت" }] }));
+    const fetcher = vi.fn().mockResolvedValueOnce(json({ results: [
+      { random_key: "7967a011-342b-40ff-8023-dc1668e479f7", name1: "گوشی سامسونگ Galaxy A15 حافظه ۱۲۸ رم ۶ گیگابایت", name2: "" }
+    ] }));
     const adapter = new TorobPublicAdapter(fetcher as typeof fetch, "https://api.torob.com");
     const result = await adapter.search(modelCodeQuery);
     expect(result.matchedProductTitle).toBeNull();
     expect(result.offers).toEqual([]);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("returns no match when RAM or storage is absent from the candidate title", async () => {
