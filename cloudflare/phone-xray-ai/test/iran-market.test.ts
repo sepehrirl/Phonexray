@@ -20,7 +20,7 @@ describe("Iran market offer normalization", () => {
       valid(),
       valid({ providerId: "other", priceToman: 8_700_000, url: "https://market.example/item/2" }),
       valid({ modelKey: "samsung-sm-a155f-256gb" }),
-      valid({ observedAt: "2026-12-28T00:00:00.000Z" }),
+      valid({ observedAt: "2026-12-27T00:00:00.000Z" }),
       valid({ observedAt: "2026-12-29T13:00:00.000Z" }),
       valid({ priceToman: 0 }),
       valid({ priceToman: -100 }),
