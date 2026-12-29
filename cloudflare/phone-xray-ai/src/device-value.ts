@@ -1,9 +1,10 @@
 import { TorobPublicAdapter } from "./torob-public-adapter";
+import { DigikalaPublicAdapter } from "./digikala-public-adapter";
 import type { DevicePriceQuery } from "./price-provider";
 
 const MAX_REQUEST_BYTES = 4_096;
 const CACHE_TTL_SECONDS = 1_800;
-const DISCLAIMER = "قیمت‌ها تقریبی و از منبع غیررسمی هستند. همیشه در ترب تأیید کنید.";
+const DISCLAIMER = "قیمت‌ها تقریبی و از APIهای عمومی ترب یا دیجی‌کالا دریافت می‌شوند؛ پیش از تصمیم‌گیری، قیمت و موجودی را در صفحهٔ فروشنده بررسی کنید.";
 
 interface WorkerCache {
   match(request: Request): Promise<Response | undefined>;
@@ -68,7 +69,7 @@ function parseQuery(value: unknown): DevicePriceQuery | null {
 }
 
 function cacheRequest(query: DevicePriceQuery): Request {
-  const url = new URL("https://phonexray-price-cache.internal/v1/torob-public");
+  const url = new URL("https://phonexray-price-cache.internal/v1/iran-market");
   url.search = new URLSearchParams({
     brand: query.brand,
     model: query.model,
@@ -79,7 +80,7 @@ function cacheRequest(query: DevicePriceQuery): Request {
   return new Request(url.toString(), { method: "GET" });
 }
 
-function summarize(result: Awaited<ReturnType<TorobPublicAdapter["search"]>>) {
+function summarize(result: Awaited<ReturnType<TorobPublicAdapter["search"]>>, provider: string) {
   const prices = result.offers.map(offer => offer.priceToman).sort((a, b) => a - b);
   if (!result.matchedProductTitle || prices.length === 0) return null;
   const middle = Math.floor(prices.length / 2);
@@ -99,7 +100,7 @@ function summarize(result: Awaited<ReturnType<TorobPublicAdapter["search"]>>) {
       title: offer.title,
       observed_at: offer.observedAt
     })),
-    provider: "torob-public",
+    provider,
     confidence: result.confidence
   };
 }
@@ -121,33 +122,42 @@ export async function handleIranMarketRequest(request: Request): Promise<Respons
   }
 
   try {
-    const provider = new TorobPublicAdapter();
-    const result = await provider.search(query);
-    const newPrice = summarize(result);
-    const payload = {
-      success: true,
-      query: {
-        brand: query.brand,
-        model: query.model,
-        storage_gb: query.storageGb,
-        ram_gb: query.ramGb,
-        color: query.color || null,
-        market: "IR",
-        currency: "TOMAN"
-      },
-      matched_product: result.matchedProductTitle,
-      product_url: result.productUrl,
-      new_price: newPrice,
-      fetched_at: result.fetchedAt,
-      provider: "torob-public",
-      match_status: newPrice ? "strong_match" : "no_strong_match",
-      disclaimer: DISCLAIMER
-    };
-    const response = json(payload, 200, CACHE_TTL_SECONDS);
-    if (cache && newPrice) await cache.put(key, response.clone());
-    return response;
-  } catch {
-    // Do not retry around bot checks, rate limits, or provider errors.
+    const providers = [
+      { id: "torob-public", adapter: new TorobPublicAdapter() },
+      { id: "digikala-public", adapter: new DigikalaPublicAdapter() }
+    ] as const;
+    const unavailable: string[] = [];
+    for (const candidate of providers) {
+      try {
+        const result = await candidate.adapter.search(query);
+        const newPrice = summarize(result, candidate.id);
+        if (!newPrice) continue;
+        const payload = {
+          success: true,
+          query: {
+            brand: query.brand,
+            model: query.model,
+            storage_gb: query.storageGb,
+            ram_gb: query.ramGb,
+            color: query.color || null,
+            market: "IR",
+            currency: "TOMAN"
+          },
+          matched_product: result.matchedProductTitle,
+          product_url: result.productUrl,
+          new_price: newPrice,
+          fetched_at: result.fetchedAt,
+          provider: candidate.id,
+          match_status: "strong_match",
+          disclaimer: DISCLAIMER
+        };
+        const response = json(payload, 200, CACHE_TTL_SECONDS);
+        if (cache) await cache.put(key, response.clone());
+        return response;
+      } catch {
+        unavailable.push(candidate.id);
+      }
+    }
     return json({
       success: false,
       query: {
@@ -159,10 +169,13 @@ export async function handleIranMarketRequest(request: Request): Promise<Respons
         market: "IR",
         currency: "TOMAN"
       },
+      matched_product: null,
+      product_url: null,
       new_price: null,
-      provider: "torob-public",
-      error: "provider_temporarily_unavailable",
+      provider: null,
+      attempted_providers: providers.map(item => item.id),
+      unavailable_providers: unavailable,
+      match_status: "no_strong_match",
+      error: unavailable.length === providers.length ? "providers_temporarily_unavailable" : "no_exact_variant_found",
       disclaimer: DISCLAIMER
-    }, 200);
-  }
-}
+    }, 200);}
