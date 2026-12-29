@@ -43,8 +43,8 @@ describe("Iran device analysis endpoint", () => {
       market: "IR",
       currency: "TOMAN",
       aiAvailable: true,
-      marketDataAvailable: false,
-      marketStatus: "provider_fallback_configured",
+      marketDataAvailable: true,
+      marketStatus: "live_provider_integration",
       marketProvider: "torob-public+digikala-public+emalls-public",
       marketProviders: ["torob-public", "digikala-public", "emalls-public"]
     });
