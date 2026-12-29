@@ -76,7 +76,7 @@ describe("Cloudflare Web Search integration", () => {
   it("lets PhoneXray AI decide to search and returns source-attributed answers", async () => {
     const run = vi.fn()
       .mockResolvedValueOnce({
-        tool_calls: [{ name: "web_search", arguments: { query: "Samsung Galaxy A15 latest support" } }]
+        tool_calls: [{ id: "call-search-1", type: "function", function: { name: "web_search", arguments: JSON.stringify({ query: "Samsung Galaxy A15 latest support" }) } }]
       })
       .mockResolvedValueOnce({ response: "طبق منابع پیدا‌شده، وضعیت را با تاریخ منبع بررسی کن." });
     const websearch = vi.fn(async (_input: { gatewayId: string; query: string; provider: string; limit: number; byokAlias?: string }) => new Response(JSON.stringify(searchResult), {
@@ -97,6 +97,18 @@ describe("Cloudflare Web Search integration", () => {
       limit: 5
     }));
     expect(run).toHaveBeenCalledTimes(2);
+    const followUpMessages = run.mock.calls[1][1].messages;
+    expect(followUpMessages).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        role: "assistant",
+        tool_calls: [expect.objectContaining({ id: "call-search-1" })]
+      }),
+      expect.objectContaining({
+        role: "tool",
+        tool_call_id: "call-search-1",
+        name: "web_search"
+      })
+    ]));
     expect(body.reply).toContain("https://security.samsungmobile.com/workScope.smsb");
   });
 
@@ -131,7 +143,7 @@ describe("Cloudflare Web Search integration", () => {
   it("falls back to the secondary model if the post-search completion fails", async () => {
     const run = vi.fn()
       .mockResolvedValueOnce({
-        tool_calls: [{ name: "web_search", arguments: { query: "Android security update" } }]
+        tool_calls: [{ id: "call-search-2", type: "function", function: { name: "web_search", arguments: JSON.stringify({ query: "Android security update" }) } }]
       })
       .mockRejectedValueOnce(new Error("primary completion failed"))
       .mockResolvedValueOnce({ response: "پاسخ مدل جایگزین." });
