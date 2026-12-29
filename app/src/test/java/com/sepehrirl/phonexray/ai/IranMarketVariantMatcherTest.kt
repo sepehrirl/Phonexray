@@ -52,6 +52,12 @@ class IranMarketVariantMatcherTest {
     }
 
     @Test
+    fun acceptsCompactRamStorageNotationWithGbSuffixes() {
+        assertTrue(isExactDigikalaVariant("Samsung Galaxy A15 4G 6GB/128GB", "Samsung", "Galaxy A15 4G", 6, 128))
+        assertTrue(isExactDigikalaVariant("Samsung Galaxy A15 4G 6/128", "Samsung", "Galaxy A15 4G", 6, 128))
+    }
+
+    @Test
     fun rejectsUsedAndRefurbishedListingsEvenWhenVariantMatches() {
         val titles = listOf(
             "Samsung Galaxy A15 4G 6GB RAM 128GB کارکرده",
