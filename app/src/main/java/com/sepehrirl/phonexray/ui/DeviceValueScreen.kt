@@ -523,7 +523,7 @@ private fun DeviceValueHero(
                 }
             }
             Text(
-                if (isPersian) "مشخصات واقعی اندروید، تحلیل سخت‌افزار و داده‌های بازار ایران در یک گزارش." else "Android-reported facts, hardware analysis and Iranian market data in one report.",
+                if (isPersian) "مشخصات واقعی اندروید، جست‌وجوی وب و بررسی بازار ایران در یک گزارش." else "Android-reported facts, web research and Iranian market checks in one report.",
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.84f),
                 fontSize = 12.sp,
                 lineHeight = 18.sp
@@ -544,11 +544,20 @@ private fun DeviceValueHero(
                 ServiceStatusPill(
                     modifier = Modifier.weight(1f),
                     label = when {
-                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "بازار متصل" else "Market connected"
+                        serviceStatus?.marketDataAvailable == true -> if (isPersian) "قیمت متصل" else "Price feed"
                         serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی بازار…" else "Checking market…"
-                        else -> if (isPersian) "منبع قیمت متصل نیست" else "No price feed"
+                        else -> if (isPersian) "قیمت متصل نیست" else "No price feed"
                     },
                     active = serviceStatus?.marketDataAvailable == true
+                )
+                ServiceStatusPill(
+                    modifier = Modifier.weight(1f),
+                    label = when {
+                        serviceStatus?.webSearchAvailable == true -> if (isPersian) "جست‌وجوی وب" else "Web search"
+                        serviceStatus == null && !statusUnavailable -> if (isPersian) "بررسی وب…" else "Checking web…"
+                        else -> if (isPersian) "جست‌وجو خاموش" else "Search off"
+                    },
+                    active = serviceStatus?.webSearchAvailable == true
                 )
             }
         }
