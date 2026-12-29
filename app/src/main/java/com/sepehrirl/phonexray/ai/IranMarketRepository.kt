@@ -35,7 +35,9 @@ data class IranMarketSnapshot(
     val generatedAtEpochMs: Long,
     val newPrices: IranMarketPriceSummary,
     val usedPrices: IranMarketPriceSummary,
-    val offers: List<IranMarketOffer>
+    val offers: List<IranMarketOffer>,
+    val researchOnly: Boolean,
+    val webSources: List<DeviceWebSource>
 )
 
 class IranMarketRepository {
@@ -108,7 +110,18 @@ class IranMarketRepository {
                                 }
                             }
                         }
-                    }.orEmpty()
+                    }.orEmpty(),
+                    researchOnly = response.optString("status") == "research_only",
+                    webSources = response.optJSONObject("webResearch")?.optJSONArray("items")?.let { array ->
+                        (0 until array.length()).mapNotNull { index ->
+                            array.optJSONObject(index)?.let { source ->
+                                val title = source.optString("title").trim().take(180)
+                                val url = source.optString("url").trim().take(2_048)
+                                if (title.isBlank() || !url.startsWith("https://")) null
+                                else DeviceWebSource(title, url, source.optString("description").trim().take(600))
+                            }
+                        }
+                    }?.take(6).orEmpty()
                 )
             } catch (failure: IranMarketException) {
                 throw failure
