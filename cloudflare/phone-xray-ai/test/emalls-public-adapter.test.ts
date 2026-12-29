@@ -106,6 +106,7 @@ describe("EmallsPublicAdapter", () => {
     const [offersUrl, offersInit] = fetcher.mock.calls[2];
     expect(String(offersUrl)).toBe("https://emalls.ir/swservice/webshopproduct/WebShopProduct");
     expect(new URLSearchParams(String(offersInit?.body)).get("id")).toBe("12346");
+    expect(new URLSearchParams(String(offersInit?.body)).get("startfrom")).toBe("0");
   });
 
   it("rejects wrong RAM or storage before opening product pages", async () => {
