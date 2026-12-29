@@ -12,6 +12,15 @@ export function normalizeTorobText(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+const USED_PRODUCT_MARKERS = [
+  "کارکرده", "دست دوم", "استوک", "used", "refurbished", "renewed"
+];
+
+export function isUsedProductTitle(candidateTitle: string): boolean {
+  const normalized = normalizeTorobText(candidateTitle);
+  return USED_PRODUCT_MARKERS.some(marker => normalized.includes(normalizeTorobText(marker)));
+}
+
 function brandMatches(title: string, brand: string): boolean {
   const aliases: Record<string, string[]> = {
     samsung: ["samsung", "سامسونگ"],
@@ -66,7 +75,7 @@ export function isTorobProductCandidate(candidateTitle: string, query: DevicePri
   const fullQuery = `${normalizeTorobText(query.brand)} ${normalizedModel}`;
   const code = Object.entries(MODEL_CODE_CANDIDATES).find(([key]) => fullQuery.includes(key));
   const candidates = code ? [normalizedModel, ...code[1].aliases.map(normalizeTorobText)] : [normalizedModel];
-  if (!title || !brandMatches(title, query.brand) ||
+  if (!title || isUsedProductTitle(title) || !brandMatches(title, query.brand) ||
       !candidates.some(candidate => title.includes(candidate))) return false;
   if (code?.[1].rejectMarkers?.some(marker => title.includes(normalizeTorobText(marker)))) return false;
   return hasStorage(title, query.storageGb) && hasRam(title, query.ramGb, query.storageGb);
@@ -87,7 +96,7 @@ export function isStrongTorobProductMatch(candidateTitle: string, query: DeviceP
   const fullQuery = `${normalizedBrand} ${model}`;
   const aliasEntry = Object.entries(knownModelAliases).find(([code]) => fullQuery.includes(code));
   const modelCandidates = [model, ...(aliasEntry?.[1] ?? []).map(normalizeTorobText)].filter(Boolean);
-  if (!title || modelCandidates.length === 0 || !brandMatches(title, query.brand) ||
+  if (!title || isUsedProductTitle(title) || modelCandidates.length === 0 || !brandMatches(title, query.brand) ||
       !modelCandidates.some(candidate => title.includes(candidate))) return false;
   return hasStorage(title, query.storageGb) && hasRam(title, query.ramGb, query.storageGb);
 }
