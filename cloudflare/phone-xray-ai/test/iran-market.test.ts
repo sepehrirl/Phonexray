@@ -30,6 +30,11 @@ describe("Torob exact variant matching", () => {
     expect(isTorobProductCandidate("گوشی سامسونگ Galaxy A15 حافظه ۲۵۶ رم ۶ گیگابایت", modelCodeQuery)).toBe(false);
   });
 
+  it("accepts compact RAM/storage notation with GB suffixes", () => {
+    expect(isTorobProductCandidate("Samsung Galaxy A15 4G 6GB/128GB", query)).toBe(true);
+    expect(isTorobProductCandidate("Samsung Galaxy A15 4G 6/128", query)).toBe(true);
+  });
+
   it("supports Persian brand spelling when the model and variant are explicit", () => {
     expect(isStrongTorobProductMatch("گوشی سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت", query)).toBe(true);
   });
