@@ -289,52 +289,66 @@ fun DeviceValueScreen(
         }
 
         item {
-            SectionTitle(if (isPersian) "وضعیت گوشی کارکرده" else "Used-device condition", if (isPersian) "این موارد را خودت انتخاب کن؛ PhoneXray وضعیت ظاهری را از راه دور تشخیص نمی‌دهد." else "Select these yourself. PhoneXray cannot remotely inspect physical condition.")
-            ConditionPicker(
-                title = if (isPersian) "وضعیت باتری" else "Battery condition",
-                selected = batteryCondition,
-                options = listOf(
-                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
-                    "good" to if (isPersian) "خوب" else "Good",
-                    "worn" to if (isPersian) "ضعیف" else "Worn"
-                ),
-                onSelect = { batteryCondition = it }
+            SectionTitle(
+                if (isPersian) "وضعیت گوشی کارکرده" else "Used-device condition",
+                if (isPersian) "چهار مورد را خودت مشخص کن؛ هیچ‌کدام از راه دور حدس زده نمی‌شوند." else "Choose these four details yourself. None are guessed remotely."
             )
-            ConditionPicker(
-                title = if (isPersian) "وضعیت بدنه" else "Body condition",
-                selected = bodyCondition,
-                options = listOf(
-                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
-                    "good" to if (isPersian) "خوب" else "Good",
-                    "fair" to if (isPersian) "معمولی" else "Fair",
-                    "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
-                ),
-                onSelect = { bodyCondition = it }
-            )
-            ConditionPicker(
-                title = if (isPersian) "وضعیت نمایشگر" else "Display condition",
-                selected = screenCondition,
-                options = listOf(
-                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
-                    "good" to if (isPersian) "خوب" else "Good",
-                    "fair" to if (isPersian) "معمولی" else "Fair",
-                    "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
-                ),
-                onSelect = { screenCondition = it }
-            )
-            ConditionPicker(
-                title = if (isPersian) "لوازم همراه" else "Included accessories",
-                selected = accessoriesCondition,
-                options = listOf(
-                    "unknown" to if (isPersian) "نامشخص" else "Unknown",
-                    "complete" to if (isPersian) "کامل" else "Complete",
-                    "partial" to if (isPersian) "ناقص" else "Partial"
-                ),
-                onSelect = { accessoriesCondition = it }
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth().animateContentSize(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    ConditionPicker(
+                        title = if (isPersian) "باتری" else "Battery",
+                        selected = batteryCondition,
+                        options = listOf(
+                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                            "good" to if (isPersian) "خوب" else "Good",
+                            "worn" to if (isPersian) "فرسوده" else "Worn"
+                        ),
+                        onSelect = { batteryCondition = it }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ConditionPicker(
+                        title = if (isPersian) "بدنه" else "Body",
+                        selected = bodyCondition,
+                        options = listOf(
+                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                            "good" to if (isPersian) "خوب" else "Good",
+                            "fair" to if (isPersian) "معمولی" else "Fair",
+                            "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
+                        ),
+                        onSelect = { bodyCondition = it }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ConditionPicker(
+                        title = if (isPersian) "نمایشگر" else "Display",
+                        selected = screenCondition,
+                        options = listOf(
+                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                            "good" to if (isPersian) "خوب" else "Good",
+                            "fair" to if (isPersian) "معمولی" else "Fair",
+                            "damaged" to if (isPersian) "آسیب‌دیده" else "Damaged"
+                        ),
+                        onSelect = { screenCondition = it }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ConditionPicker(
+                        title = if (isPersian) "لوازم همراه" else "Accessories",
+                        selected = accessoriesCondition,
+                        options = listOf(
+                            "unknown" to if (isPersian) "نمی‌دانم" else "Unknown",
+                            "complete" to if (isPersian) "کامل" else "Complete",
+                            "partial" to if (isPersian) "ناقص" else "Partial"
+                        ),
+                        onSelect = { accessoriesCondition = it }
+                    )
+                }
+            }
             MarketMessage(
-                title = if (isPersian) "شفافیت تخمین" else "Estimate transparency",
-                description = if (isPersian) "وضعیت انتخابی تو در گزارش ثبت می‌شود؛ اما تا وقتی آگهی‌های کارکرده با شرایط مشابه و منبع معتبر وجود نداشته باشد، قیمت اختصاصی برای گوشی تو محاسبه نمی‌کنیم." else "Your selections are included in the report, but no personalized price is calculated without verified listings in comparable condition."
+                title = if (isPersian) "قیمت شخصی‌سازی‌شده" else "Personalized estimate",
+                description = if (isPersian) "این انتخاب‌ها در گزارش ثبت می‌شوند؛ قیمت اختصاصی فقط وقتی محاسبه می‌شود که آگهی‌های معتبر با شرایط مشابه وجود داشته باشند." else "These choices are included in your report. A personalized estimate requires verified listings in comparable condition."
             )
         }
 
@@ -361,7 +375,7 @@ fun DeviceValueScreen(
                 AnalysisSummaryCard(report, isPersian)
                 AnalysisSection(
                     title = if (isPersian) "تحلیل سخت‌افزار" else "Hardware analysis",
-                    description = report.hardware.joinToString("\n\n") { "• ${it.title}: ${it.assessment}" }.ifBlank {
+                    description = report.hardware.joinToString("\n\n") { item -> "• ${item.title}: ${item.assessment}" + item.evidenceKeys.takeIf { it.isNotEmpty() }?.let { keys -> "\n  " + (if (isPersian) "مبنای گزارش: " else "Evidence: ") + keys.joinToString("، ") }.orEmpty() }.ifBlank {
                         if (isPersian) "دادهٔ کافی برای تحلیل جزئیات سخت‌افزار موجود نیست." else "There is not enough evidence for detailed hardware analysis."
                     }
                 )
