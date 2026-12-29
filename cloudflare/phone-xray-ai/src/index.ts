@@ -309,7 +309,13 @@ export default {
             items: searchResult.items
           })
         };
-        result = await runModel(model, [...messages, toolMessage], false);
+        try {
+          result = await runModel(model, [...messages, toolMessage], false);
+        } catch (primaryFailure) {
+          if (model === fallbackModel) throw primaryFailure;
+          model = fallbackModel;
+          result = await runModel(fallbackModel, [...messages, toolMessage], false);
+        }
       }
 
       const choiceContent = result?.choices?.[0]?.message?.content;
