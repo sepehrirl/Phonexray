@@ -226,8 +226,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ بررسی قیمت" else "Allow market lookup") },
             text = {
                 Text(
-                    if (isPersian) "نام سازنده، مدل و ظرفیت RAM و حافظهٔ داخلیِ قابل‌تشخیص ابتدا برای جست‌وجوی قیمت به API عمومی ترب فرستاده می‌شود؛ اگر ترب پاسخ قابل‌استفاده ندهد یا تطبیق دقیقی پیدا نشود، همین مشخصات برای جست‌وجوی جایگزین به API عمومی دیجی‌کالا فرستاده می‌شود. هیچ شناسهٔ منحصربه‌فرد یا اطلاعات شخصی ارسال نمی‌شود. قیمت و موجودی را پیش از تصمیم‌گیری در صفحهٔ منبع بررسی کن."
-                    else "The reported brand, model, RAM and storage capacities are sent first to Torob's public API. If it is unavailable or has no exact match, the same specifications are sent to Digikala's public API as a fallback. No unique device identifier or personal data is sent. Confirm price and availability on the source page."
+                    if (isPersian) "نام سازنده، مدل و ظرفیت RAM و حافظه ابتدا برای استعلام به سرویس PhoneXray و API عمومی ترب فرستاده می‌شود. اگر نتیجهٔ دقیق به دست نیاید، خود گوشی API عمومی دیجی‌کالا را با نام سازنده و مدل جست‌وجو می‌کند و RAM و حافظه را روی دستگاه برای تطبیق دقیق بررسی می‌کند. هیچ شناسهٔ یکتای گوشی یا اطلاعات شخصی ارسال نمی‌شود. قیمت و موجودی را در صفحهٔ منبع بررسی کن."
+                    else "The brand, model, RAM and storage are sent to PhoneXray's service and Torob's public API for the initial lookup. If no exact result is returned, the device searches Digikala's public API using only the brand and model, then checks RAM and storage locally for an exact match. No unique device identifier or personal data is sent. Confirm price and availability on the source page."
                 )
             },
             confirmButton = {
@@ -245,8 +245,8 @@ fun DeviceValueScreen(
             title = { Text(if (isPersian) "اجازهٔ تحلیل هوشمند دستگاه" else "Allow device analysis") },
             text = {
                 Text(
-                    if (isPersian) "خلاصهٔ مشخصات فنی و وضعیت انتخابی گوشی کارکرده برای تحلیل به PhoneXray ارسال می‌شود. اگر قبلاً اجازهٔ بررسی قیمت را داده باشی، فقط سازنده، مدل و ظرفیت RAM و حافظه دوباره از API عمومی ترب و در صورت نیاز دیجی‌کالا استعلام می‌شود تا گزارش ارزش خرید به دادهٔ بازار متصل شود. شناسهٔ یکتا یا اطلاعات شخصی ارسال نمی‌شود؛ قیمت و پشتیبانی بدون منبع معتبر حدس زده نخواهد شد."
-                    else "A summary of device specifications and your used-device condition is sent to PhoneXray for analysis. If you previously allowed market lookup, only brand, model, RAM and storage are queried from Torob and, if needed, Digikala public APIs to ground the value report. No unique device identifier or personal data is sent; prices and support are never guessed without sources."
+                    if (isPersian) "خلاصهٔ مشخصات فنی و وضعیت انتخابی گوشی کارکرده برای تحلیل به PhoneXray ارسال می‌شود. اگر قبلاً اجازهٔ بررسی قیمت را داده باشی، سازنده، مدل و ظرفیت RAM و حافظه برای استعلام ترب به سرویس فرستاده می‌شوند؛ در مسیر مستقیم دیجی‌کالا فقط سازنده و مدل جست‌وجو می‌شوند و ظرفیت‌ها روی گوشی تطبیق داده می‌شوند. شناسهٔ یکتا یا اطلاعات شخصی ارسال نمی‌شود؛ قیمت و پشتیبانی بدون منبع معتبر حدس زده نخواهد شد."
+                    else "A summary of device specifications and your used-device condition is sent to PhoneXray for analysis. If you previously allowed market lookup, brand, model, RAM and storage are sent for the Torob lookup; the direct Digikala fallback searches by brand and model, then checks the capacities on-device. No unique device identifier or personal data is sent; prices and support are never guessed without sources."
                 )
             },
             confirmButton = {
