@@ -92,7 +92,7 @@ function summarize(result: Awaited<ReturnType<TorobPublicAdapter["search"]>>, pr
     min_toman: prices[0],
     median_toman: median,
     max_toman: prices[prices.length - 1],
-    shop_count: new Set(result.offers.map(offer => offer.shop)).size,
+    shop_count: result.shopCount ?? new Set(result.offers.map(offer => offer.shop)).size,
     fetched_at: result.fetchedAt,
     sources: result.offers.map(offer => ({
       shop: offer.shop,
