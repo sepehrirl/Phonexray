@@ -154,6 +154,9 @@ export default {
       return json({ status: "ok", service: "phone-xray-ai", apiVersion: API_VERSION });
     }
     if (url.pathname === "/v1/device-value/market") {
+      if (isRateLimited(request)) {
+        return error("rate_limited", "Too many requests. Please try again shortly.", 429);
+      }
       return handleIranMarketRequest(request, env);
     }
     if (url.pathname !== "/v1/chat") return error("not_found", "Endpoint not found.", 404);
