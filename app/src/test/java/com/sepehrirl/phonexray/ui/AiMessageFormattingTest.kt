@@ -1,5 +1,6 @@
 package com.sepehrirl.phonexray.ui
 
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +22,16 @@ class AiMessageFormattingTest {
 
         assertEquals("از دستور adb shell استفاده کن", formatted.text)
         assertTrue(formatted.spanStyles.any { it.item.fontFamily == androidx.compose.ui.text.font.FontFamily.Monospace })
+    }
+
+    @Test
+    fun turnsWebSearchSourceUrlsIntoClickableLinks() {
+        val formatted = formatAiMessage("منبع: https://example.com/phone")
+
+        assertEquals("منبع: https://example.com/phone", formatted.text)
+        val links = formatted.getLinkAnnotations(0, formatted.length)
+        assertEquals(1, links.size)
+        assertTrue(links.single().item is LinkAnnotation.Url)
     }
 
     @Test
