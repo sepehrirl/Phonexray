@@ -294,7 +294,15 @@ fun DeviceValueScreen(
                 featured = true
             ) {
                 marketResult?.let { result ->
-                    MarketPriceCard(if (isPersian) "قیمت گوشی در بازار ایران" else "Iran market price", result.newPrices, isPersian)
+                    MarketPriceCard(
+                        title = if (isPersian) "قیمت گوشی در بازار ایران" else "Iran market price",
+                        summary = result.newPrices,
+                        isPersian = isPersian,
+                        variantLabel = variant?.let {
+                            if (isPersian) "نسخهٔ ${it.ramGb} گیگ RAM • ${it.storageGb} گیگ حافظه"
+                            else "${it.ramGb} GB RAM • ${it.storageGb} GB storage"
+                        }
+                    )
                 }
                 Button(
                     onClick = { showMarketConsent = true },
@@ -307,11 +315,13 @@ fun DeviceValueScreen(
                     else Icon(Icons.Default.Search, contentDescription = null)
                     Text(if (isPersian) "استعلام قیمت دقیق گوشی" else "Check exact phone price", Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold)
                 }
-                                variant?.let { detected ->
-                    MarketMessage(
-                        title = if (isPersian) "نسخه از اطلاعات دستگاه تأیید شد" else "Device variant verified",
-                        description = if (isPersian) "RAM: ${detected.ramGb} GB  •  حافظه: ${detected.storageGb} GB" else "RAM: ${detected.ramGb} GB  •  Storage: ${detected.storageGb} GB"
-                    )
+                if (marketResult == null) {
+                    variant?.let { detected ->
+                        MarketMessage(
+                            title = if (isPersian) "نسخه از اطلاعات دستگاه تأیید شد" else "Device variant verified",
+                            description = if (isPersian) "RAM: ${detected.ramGb} GB  •  حافظه: ${detected.storageGb} GB" else "RAM: ${detected.ramGb} GB  •  Storage: ${detected.storageGb} GB"
+                        )
+                    }
                 }
                 if (isMarketLoading) LoadingLine(if (isPersian) "در حال دریافت قیمت‌های واقعی…" else "Fetching live listings…")
                 if (variant == null) {
@@ -746,7 +756,12 @@ private fun ConditionPicker(
 }
 
 @Composable
-private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPersian: Boolean) {
+private fun MarketPriceCard(
+    title: String,
+    summary: IranMarketPriceSummary,
+    isPersian: Boolean,
+    variantLabel: String?
+) {
     val onGradient = Color.White
     Card(
         modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
@@ -775,6 +790,9 @@ private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPe
                         letterSpacing = 0.55.sp
                     )
                     Text(title, color = onGradient, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    variantLabel?.let {
+                        Text(it, color = onGradient.copy(alpha = 0.82f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
                 Box(
                     Modifier.clip(RoundedCornerShape(50)).background(onGradient.copy(alpha = 0.16f))
