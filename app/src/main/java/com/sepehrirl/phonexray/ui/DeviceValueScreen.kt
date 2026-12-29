@@ -167,7 +167,7 @@ fun DeviceValueScreen(
                     modelLabel = label,
                     deviceFacts = deviceFacts,
                     usedCondition = usedCondition,
-                    newMarket = marketResult?.newPrices
+                    language = if (isPersian) "fa" else "en"
                 )
             } catch (failure: IranMarketException) {
                 analysisError = failure.errorCode
