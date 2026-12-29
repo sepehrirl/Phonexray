@@ -26,6 +26,14 @@ class AiResponseReaderTest {
     }
 
     @Test
+    fun readsLongPersianRepliesWithinTheExpandedDefaultLimit() {
+        val body = "پ".repeat(90_000)
+        val result = readAiResponseBody(ByteArrayInputStream(body.toByteArray(Charsets.UTF_8)))
+
+        assertEquals(body, result)
+    }
+
+    @Test
     fun treatsMissingResponseStreamAsAnEmptyBody() {
         assertEquals("", readAiResponseBody(null, maxBytes = 16))
     }
