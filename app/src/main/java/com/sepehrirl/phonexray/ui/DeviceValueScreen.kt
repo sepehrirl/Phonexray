@@ -595,7 +595,7 @@ private fun ConditionPicker(
 @Composable
 private fun MarketPriceCard(title: String, summary: IranMarketPriceSummary, isPersian: Boolean) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(19.dp)
     ) {
@@ -655,7 +655,7 @@ private fun MarketOfferRow(offer: IranMarketOffer, isPersian: Boolean, onOpen: (
 @Composable
 private fun MarketMessage(title: String, description: String) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(18.dp)
     ) {
@@ -669,7 +669,7 @@ private fun MarketMessage(title: String, description: String) {
 @Composable
 private fun AnalysisSummaryCard(report: IranDeviceValueAnalysis, isPersian: Boolean) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         shape = RoundedCornerShape(21.dp)
     ) {
