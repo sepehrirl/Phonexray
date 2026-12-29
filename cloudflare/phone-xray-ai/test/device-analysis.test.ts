@@ -76,6 +76,8 @@ describe("Iran device analysis endpoint", () => {
     expect(body.report.valueForMoney.status).toBe("market_data_available");
     expect(body.report.valueForMoney.score).toBeNull();
     expect(body.report.valueForMoney.note).toContain("8,750,000");
+    expect(body.report.valueForMoney.note).toContain("Toman");
+    expect(body.report.valueForMoney.note).not.toContain("تومان");
     expect(body.report.marketData).toMatchObject({ medianToman: 8_750_000, offerCount: 2 });
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
