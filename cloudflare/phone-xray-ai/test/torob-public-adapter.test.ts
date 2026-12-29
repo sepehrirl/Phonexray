@@ -69,10 +69,10 @@ describe("TorobPublicAdapter", () => {
     expect(result.offers[0].priceToman).toBe(75_000_000);
     expect(String(fetcher.mock.calls[0][0])).toContain("size=20");
     expect(String(fetcher.mock.calls[4][0])).toContain("page=4");
-    expect(String(fetcher.mock.calls[1][0])).toContain("/v4/base-product/details/");
-    expect(String(fetcher.mock.calls[2][0])).toContain("/v4/base-product/sellers/");
-    expect(String(fetcher.mock.calls[2][0])).toContain("list_type=products_info");
-    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(String(fetcher.mock.calls[5][0])).toContain("/v4/base-product/details/");
+    expect(String(fetcher.mock.calls[6][0])).toContain("/v4/base-product/sellers/");
+    expect(String(fetcher.mock.calls[6][0])).toContain("list_type=products_info");
+    expect(fetcher).toHaveBeenCalledTimes(7);
   });
 
   it("rejects a generic A15 model-code candidate when Torob details confirm 5G instead of 4G", async () => {
@@ -98,7 +98,7 @@ describe("TorobPublicAdapter", () => {
     const result = await adapter.search(modelCodeQuery);
     expect(result.matchedProductTitle).toBeNull();
     expect(result.offers).toEqual([]);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(6);
   });
 
   it("returns no match when RAM or storage is absent from the candidate title", async () => {
