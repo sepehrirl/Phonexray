@@ -77,6 +77,38 @@ describe("Iran device market endpoint", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  it("returns web research links without inventing a price when no licensed market feed is connected", async () => {
+    const websearch = vi.fn(async () => new Response(JSON.stringify({
+      items: [{
+        title: "Iranian phone listing",
+        url: "https://shop.example.ir/galaxy-a15",
+        description: "قیمت و مشخصات گوشی در بازار ایران"
+      }]
+    }), { status: 200, headers: { "content-type": "application/json" } }));
+    const response = await worker.fetch(request({
+      modelKey: "samsung-sm-a155f-128gb",
+      modelLabel: "Samsung Galaxy A15 4G 128GB"
+    }), {
+      AI: { run: vi.fn(), websearch },
+      WEB_SEARCH_GATEWAY_ID: "default",
+      WEB_SEARCH_PROVIDER: "exa"
+    } as unknown as Env);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: "research_only",
+      market: "IR",
+      currency: "TOMAN",
+      new: { status: "unavailable", lowToman: null, medianToman: null, highToman: null },
+      used: { status: "unavailable", lowToman: null, medianToman: null, highToman: null },
+      webResearch: {
+        status: "available",
+        items: [{ title: "Iranian phone listing", url: "https://shop.example.ir/galaxy-a15" }]
+      }
+    });
+    expect(websearch).toHaveBeenCalledOnce();
+  });
+
   it("does not turn a provider failure into a price estimate", async () => {
     const response = await worker.fetch(request({
       modelKey: "samsung-sm-a155f-128gb",
