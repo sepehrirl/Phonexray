@@ -7,10 +7,10 @@ PhoneXray's Iran-only new-phone price lookup uses a provider chain:
 
 ## Digikala endpoints
 
-- Search: `https://api.digikala.com/v1/search/?q=<query>&page=1`
-- Product details: `https://api.digikala.com/v2/product/<product-id>/`
+- Search: `https://api.digikala.com/discovery/api/v2/search?q=<query>&columns_per_page=2`
+- Product details: `https://api.digikala.com/product/v1/products/<product-id>/`
 
-These are public web endpoints, not a supported commercial API contract. Their response shapes, availability, access policies and terms may change. The adapter uses GET only, a bounded response size and request timeout, and does not send account credentials, cookies, device identifiers, or personal data.
+These are public web endpoints, not a supported commercial API contract. The previous `/v1/search/`, `/v1/autocomplete/`, and `/v2/product/{id}/` paths have been retired or changed; Digikala moved search to its Discovery API and product details to the `product/v1` namespace. Their response shapes, availability, access policies and terms may change. The adapter reads only the `vertical_product_listing` widget and ignores sponsored-product widgets. It uses GET only, a bounded response size and request timeout, and does not send account credentials, cookies, device identifiers, or personal data.
 
 ## Exact-match rules
 
