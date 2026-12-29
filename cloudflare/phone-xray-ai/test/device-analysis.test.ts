@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
 
 function makeRequest(body: unknown, ip = "198.51.100.228"): Request {
@@ -22,6 +22,8 @@ const modelJson = JSON.stringify({
   limitations: ["زمان پایان پشتیبانی سازنده در داده‌ها موجود نیست."],
   fabricatedPrice: 1
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("Iran device analysis endpoint", () => {
 
@@ -47,6 +49,34 @@ describe("Iran device analysis endpoint", () => {
     });
     expect(body).not.toHaveProperty("model");
     expect(body).not.toHaveProperty("MODEL_NAME");
+  });
+
+  it("uses a fresh Torob exact-variant lookup in the Iranian value-for-money report after consent", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [
+        { random_key: "product-exact-123", name1: "Samsung Galaxy A15 4G", name2: "6GB RAM 128GB" }
+      ] }), { status: 200, headers: { "content-type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [
+        { shop_name: "فروشگاه اول", price: 8_600_000, page_url: "https://torob.com/p/product-exact-123/", availability: true },
+        { shop_name: "فروشگاه دوم", price: 8_900_000, page_url: "https://torob.com/p/product-exact-123/", availability: true }
+      ] }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await worker.fetch(makeRequest({
+      ...payload,
+      marketLookup: { brand: "Samsung", model: "Galaxy A15 4G", storageGb: 128, ramGb: 6 }
+    }), {
+      AI: { run: vi.fn(async () => ({ response: modelJson })) },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+
+    expect(response.status).toBe(200);
+    const body = await response.json() as { report: { valueForMoney: { status: string; score: number | null; note: string }; marketData: { medianToman: number; offerCount: number } | null } };
+    expect(body.report.valueForMoney.status).toBe("market_data_available");
+    expect(body.report.valueForMoney.score).toBeNull();
+    expect(body.report.valueForMoney.note).toContain("8,750,000");
+    expect(body.report.marketData).toMatchObject({ medianToman: 8_750_000, offerCount: 2 });
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("returns an evidence-grounded structured report and never trusts model-generated prices or competitor data", async () => {
