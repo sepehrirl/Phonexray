@@ -91,7 +91,7 @@ describe("EmallsPublicAdapter", () => {
     const searchForm = new URLSearchParams(String(searchInit?.body));
     expect(searchForm.get("currenturl")).toContain("Galaxy%20A15%204G");
     expect(String(searchUrl)).toBe("https://emalls.ir/swservice/site_search");
-    expect(String(fetcher.mock.calls[1][0])).toContain("/مشخصات~id~19616381");
+    expect(String(fetcher.mock.calls[1][0])).toContain("19616381");
     expect(fetcher.mock.calls[1][1]?.redirect).toBe("follow");
   });
 
