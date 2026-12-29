@@ -34,7 +34,7 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - name: Bundle production Worker
-        run: npx --yes esbuild@0.25.0 src/index.ts --bundle --format=esm --target=es2022 --outfile=dist/index.js
+        run: npx --yes esbuild@0.25.0 src/index.ts --bundle --minify --format=esm --target=es2022 --outfile=dist/index.js
       - name: Upload deployable Worker bundle
         uses: actions/upload-artifact@v4
         with:
