@@ -4,7 +4,7 @@ import type {
   ProviderOffer,
   ProviderSearchResult
 } from "./price-provider";
-import { isKnownTorobModelCode, isTorobProductCandidate, normalizeTorobText } from "./iran-market";
+import { isTorobProductCandidate, normalizeTorobText } from "./iran-market";
 
 const SITE = "https://emalls.ir";
 const PHONE_CATEGORY_ID = 39;
@@ -110,24 +110,6 @@ export class EmallsPublicAdapter implements PriceProvider {
 
     const selected = candidates[0];
     const url = new URL(productPath(selected.id), SITE).toString();
-    if (isKnownTorobModelCode(query.brand, query.model)) {
-      const detailsResponse = await this.fetcher(url, {
-        method: "GET",
-        headers: {
-          accept: "text/html,application/xhtml+xml",
-          "user-agent": USER_AGENT
-        },
-        redirect: "error",
-        signal: AbortSignal.timeout(10_000)
-      });
-      if (!detailsResponse.ok) throw new Error("emalls_product_http_" + detailsResponse.status);
-      const details = await detailsResponse.text();
-      if (details.length > MAX_RESPONSE_CHARS) throw new Error("emalls_product_too_large");
-      if (!normalizeTorobText(details).includes(normalizeTorobText(query.model))) {
-        return { matchedProductTitle: null, productUrl: null, offers: [], fetchedAt, confidence: 0 };
-      }
-    }
-
     const priceToman = parsePriceToman(selected.row.price);
     const shopCount = Number(selected.row.offcount);
     if (!priceToman || !Number.isSafeInteger(shopCount) || shopCount < 1) {
