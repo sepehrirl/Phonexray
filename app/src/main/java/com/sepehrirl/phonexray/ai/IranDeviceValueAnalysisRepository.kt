@@ -27,7 +27,8 @@ data class UsedDeviceCondition(
 data class DeviceHardwareAssessment(
     val title: String,
     val assessment: String,
-    val evidenceKeys: List<String>
+    val evidenceKeys: List<String>,
+    val evidence: List<String>
 )
 
 data class DeviceSoftwareSupportAssessment(
@@ -65,7 +66,10 @@ data class IranDeviceValueAnalysis(
         appendLine(summary)
         appendLine()
         appendLine("تحلیل سخت‌افزار")
-        hardware.forEach { appendLine("• ${it.title}: ${it.assessment}") }
+        hardware.forEach { item ->
+            appendLine("• ${item.title}: ${item.assessment}")
+            item.evidence.forEach { appendLine("  شاهد دستگاه: $it") }
+        }
         appendLine()
         appendLine("پشتیبانی نرم‌افزاری: ${softwareSupport.note}")
         appendLine("ارزش خرید: ${valueForMoney.note}")
@@ -225,7 +229,8 @@ class IranDeviceValueAnalysisRepository {
             DeviceHardwareAssessment(
                 title = title.take(100),
                 assessment = assessment.take(500),
-                evidenceKeys = entry.optJSONArray("evidenceKeys")?.toStringList().orEmpty()
+                evidenceKeys = entry.optJSONArray("evidenceKeys")?.toStringList().orEmpty(),
+                evidence = entry.optJSONArray("evidence")?.toStringList().orEmpty()
             )
         }.orEmpty()
         val support = optJSONObject("softwareSupport") ?: JSONObject()
