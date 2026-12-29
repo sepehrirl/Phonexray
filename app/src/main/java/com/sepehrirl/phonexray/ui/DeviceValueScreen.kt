@@ -840,6 +840,7 @@ private fun AnalysisSection(title: String, description: String, footnote: String
 
 private fun marketErrorTitle(code: String, isPersian: Boolean): String = when (code) {
     "exact_variant_required" -> if (isPersian) "نسخهٔ دقیق گوشی مشخص نیست" else "Exact phone variant unavailable"
+    "no_exact_variant_found" -> if (isPersian) "قیمت نسخهٔ دقیق پیدا نشد" else "No exact-variant price found"
     "market_data_unavailable" -> if (isPersian) "منبع قیمت در دسترس نیست" else "Market source unavailable"
     "network_error" -> if (isPersian) "اتصال اینترنت در دسترس نیست" else "Internet connection unavailable"
     "device_model_unavailable" -> if (isPersian) "مدل دستگاه مشخص نیست" else "Device model unavailable"
@@ -848,7 +849,8 @@ private fun marketErrorTitle(code: String, isPersian: Boolean): String = when (c
 
 private fun marketErrorDescription(code: String, isPersian: Boolean): String = when (code) {
     "exact_variant_required" -> if (isPersian) "ظرفیت نصب‌شدهٔ RAM و حافظهٔ کل باید از اطلاعات فنی دستگاه قابل تأیید باشد؛ مقادیر آزاد یا مصرف‌شده جایگزین آن‌ها نمی‌شوند." else "Installed RAM and total storage must be explicitly available; free RAM and used storage are not substitutes."
-    "market_data_unavailable" -> if (isPersian) "در حال حاضر از ترب یا دیجی‌کالا قیمت دقیق و قابل‌استفاده دریافت نشد. بعداً دوباره تلاش کن." else "Neither Torob nor Digikala returned a usable exact-match price. Try again later."
+    "no_exact_variant_found" -> if (isPersian) "از منابع عمومی، آگهی نو با تطبیق دقیق مدل، RAM و حافظه پیدا نشد؛ برای جلوگیری از نمایش قیمت اشتباه، عددی حدس زده نمی‌شود." else "No new listing matched the exact model, RAM and storage across the public sources. No price is guessed."
+    "market_data_unavailable" -> if (isPersian) "ترب، دیجی‌کالا و ایمالز در حال حاضر قیمت قابل‌استفاده برنگرداندند. بعداً دوباره تلاش کن." else "Torob, Digikala and Emalls did not return a usable price. Try again later."
     "network_error" -> if (isPersian) "اتصال اینترنت را بررسی کن و دوباره تلاش کن." else "Check your internet connection and try again."
     "device_model_unavailable" -> if (isPersian) "اندروید مدل گوشی را گزارش نکرده است؛ برای جلوگیری از تطبیق اشتباه، جست‌وجو انجام نشد." else "Android did not report a model, so lookup was skipped to avoid a mismatch."
     else -> if (isPersian) "سرویس بازار پاسخ معتبر نداد. بعداً دوباره تلاش کن." else "The market service returned an invalid response. Try again later."
