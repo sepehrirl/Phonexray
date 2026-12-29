@@ -46,6 +46,31 @@ function hasRam(title: string, value: number, storage: number): boolean {
     new RegExp(`(?:^|\\s)${n}\\s*\\/\\s*${storage}(?:$|\\s)`).test(title);
 }
 
+const MODEL_CODE_CANDIDATES: Record<string, { aliases: string[]; rejectMarkers?: string[] }> = {
+  "samsung sm a155f": { aliases: ["galaxy a15"], rejectMarkers: ["5g"] },
+  "samsung sm a156b": { aliases: ["galaxy a15 5g"] }
+};
+
+export function isKnownTorobModelCode(brand: string, model: string): boolean {
+  const fullQuery = `${normalizeTorobText(brand)} ${normalizeTorobText(model)}`;
+  return Object.keys(MODEL_CODE_CANDIDATES).some(code => fullQuery.includes(code));
+}
+
+export function isTorobProductCandidate(candidateTitle: string, query: DevicePriceQuery): boolean {
+  if (!query.brand.trim() || !query.model.trim() ||
+      query.storageGb === null || !Number.isSafeInteger(query.storageGb) || query.storageGb <= 0 ||
+      query.ramGb === null || !Number.isSafeInteger(query.ramGb) || query.ramGb <= 0) return false;
+  const title = normalizeTorobText(candidateTitle);
+  const normalizedModel = normalizeTorobText(query.model);
+  const fullQuery = `${normalizeTorobText(query.brand)} ${normalizedModel}`;
+  const code = Object.entries(MODEL_CODE_CANDIDATES).find(([key]) => fullQuery.includes(key));
+  const candidates = code ? code[1].aliases.map(normalizeTorobText) : [normalizedModel];
+  if (!title || !brandMatches(title, query.brand) ||
+      !candidates.some(candidate => title.includes(candidate))) return false;
+  if (code?.[1].rejectMarkers?.some(marker => title.includes(normalizeTorobText(marker)))) return false;
+  return hasStorage(title, query.storageGb) && hasRam(title, query.ramGb, query.storageGb);
+}
+
 export function isStrongTorobProductMatch(candidateTitle: string, query: DevicePriceQuery): boolean {
   if (!query.brand.trim() || !query.model.trim() ||
       query.storageGb === null || !Number.isSafeInteger(query.storageGb) || query.storageGb <= 0 ||
