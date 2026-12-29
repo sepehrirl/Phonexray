@@ -155,7 +155,7 @@ function validateModelOutput(value: unknown, request: DeviceAnalysisRequest): Re
     : [];
   const fa = request.language !== "en";
   const seenEvidence = new Set(hardware.flatMap(item => item.evidence.map(line => line.toLocaleLowerCase())));
-  const fallbackHardware = request.deviceFacts.split(/\\r?\\n/)
+  const fallbackHardware = request.deviceFacts.split(/\r?\n/)
     .map(line => line.trim())
     .filter(line => {
       const separator = line.indexOf(":");
