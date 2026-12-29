@@ -53,42 +53,31 @@ describe("DigikalaPublicAdapter", () => {
     expect(String(fetcher.mock.calls[0][0])).toContain("/discovery/api/v2/search");
   });
 
-  it("verifies model codes against product details before returning a price", async () => {
+  it("prices the explicit A15 4G alias for SM-A155F without requiring a second details lookup", async () => {
     const modelCodeQuery = { ...query, model: "SM-A155F" };
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({
-        data: { widgets: [{ type: "vertical_product_listing", data: { widgets: [{ type: "product", data: {
-          id: 12345,
-          title_fa: "گوشی سامسونگ Galaxy A15 رم 6 گیگابایت حافظه 128 گیگابایت",
-          default_variant: { price: { selling_price: 89_000_000 } }
-        } }] } }] }
-      }))
-      .mockResolvedValueOnce(json({
-        data: { product: { title_fa: "Samsung Galaxy A15 SM-A155F/DSN 6/128GB" } }
-      }));
+    const fetcher = vi.fn().mockResolvedValue(discoverySearch([{
+      id: 12345,
+      title_fa: "گوشی سامسونگ Galaxy A15 4G رم 6 گیگابایت حافظه 128 گیگابایت",
+      default_variant: { price: { selling_price: 89_000_000 } }
+    }]));
     const adapter = new DigikalaPublicAdapter(fetcher as typeof fetch);
     const result = await adapter.search(modelCodeQuery);
     expect(result.offers).toHaveLength(1);
     expect(result.offers[0].priceToman).toBe(8_900_000);
-    expect(String(fetcher.mock.calls[1][0])).toContain("/product/v1/products/12345/");
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects a model-code result if details do not contain the exact code", async () => {
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({
-        data: { widgets: [{ type: "vertical_product_listing", data: { widgets: [{ type: "product", data: {
-          id: 12345,
-          title_fa: "گوشی سامسونگ Galaxy A15 رم 6 گیگابایت حافظه 128 گیگابایت",
-          default_variant: { price: { selling_price: 89_000_000 } }
-        } }] } }] }
-      }))
-      .mockResolvedValueOnce(json({
-        data: { product: { title_fa: "Samsung Galaxy A15 6/128GB" } }
-      }));
+  it("rejects an SM-A155F result when Digikala does not identify the 4G variant", async () => {
+    const fetcher = vi.fn().mockResolvedValue(discoverySearch([{
+      id: 12345,
+      title_fa: "گوشی سامسونگ Galaxy A15 رم 6 گیگابایت حافظه 128 گیگابایت",
+      default_variant: { price: { selling_price: 89_000_000 } }
+    }]));
     const adapter = new DigikalaPublicAdapter(fetcher as typeof fetch);
     const result = await adapter.search({ ...query, model: "SM-A155F" });
     expect(result.matchedProductTitle).toBeNull();
     expect(result.offers).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("returns no price for ambiguous exact variants", async () => {
