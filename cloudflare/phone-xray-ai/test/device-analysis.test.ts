@@ -198,6 +198,57 @@ describe("Iran device analysis endpoint", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("accepts and preserves detailed owner-reported used-device answers", async () => {
+    const response = await worker.fetch(makeRequest({
+      ...payload,
+      usedCondition: {
+        battery: "worn",
+        body: "fair",
+        screen: "damaged",
+        accessories: "partial",
+        functionality: "minor_issue",
+        repairHistory: "repaired"
+      }
+    }), {
+      AI: { run: vi.fn(async () => ({ response: modelJson })) },
+      MODEL_NAME: "test-model"
+    } as unknown as Env);
+
+    expect(response.status).toBe(200);
+    const body = await response.json() as { report: { usedDevice: { condition: Record<string, string> } } };
+    expect(body.report.usedDevice.condition).toMatchObject({
+      battery: "worn",
+      body: "fair",
+      screen: "damaged",
+      accessories: "partial",
+      functionality: "minor_issue",
+      repairHistory: "repaired"
+    });
+  });
+
+  it("rejects unsupported functionality and repair-history values", async () => {
+    const run = vi.fn();
+    const env = { AI: { run }, MODEL_NAME: "test-model" } as unknown as Env;
+    const invalidFunctionality = await worker.fetch(makeRequest({
+      ...payload,
+      usedCondition: {
+        battery: "good", body: "good", screen: "good", accessories: "complete",
+        functionality: "perfect", repairHistory: "none"
+      }
+    }), env);
+    const invalidRepairHistory = await worker.fetch(makeRequest({
+      ...payload,
+      usedCondition: {
+        battery: "good", body: "good", screen: "good", accessories: "complete",
+        functionality: "all_work", repairHistory: "secret"
+      }
+    }), env);
+
+    expect(invalidFunctionality.status).toBe(400);
+    expect(invalidRepairHistory.status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("returns an explicit service error when Workers AI is unavailable", async () => {
     const response = await worker.fetch(makeRequest(payload), {} as Env);
     expect(response.status).toBe(503);
