@@ -12,6 +12,23 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal fun isAllowedIranMarketSourceUrl(value: String): Boolean {
+    val sourceUri = runCatching { URI(value) }.getOrNull() ?: return false
+    val host = sourceUri.host?.lowercase()
+    val allowedHost = host in setOf(
+        "torob.com", "www.torob.com",
+        "digikala.com", "www.digikala.com",
+        "emalls.ir", "www.emalls.ir",
+        "click.emalls.ir"
+    )
+    val allowedClickPath = host != "click.emalls.ir" || sourceUri.path == "/click"
+    return sourceUri.scheme == "https" &&
+        allowedHost &&
+        allowedClickPath &&
+        sourceUri.userInfo == null &&
+        sourceUri.port in setOf(-1, 443)
+}
+
 data class IranMarketPriceSummary(
     val available: Boolean,
     val offerCount: Int,
@@ -165,16 +182,7 @@ class IranMarketRepository {
                 val source = sources.optJSONObject(index) ?: return@mapNotNull null
                 val url = source.optString("url")
                 val price = source.optLong("price")
-                val sourceUri = runCatching { URI(url) }.getOrNull()
-                val sourceHost = sourceUri?.host?.lowercase()
-                val allowedSource = sourceUri?.scheme == "https" &&
-                    sourceHost in setOf(
-                        "torob.com", "www.torob.com",
-                        "digikala.com", "www.digikala.com",
-                        "emalls.ir", "www.emalls.ir"
-                    ) &&
-                    sourceUri.userInfo == null && sourceUri.port in setOf(-1, 443)
-                if (!allowedSource || price <= 0L) return@mapNotNull null
+                if (!isAllowedIranMarketSourceUrl(url) || price <= 0L) return@mapNotNull null
                 IranMarketOffer(
                     providerName = source.optString("shop"),
                     title = source.optString("title"),
