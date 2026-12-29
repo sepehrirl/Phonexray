@@ -125,8 +125,9 @@ describe("Iran device analysis endpoint", () => {
       MODEL_NAME: "test-model"
     } as unknown as Env);
     const body = await response.json() as { report: { hardware: Array<{ title: string }>; softwareSupport: { status: string } } };
-    expect(body.report.hardware).toHaveLength(1);
-    expect(body.report.hardware[0].title).toBe("RAM");
+    expect(body.report.hardware.some(item => item.title === "RAM")).toBe(true);
+    expect(body.report.hardware.some(item => item.title === "Camera")).toBe(false);
+    expect(body.report.hardware.every(item => item.evidence.length > 0)).toBe(true);
     expect(body.report.softwareSupport.status).toBe("not_verified");
   });
 
