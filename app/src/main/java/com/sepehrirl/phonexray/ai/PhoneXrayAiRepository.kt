@@ -18,7 +18,7 @@ class PhoneXrayAiRepository(context: Context) {
     private val appContext = context.applicationContext
 
     companion object {
-        const val BASE_URL = "https://phone-xray-ai.sepehr2sodoury.workers.dev"
+        const val BASE_URL = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev"
         const val MAX_MESSAGE_CHARS = 4_000
         const val MAX_HISTORY = MAX_AI_REQUEST_HISTORY_MESSAGES
         const val MAX_CONTEXT_CHARS = MAX_AI_REQUEST_CONTEXT_CHARS
