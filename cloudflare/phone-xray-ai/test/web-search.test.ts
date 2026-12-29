@@ -24,6 +24,14 @@ const searchResult = {
 const searchToolCall = (id: string, query: string) => ({ id, type: "function", function: { name: "web_search", arguments: JSON.stringify({ query }) } });
 
 describe("Cloudflare Web Search integration", () => {
+  it("allows long-form replies by requesting at least 2048 output tokens", async () => {
+    const run = vi.fn().mockResolvedValue({ response: "پاسخ کامل." });
+    const response = await worker.fetch(chatRequest("198.51.100.190"), { AI: { run } } as unknown as Env);
+    expect(response.status).toBe(200);
+    const input = run.mock.calls[0][1] as { max_tokens: number };
+    expect(input.max_tokens).toBeGreaterThanOrEqual(2048);
+  });
+
   it("lets PhoneXray AI decide to search and returns source-attributed answers", async () => {
     const run = vi.fn().mockResolvedValueOnce({ choices: [{ message: { role: "assistant", content: "", tool_calls: [searchToolCall("call-search-1", "Samsung Galaxy A15 latest support")] } }] }).mockResolvedValueOnce({ response: "طبق منابع پیدا‌شده، وضعیت را با تاریخ منبع بررسی کن." });
     const websearch = vi.fn(async () => new Response(JSON.stringify(searchResult), { status: 200 }));
