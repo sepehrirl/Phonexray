@@ -32,7 +32,7 @@ describe("EmallsPublicAdapter", () => {
     expect(result.offers).toHaveLength(1);
     expect(result.offers[0]).toMatchObject({
       priceToman: 89_000_000,
-      url: "https://emalls.ir/مشخصات~id~12345"
+      url: "https://emalls.ir/%D9%85%D8%B4%D8%AE%D8%B5%D8%A7%D8%AA~id~12345"
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
     const [url, init] = fetcher.mock.calls[0];
