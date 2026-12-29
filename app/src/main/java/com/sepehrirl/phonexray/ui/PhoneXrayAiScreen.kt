@@ -264,7 +264,7 @@ fun PhoneXrayAiScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
         ) {
@@ -281,7 +281,7 @@ fun PhoneXrayAiScreen(
                         Icons.Default.AutoAwesome,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(10.dp).size(23.dp)
+                        modifier = Modifier.phoneXrayMotion().padding(10.dp).size(23.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -320,15 +320,15 @@ fun PhoneXrayAiScreen(
             exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 4 }
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(if (fa) "حریم خصوصی دستیار" else "Assistant privacy", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
-                        if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری PhoneXray فرستاده می‌شوند. در صورت روشن بودن اشتراک‌گذاری، خلاصه محدود و فنی گوشی نیز همراه درخواست می‌رود. این داده‌ها برای ساخت پاسخ استفاده می‌شوند و در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
-                        else "Messages are sent to the PhoneXray Cloudflare Worker. When sharing is enabled, a bounded technical device summary is included. These facts are used to generate the reply and are not stored in a conversation database.",
+                        if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری PhoneXray فرستاده می‌شوند. در صورت نیاز به اطلاعات به‌روز، دستیار ممکن است عبارت جست‌وجوی مرتبط را از طریق Cloudflare AI Gateway به ارائه‌دهنده جست‌وجو بفرستد و لینک منابع را در پاسخ نمایش دهد. خلاصه فنی گوشی فقط در صورت رضایت تو همراه درخواست می‌رود. پیام‌ها و مشخصات دستگاه در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
+                        else "Messages are sent to the PhoneXray Cloudflare Worker. When current information is needed, the assistant may send a relevant search query through Cloudflare AI Gateway to a search provider and include source links in its reply. A technical device summary is included only with your consent. Messages and device facts are not stored in a conversation database.",
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         fontSize = 11.sp,
                         lineHeight = 16.sp
@@ -339,7 +339,7 @@ fun PhoneXrayAiScreen(
 
         if (waitingForHealthSharing && !includeDiagnostics && !needsDeviceConsent) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.tertiaryContainer
             ) {
@@ -402,7 +402,7 @@ fun PhoneXrayAiScreen(
                                             else -> Icons.Default.Wifi
                                         }
                                         Surface(
-                                            modifier = Modifier.weight(1f).clickable { draft = prompt },
+                                            modifier = Modifier.phoneXrayMotion().weight(1f).clickable { draft = prompt },
                                             shape = RoundedCornerShape(17.dp),
                                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f),
                                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
@@ -478,7 +478,7 @@ fun PhoneXrayAiScreen(
             exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { it / 3 }
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 color = MaterialTheme.colorScheme.errorContainer,
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -510,7 +510,7 @@ fun PhoneXrayAiScreen(
         }
 
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
             shape = RoundedCornerShape(25.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
@@ -736,7 +736,7 @@ private fun AiSuggestedPrompts(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { suggestion ->
                     Surface(
-                        modifier = Modifier.weight(1f).clickable { onSelect(suggestion.text) },
+                        modifier = Modifier.phoneXrayMotion().weight(1f).clickable { onSelect(suggestion.text) },
                         shape = RoundedCornerShape(15.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
@@ -789,7 +789,7 @@ private fun AiMessageBubble(
 ) {
     val user = message.role == "user"
     Surface(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().animateContentSize(),
         color = if (user) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
         shape = RoundedCornerShape(topStart = 21.dp, topEnd = 21.dp, bottomStart = if (user) 21.dp else 6.dp, bottomEnd = if (user) 6.dp else 21.dp),
         border = if (user) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f))
@@ -799,7 +799,7 @@ private fun AiMessageBubble(
                 Surface(
                     shape = CircleShape,
                     color = if (user) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(23.dp)
+                    modifier = Modifier.phoneXrayMotion().size(23.dp)
                 ) {
                     Icon(
                         if (user) Icons.Default.Devices else Icons.Default.AutoAwesome,
@@ -847,5 +847,6 @@ internal fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
     "timeout" -> if (fa) "پاسخ‌گویی سرور بیش از حد طول کشید. دوباره تلاش کن." else "The server took too long to reply. Please retry."
     "invalid_response" -> if (fa) "پاسخ سرور قابل‌خواندن نبود. لطفاً دوباره تلاش کن." else "The server response could not be read. Please retry."
     "request_too_large", "invalid_request" -> if (fa) "درخواست معتبر نیست یا بیش از حد بزرگ است." else "The request is invalid or too large."
+    "response_too_large" -> if (fa) "پاسخ سرور بیش از حد بزرگ بود. کمی بعد دوباره تلاش کن." else "The server response was too large. Please retry shortly."
     else -> if (fa) "ارسال پیام انجام نشد. کمی بعد دوباره تلاش کن." else "Message could not be sent. Please try again later."
 }

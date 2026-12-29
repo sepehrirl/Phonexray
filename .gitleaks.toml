@@ -1,0 +1,31 @@
+# Narrow, commit-specific suppressions for verified generic-api-key false positives.
+# These findings are deterministic model identifiers and schema/test fixture strings,
+# not credentials. Keep each suppression constrained by both commit and file path.
+
+[[allowlists]]
+description = "Model identifier fixtures in Iran market tests"
+condition = "AND"
+commits = ["5ebde0c4641deef89d18a078af32560add1f80a9"]
+paths = ["cloudflare/phone-xray-ai/test/iran-market\\.test\\.ts"]
+rules = ["generic-api-key"]
+
+[[allowlists]]
+description = "Model identifier fixtures in device value tests"
+condition = "AND"
+commits = ["63a489ec3332b91af1d4cd8b1b7e77888d036e66"]
+paths = ["cloudflare/phone-xray-ai/test/device-value\\.test\\.ts"]
+rules = ["generic-api-key"]
+
+[[allowlists]]
+description = "Example model identifier in market provider documentation"
+condition = "AND"
+commits = ["c7eaf352a7ee38e420b2c8cec189a0afd2d5695c"]
+paths = ["cloudflare/phone-xray-ai/IRAN_MARKET_DATA\\.md"]
+rules = ["generic-api-key"]
+
+[[allowlists]]
+description = "Non-secret fixture fields in device value tests"
+condition = "AND"
+commits = ["d60cb951b57feba52f4558fecab95d87c08c20b6"]
+paths = ["cloudflare/phone-xray-ai/test/device-value\\.test\\.ts"]
+rules = ["generic-api-key"]

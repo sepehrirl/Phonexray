@@ -36,6 +36,11 @@ val hasReleaseSigning = listOf(
     releaseKeyAlias,
     releaseKeyPassword
 ).all { !it.isNullOrBlank() }
+
+val stagingMarketEndpoint = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/market"
+val productionMarketEndpoint = providers.gradleProperty("PHONE_XRAY_MARKET_ENDPOINT")
+    .orElse(providers.environmentVariable("PHONE_XRAY_MARKET_ENDPOINT"))
+    .getOrElse("https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/market")
 android {
     namespace = "com.sepehrirl.phonexray"
     compileSdk = 35
@@ -64,8 +69,14 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "MARKET_API_ENDPOINT", "\"$stagingMarketEndpoint\"")
+            buildConfigField("String", "DEVICE_VALUE_ANALYSIS_ENDPOINT", "\"https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/analyze\"")
+            buildConfigField("String", "DEVICE_VALUE_STATUS_ENDPOINT", "\"https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/status\"")
         }
         release {
+            buildConfigField("String", "MARKET_API_ENDPOINT", "\"$productionMarketEndpoint\"")
+            buildConfigField("String", "DEVICE_VALUE_ANALYSIS_ENDPOINT", "\"https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/analyze\"")
+            buildConfigField("String", "DEVICE_VALUE_STATUS_ENDPOINT", "\"https://phone-xray-ai.sepehr2sodoury.workers.dev/v1/device-value/status\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -91,6 +102,10 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -120,6 +135,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

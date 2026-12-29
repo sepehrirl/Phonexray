@@ -51,6 +51,7 @@ class PhoneXrayWidgetSnapshotStoreTest {
         totalMemoryBytes = reading(8_000L),
         availableMemoryBytes = reading(2_000L),
         storageTotalBytes = reading(100_000L),
+        internalStorageCapacityBytes = reading(128_000_000_000L),
         storageFreeBytes = reading(25_000L),
         batteryPercent = reading(72),
         batteryTemperatureCelsius = reading(36.5f),

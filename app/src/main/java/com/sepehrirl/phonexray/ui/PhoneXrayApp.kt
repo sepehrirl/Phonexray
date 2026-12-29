@@ -13,6 +13,8 @@ import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ai.buildAiDeviceContext
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
+import com.sepehrirl.phonexray.ui.NetworkHealthScreen
+import com.sepehrirl.phonexray.ui.NetworkHealthViewModel
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
 import com.sepehrirl.phonexray.notifications.NotificationPermissionPolicy
 import android.appwidget.AppWidgetManager
@@ -84,7 +86,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -171,15 +175,15 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
+fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel, networkHealthViewModel: NetworkHealthViewModel) {
     CompositionLocalProvider(LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel)
+        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel, networkHealthViewModel)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
+private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel, networkHealthViewModel: NetworkHealthViewModel) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val sensors by viewModel.sensors.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
@@ -315,6 +319,20 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         onAnalyzeWithAi = { aiReturnTab = 11; healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
                         modifier = pageModifier
                     )
+                    12 -> NetworkHealthScreen(
+                        viewModel = networkHealthViewModel,
+                        isPersian = fa,
+                        modifier = pageModifier
+                    )
+                    13 -> DeviceValueScreen(
+                        manufacturer = snapshot?.manufacturer?.value,
+                        model = snapshot?.model?.value,
+                        deviceFacts = remember(report, advanced, sensors, storageBenchmark) {
+                            buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
+                        },
+                        isPersian = fa,
+                        modifier = pageModifier
+                    )
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
                         fa,
@@ -394,7 +412,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
 }
 
 internal fun isFloatingNavigationItemSelected(currentTab: Int, itemTab: Int): Boolean =
-    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
+    if (itemTab == 4) currentTab in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13)
     else currentTab == itemTab
 
 internal fun aiReturnTarget(previousTab: Int): Int =
@@ -410,280 +428,11 @@ internal fun floatingNavigationIndexForTab(tab: Int): Int? = when (tab) {
     0 -> 0
     10 -> 1
     11 -> 2
-    1, 2, 3, 4, 5, 6, 7, 8, 9 -> 3
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13 -> 3
     else -> null
 }
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
-@Composable
-private fun NavigationMenuBackdrop(
-    hazeState: HazeState,
-    isPersian: Boolean,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .hazeEffect(
-                state = hazeState,
-                style = HazeMaterials.thick(containerColor = MaterialTheme.colorScheme.background)
-            )
-            .background(Color.Black.copy(alpha = 0.16f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onDismiss
-            )
-            .semantics {
-                contentDescription = if (isPersian) "بستن منوی ابزارها" else "Dismiss tools menu"
-            }
-    )
-}
-
-@OptIn(ExperimentalHazeMaterialsApi::class)
-@Composable
-private fun FloatingGlassNavigationBar(
-    hazeState: HazeState,
-    selectedTab: Int,
-    isPersian: Boolean,
-    onNavigate: (Int) -> Unit,
-    onToggleTools: () -> Unit,
-    toolsExpanded: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val shape = remember { RoundedCornerShape(30.dp) }
-    val activeIndex = floatingNavigationIndexForTab(selectedTab)
-    val layoutDirection = LocalLayoutDirection.current
-
-    Box(modifier = modifier.shadow(elevation = 18.dp, shape = shape, clip = false)) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .hazeEffect(
-                    state = hazeState,
-                    style = HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surface)
-                )
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.14f),
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.08f)
-                        )
-                    ),
-                    shape
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.42f),
-                            Color.White.copy(alpha = 0.12f),
-                            Color.White.copy(alpha = 0.28f)
-                        )
-                    ),
-                    shape = shape
-                )
-                .padding(6.dp)
-        ) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val slotWidth = maxWidth / 4
-                val indicatorOffset by animateDpAsState(
-                    targetValue = slotWidth * (activeIndex ?: 0) * floatingNavigationIndicatorDirection(layoutDirection),
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessMediumLow,
-                        dampingRatio = Spring.DampingRatioNoBouncy
-                    ),
-                    label = "floating-navigation-indicator"
-                )
-                if (activeIndex != null) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .offset(x = indicatorOffset)
-                            .width(slotWidth)
-                            .height(56.dp)
-                            .padding(horizontal = 2.dp, vertical = 1.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.76f),
-                                RoundedCornerShape(23.dp)
-                            )
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FloatingNavigationItem(
-                        selected = isFloatingNavigationItemSelected(selectedTab, 0),
-                        icon = Icons.Default.Home,
-                        label = if (isPersian) "خانه" else "Home",
-                        onClick = { if (selectedTab != 0) onNavigate(0) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FloatingNavigationItem(
-                        selected = isFloatingNavigationItemSelected(selectedTab, 10),
-                        icon = Icons.Default.AutoAwesome,
-                        label = if (isPersian) "هوش مصنوعی" else "AI",
-                        onClick = { if (selectedTab != 10) onNavigate(10) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FloatingNavigationItem(
-                        selected = isFloatingNavigationItemSelected(selectedTab, 11),
-                        icon = Icons.Default.Favorite,
-                        label = if (isPersian) "سلامت" else "Health",
-                        onClick = { if (selectedTab != 11) onNavigate(11) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FloatingNavigationItem(
-                        selected = toolsExpanded || isFloatingNavigationItemSelected(selectedTab, 4),
-                        icon = if (toolsExpanded) Icons.Default.Close else Icons.Default.MoreHoriz,
-                        label = if (isPersian) "ابزارها" else "Tools",
-                        onClick = onToggleTools,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalHazeMaterialsApi::class)
-@Composable
-private fun ExpandedToolsMenu(
-    hazeState: HazeState,
-    isPersian: Boolean,
-    visible: Boolean,
-    onNavigate: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val layoutDirection = LocalLayoutDirection.current
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = fadeIn(tween(150)) +
-            scaleIn(
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
-                initialScale = 0.82f,
-                transformOrigin = TransformOrigin(if (layoutDirection == LayoutDirection.Ltr) 1f else 0f, 1f)
-            ) + slideInVertically(tween(190)) { it / 5 },
-        exit = fadeOut(tween(110)) +
-            scaleOut(animationSpec = tween(120), targetScale = 0.94f) +
-            slideOutVertically(tween(120)) { it / 7 }
-    ) {
-        val shape = RoundedCornerShape(25.dp)
-        Column(
-            modifier = Modifier
-                .widthIn(min = 218.dp, max = 270.dp)
-                .heightIn(max = 520.dp)
-                .verticalScroll(rememberScrollState())
-                .shadow(20.dp, shape)
-                .clip(shape)
-                .hazeEffect(
-                    state = hazeState,
-                    style = HazeMaterials.regular(containerColor = MaterialTheme.colorScheme.surface)
-                )
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.64f), shape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                if (isPersian) "دسترسی سریع" else "QUICK ACCESS",
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold
-            )
-            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab", onNavigate = { onNavigate(1) })
-            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
-            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
-            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
-        }
-    }
-}
-
-@Composable
-private fun NavigationMenuItem(
-    icon: ImageVector,
-    label: String,
-    onNavigate: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
-            .clickable(onClick = onNavigate)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun FloatingNavigationItem(
-    selected: Boolean,
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = spring(
-            stiffness = Spring.StiffnessMedium,
-            dampingRatio = Spring.DampingRatioNoBouncy
-        ),
-        label = "navigation-item-content"
-    )
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.12f else 1f,
-        animationSpec = spring(
-            stiffness = Spring.StiffnessMedium,
-            dampingRatio = Spring.DampingRatioNoBouncy
-        ),
-        label = "navigation-item-icon-scale"
-    )
-
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
-            .semantics {
-                contentDescription = label
-                role = Role.Tab
-                stateDescription = if (selected) "Selected" else "Not selected"
-            }
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 1.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier
-                .size(22.dp)
-                .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                }
-        )
-        Text(
-            text = label,
-            color = contentColor,
-            fontSize = 9.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1
-        )
-    }
-}
-
 @Composable
 private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, isPersian: Boolean, modifier: Modifier = Modifier) {
     val fa = isPersian
@@ -780,7 +529,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         }
         items(report.entries, key = { it.title }) { entry ->
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -833,7 +582,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         items(history, key = { "history-${it.id}" }) { saved ->
             val selected = saved.id in selectedHistoryIds
             Card(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth()
                     .semantics {
                         role = Role.Button
                         stateDescription = tr(
@@ -938,6 +687,8 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             val icon = when (tool.destination) {
                 5 -> Icons.Default.Description
                 6 -> Icons.Default.Memory
+                12 -> Icons.Default.Wifi
+                13 -> Icons.Default.Search
                 else -> Icons.Default.Settings
             }
             Row(
@@ -1408,7 +1159,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
         }
         item {
             Card(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenAi),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth().clickable(role = Role.Button, onClick = onOpenAi),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
@@ -1579,7 +1330,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
 private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -> Unit) {
     val fa = isPersian
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -1710,7 +1461,7 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
         else -> value.toString()
     }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {

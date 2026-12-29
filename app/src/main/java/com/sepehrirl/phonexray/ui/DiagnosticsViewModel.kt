@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsRepository
+import com.sepehrirl.phonexray.data.collectSafely
 import com.sepehrirl.phonexray.data.AdvancedDiagnosticsSnapshot
 import com.sepehrirl.phonexray.data.AdvancedMetric
 import com.sepehrirl.phonexray.data.BatteryDiagnosticsRepository
@@ -23,6 +24,8 @@ import com.sepehrirl.phonexray.domain.DiagnosticReport
 import com.sepehrirl.phonexray.domain.DiagnosticReportEntry
 import com.sepehrirl.phonexray.domain.DiagnosticReportFactory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,22 +78,39 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch(Dispatchers.IO) {
             if (!refreshMutex.tryLock()) return@launch
             try {
-                val device = runCatching { repository.collect() }.getOrNull()
-                val sensorList = runCatching { sensorRepository.getSensors() }.getOrDefault(emptyList())
-                val displayInfo = runCatching { displayRepository.collect() }.getOrNull()
-                val batteryInfo = runCatching { batteryRepository.collect() }.getOrNull()
-                val systemInfo = runCatching { systemRepository.collect() }.getOrNull()
-                val hardwareInfo = runCatching { hardwareRepository.collect() }.getOrNull()
-                val advancedInfo = runCatching { advancedRepository.collect() }.getOrNull()
+                supervisorScope {
+                    val device = async { collectSafely { repository.collect() } }
+                    val sensorList = async { collectSafely { sensorRepository.getSensors() }.orEmpty() }
+                    val displayInfo = async { collectSafely { displayRepository.collect() } }
+                    val batteryInfo = async { collectSafely { batteryRepository.collect() } }
+                    val systemInfo = async { collectSafely { systemRepository.collect() } }
+                    val hardwareInfo = async { collectSafely { hardwareRepository.collect() } }
+                    val advancedInfo = async { collectSafely { advancedRepository.collect() } }
 
-                _snapshot.value = device
-                _sensors.value = sensorList
-                _display.value = displayInfo
-                _battery.value = batteryInfo
-                _system.value = systemInfo
-                _hardware.value = hardwareInfo
-                _advanced.value = advancedInfo
-                _report.value = buildReport(device, sensorList, displayInfo, batteryInfo, systemInfo, hardwareInfo)
+                    val deviceResult = device.await()
+                    val sensorsResult = sensorList.await()
+                    val displayResult = displayInfo.await()
+                    val batteryResult = batteryInfo.await()
+                    val systemResult = systemInfo.await()
+                    val hardwareResult = hardwareInfo.await()
+                    val advancedResult = advancedInfo.await()
+
+                    _snapshot.value = deviceResult
+                    _sensors.value = sensorsResult
+                    _display.value = displayResult
+                    _battery.value = batteryResult
+                    _system.value = systemResult
+                    _hardware.value = hardwareResult
+                    _advanced.value = advancedResult
+                    _report.value = buildReport(
+                        deviceResult,
+                        sensorsResult,
+                        displayResult,
+                        batteryResult,
+                        systemResult,
+                        hardwareResult
+                    )
+                }
             } finally {
                 refreshMutex.unlock()
             }
@@ -137,6 +157,7 @@ class DiagnosticsViewModel(application: Application) : AndroidViewModel(applicat
         add("Total memory (bytes)", device.totalMemoryBytes)
         add("Available memory (bytes)", device.availableMemoryBytes)
         add("Total storage (bytes)", device.storageTotalBytes)
+        add("Internal storage capacity (bytes)", device.internalStorageCapacityBytes)
         add("Free storage (bytes)", device.storageFreeBytes)
         add("Battery level", device.batteryPercent)
         add("Battery temperature", device.batteryTemperatureCelsius)

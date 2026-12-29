@@ -1,11 +1,15 @@
 name = "phone-xray-ai"
 main = "src/index.ts"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-12-29"
 workers_dev = true
 
 [ai]
 binding = "AI"
+remote = true
 
 [vars]
 MODEL_NAME = "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
 FALLBACK_MODEL_NAME = "@cf/zai-org/glm-4.7-flash"
+WEB_SEARCH_GATEWAY_ID = "default"
+WEB_SEARCH_PROVIDER = "exa"
+WEB_SEARCH_ENABLED = "true"
