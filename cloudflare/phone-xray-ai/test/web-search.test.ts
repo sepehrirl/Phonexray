@@ -75,7 +75,7 @@ describe("Cloudflare Web Search integration", () => {
 
   it("adds Iranian-market web research sources to the Goshim chand report", async () => {
     const run = vi.fn(async () => ({ response: modelReport }));
-    const websearch = vi.fn(async () => new Response(JSON.stringify(searchResult), {
+    const websearch = vi.fn(async (_input: { gatewayId: string; query: string; provider: string; limit: number; byokAlias?: string }) => new Response(JSON.stringify(searchResult), {
       status: 200,
       headers: { "content-type": "application/json" }
     }));
