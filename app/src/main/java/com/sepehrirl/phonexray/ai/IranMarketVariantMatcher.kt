@@ -17,12 +17,14 @@ internal fun isExactDigikalaVariant(
     if (isUsedMarketProductTitle(normalizedTitle)) return false
     if (!brandAliases(brand).any { normalizeMarketMatchText(it) in normalizedTitle }) return false
 
+    val normalizedModelCode = normalizeMarketMatchText(model).replace(" ", "")
+    if (normalizedModelCode == "sma155f" && "5g" in normalizedTitle) return false
     val modelAliases = modelAliases(model)
     if (modelAliases.none { normalizeMarketMatchText(it) in normalizedTitle }) return false
 
     val ramPattern = Regex("(?<!\\d)$ramGb\\s*(?:gb|گیگ(?:ابایت)?)(?![\\p{L}\\d])|(?:ram|رم)\\s*$ramGb(?!\\d)")
     val storagePattern = Regex("(?<!\\d)$storageGb\\s*(?:gb|گیگ(?:ابایت)?)(?![\\p{L}\\d])|(?:storage|حافظه|ظرفیت)\\s*$storageGb(?!\\d)")
-    val slashVariant = Regex("(?<!\\d)$ramGb(?:\\s*gb)?\\s+$storageGb(?:\\s*gb)?(?!\\d)").containsMatchIn(normalizedTitle)
+    val slashVariant = Regex("(?<!\\d)$ramGb(?:\\s*gb)?\\s+$storageGb(?:\\s*gb)?(?!\\d)|(?<!\\d)$storageGb(?:\\s*gb)?\\s+$ramGb(?:\\s*gb)?(?!\\d)").containsMatchIn(normalizedTitle)
     val ramMatches = slashVariant || ramPattern.containsMatchIn(normalizedTitle)
     val storageMatches = slashVariant || storagePattern.containsMatchIn(normalizedTitle)
     return ramMatches && storageMatches
@@ -82,7 +84,7 @@ private fun brandAliases(brand: String): List<String> {
 
 private fun modelAliases(model: String): List<String> {
     return when (normalizeMarketMatchText(model).replace(" ", "")) {
-        "sma155f" -> listOf("Galaxy A15 4G", "گلکسی A15 4G")
+        "sma155f" -> listOf("Galaxy A15 4G", "گلکسی A15 4G", "A15 4G", "A15")
         "sma156b" -> listOf("Galaxy A15 5G", "گلکسی A15 5G")
         else -> listOf(model)
     }
