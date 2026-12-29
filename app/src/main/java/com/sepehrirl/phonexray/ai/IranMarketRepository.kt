@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 internal fun isAllowedIranMarketSourceUrl(value: String): Boolean {
     val sourceUri = runCatching { URI(value) }.getOrNull() ?: return false
     val host = sourceUri.host?.lowercase()
-    val allowedHost = host in setOf(
+    val allowedHost = host != null && host in setOf(
         "torob.com", "www.torob.com",
         "digikala.com", "www.digikala.com",
         "emalls.ir", "www.emalls.ir",
