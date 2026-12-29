@@ -294,7 +294,13 @@ fun DeviceValueScreen(
                     else Icon(Icons.Default.Search, contentDescription = null)
                     Text(if (isPersian) "استعلام قیمت بازار ایران" else "Check Iran market prices", Modifier.padding(start = 8.dp))
                 }
-                variant?.let { detected ->\n                    MarketMessage(\n                        title = if (isPersian) "نسخه از اطلاعات دستگاه تأیید شد" else "Device variant verified",\n                        description = if (isPersian) "RAM: ${detected.ramGb} GB  •  حافظه: ${detected.storageGb} GB" else "RAM: ${detected.ramGb} GB  •  Storage: ${detected.storageGb} GB"\n                    )\n                }\n                if (isMarketLoading) LoadingLine(if (isPersian) "در حال دریافت قیمت‌های واقعی…" else "Fetching live listings…")
+                                variant?.let { detected ->
+                    MarketMessage(
+                        title = if (isPersian) "نسخه از اطلاعات دستگاه تأیید شد" else "Device variant verified",
+                        description = if (isPersian) "RAM: ${detected.ramGb} GB  •  حافظه: ${detected.storageGb} GB" else "RAM: ${detected.ramGb} GB  •  Storage: ${detected.storageGb} GB"
+                    )
+                }
+                if (isMarketLoading) LoadingLine(if (isPersian) "در حال دریافت قیمت‌های واقعی…" else "Fetching live listings…")
                 if (variant == null) {
                     MarketMessage(
                         title = if (isPersian) "نسخهٔ دقیق شناسایی نشد" else "Exact variant unavailable",
