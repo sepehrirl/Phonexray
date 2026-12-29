@@ -529,7 +529,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         }
         items(report.entries, key = { it.title }) { entry ->
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -582,7 +582,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         items(history, key = { "history-${it.id}" }) { saved ->
             val selected = saved.id in selectedHistoryIds
             Card(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth()
                     .semantics {
                         role = Role.Button
                         stateDescription = tr(
@@ -1159,7 +1159,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
         }
         item {
             Card(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenAi),
+                modifier = Modifier.phoneXrayMotion().fillMaxWidth().clickable(role = Role.Button, onClick = onOpenAi),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
@@ -1330,7 +1330,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
 private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -> Unit) {
     val fa = isPersian
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -1461,7 +1461,7 @@ private fun <T> ReadingCard(title: String, reading: DiagnosticReading<T>, isPers
         else -> value.toString()
     }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.phoneXrayMotion().fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
