@@ -95,6 +95,7 @@ describe("EmallsPublicAdapter", () => {
       url: buyUrl,
       title: "Samsung Galaxy A15 4G 6/128"
     });
+    expect(Date.parse(result.offers[0].observedAt)).toBeLessThan(Date.parse(result.fetchedAt));
     expect(result.offers[1].url).toContain("click.emalls.ir/click");
     expect(result.productUrl).toContain("emalls.ir/");
     expect(result.shopCount).toBe(2);
