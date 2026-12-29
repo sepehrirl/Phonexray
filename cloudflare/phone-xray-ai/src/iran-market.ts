@@ -34,7 +34,8 @@ function brandMatches(title: string, brand: string): boolean {
 
 function hasStorage(title: string, value: number): boolean {
   const n = String(value);
-  return new RegExp(`(?:^|\\s)${n}\\s*(?:gb|گیگابایت|گیگ)(?:$|\\s)`, "i").test(title);
+  return new RegExp(`(?:^|\\s)${n}\\s*(?:gb|گیگابایت|گیگ)(?:$|\\s)`, "i").test(title) ||
+    new RegExp(`(?:حافظه|storage|memory)\\s*${n}(?:$|\\s)`, "i").test(title);
 }
 
 function hasRam(title: string, value: number, storage: number): boolean {
