@@ -81,6 +81,9 @@ class IranMarketRepository {
                 if (response.optString("market") != "IR" || response.optString("currency") != "TOMAN") {
                     throw IranMarketException("invalid_market_response")
                 }
+                if (response.optString("modelKey") != modelKey) {
+                    throw IranMarketException("model_mismatch")
+                }
                 IranMarketSnapshot(
                     modelKey = response.optString("modelKey"),
                     modelLabel = response.optString("modelLabel"),
@@ -91,15 +94,18 @@ class IranMarketRepository {
                         (0 until array.length()).mapNotNull { index ->
                             array.optJSONObject(index)?.let { offer ->
                                 val url = offer.optString("url")
-                                if (!url.startsWith("https://")) return@let null
-                                IranMarketOffer(
-                                    providerName = offer.optString("providerName"),
-                                    title = offer.optString("title"),
-                                    priceToman = offer.optLong("priceToman"),
-                                    condition = offer.optString("condition"),
-                                    observedAtEpochMs = offer.optLong("observedAt"),
-                                    url = url
-                                )
+                                if (!url.startsWith("https://")) {
+                                    null
+                                } else {
+                                    IranMarketOffer(
+                                        providerName = offer.optString("providerName"),
+                                        title = offer.optString("title"),
+                                        priceToman = offer.optLong("priceToman"),
+                                        condition = offer.optString("condition"),
+                                        observedAtEpochMs = offer.optLong("observedAt"),
+                                        url = url
+                                    )
+                                }
                             }
                         }
                     }.orEmpty()
