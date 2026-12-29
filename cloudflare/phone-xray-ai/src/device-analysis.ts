@@ -37,6 +37,8 @@ export interface DeviceAnalysisRequest {
     accessories: "unknown" | "complete" | "partial";
     functionality: "unknown" | "all_work" | "minor_issue" | "major_issue";
     repairHistory: "unknown" | "none" | "repaired" | "liquid_damage";
+    screenUsability: "unknown" | "works" | "touch_issue" | "not_working";
+    repairComponent: "unknown" | "battery" | "screen" | "board" | "other";
   };
   marketLookup?: DevicePriceQuery;
 }
@@ -101,19 +103,25 @@ function validateRequest(value: unknown): DeviceAnalysisRequest | null {
     const { battery, body, screen, accessories } = value.usedCondition;
     const functionality = value.usedCondition.functionality ?? "unknown";
     const repairHistory = value.usedCondition.repairHistory ?? "unknown";
+    const screenUsability = value.usedCondition.screenUsability ?? "unknown";
+    const repairComponent = value.usedCondition.repairComponent ?? "unknown";
     if (!["unknown", "good", "worn"].includes(String(battery)) ||
         !["unknown", "good", "fair", "damaged"].includes(String(body)) ||
         !["unknown", "good", "fair", "damaged"].includes(String(screen)) ||
         !["unknown", "complete", "partial"].includes(String(accessories)) ||
         !["unknown", "all_work", "minor_issue", "major_issue"].includes(String(functionality)) ||
-        !["unknown", "none", "repaired", "liquid_damage"].includes(String(repairHistory))) return null;
+        !["unknown", "none", "repaired", "liquid_damage"].includes(String(repairHistory)) ||
+        !["unknown", "works", "touch_issue", "not_working"].includes(String(screenUsability)) ||
+        !["unknown", "battery", "screen", "board", "other"].includes(String(repairComponent))) return null;
     usedCondition = {
       battery: battery as DeviceAnalysisRequest["usedCondition"] extends infer T ? T extends {battery: infer B} ? B : never : never,
       body: body as "unknown" | "good" | "fair" | "damaged",
       screen: screen as "unknown" | "good" | "fair" | "damaged",
       accessories: accessories as "unknown" | "complete" | "partial",
       functionality: functionality as "unknown" | "all_work" | "minor_issue" | "major_issue",
-      repairHistory: repairHistory as "unknown" | "none" | "repaired" | "liquid_damage"
+      repairHistory: repairHistory as "unknown" | "none" | "repaired" | "liquid_damage",
+      screenUsability: screenUsability as "unknown" | "works" | "touch_issue" | "not_working",
+      repairComponent: repairComponent as "unknown" | "battery" | "screen" | "board" | "other"
     };
   }
   let marketLookup: DevicePriceQuery | undefined;
