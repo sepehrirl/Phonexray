@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehrirl.phonexray.ai.DeviceHardwareAssessment
+import com.sepehrirl.phonexray.ai.DeviceWebSource
 import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysis
 import com.sepehrirl.phonexray.ai.IranDeviceValueServiceStatus
 import com.sepehrirl.phonexray.ai.IranDeviceValueAnalysisRepository
@@ -253,7 +254,8 @@ fun DeviceValueScreen(
             SectionTitle(if (isPersian) "قیمت در بازار ایران" else "Iran market prices", if (isPersian) "قیمت نو و کارکرده به‌صورت جداگانه بررسی می‌شوند." else "New and used listings are assessed separately.")
             Button(
                 onClick = { showMarketConsent = true },
-                enabled = !isMarketLoading && modelKey != null && serviceStatus?.marketDataAvailable != false,
+                enabled = !isMarketLoading && modelKey != null &&
+                    (serviceStatus?.marketDataAvailable != false || serviceStatus?.webSearchAvailable == true),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -262,10 +264,15 @@ fun DeviceValueScreen(
                 Text(if (isPersian) "دریافت قیمت از بازار ایران" else "Fetch Iranian market prices", Modifier.padding(start = 9.dp))
             }
             if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
-            if (serviceStatus?.marketDataAvailable == false) {
+            if (serviceStatus?.marketDataAvailable == false && serviceStatus.webSearchAvailable) {
                 MarketMessage(
-                    title = if (isPersian) "منبع قیمت هنوز متصل نیست" else "Market provider is not connected",
-                    description = if (isPersian) "بخش قیمت فقط پس از اتصال منبع مجاز و به‌روز بازار ایران فعال می‌شود. برای جلوگیری از قیمت‌سازی، فعلاً عددی نمایش داده نمی‌شود." else "Price lookup activates only after an authorized, current Iranian-market provider is connected. No prices are fabricated."
+                    title = if (isPersian) "جست‌وجوی وب فعال است؛ قیمت قطعی هنوز نه" else "Web research is available; verified prices are not",
+                    description = if (isPersian) "می‌توانیم صفحه‌های مرتبط با مدل گوشی را پیدا کنیم؛ اما نتیجهٔ جست‌وجو به‌تنهایی فهرست قیمت معتبر نیست و هیچ عددی از روی متن‌های خلاصه حدس زده نمی‌شود." else "PhoneXray can find pages related to this model, but search results alone are not a verified price feed. No price is inferred from snippets."
+                )
+            } else if (serviceStatus?.marketDataAvailable == false) {
+                MarketMessage(
+                    title = if (isPersian) "منبع جست‌وجو هنوز متصل نیست" else "Market and web search are not connected",
+                    description = if (isPersian) "برای دریافت لینک‌های بازار باید Web Search کلادفلر فعال باشد؛ برای محاسبهٔ قیمت هم به منبع مجاز و ساختاریافته نیاز داریم." else "Cloudflare Web Search is required for source links, and a licensed structured feed is required for numeric prices."
                 )
             }
             marketError?.let { code ->
@@ -275,6 +282,12 @@ fun DeviceValueScreen(
                 )
             }
             marketResult?.let { result ->
+                if (result.researchOnly) {
+                    MarketMessage(
+                        title = if (isPersian) "نتایج جست‌وجوی وب؛ نه قیمت تأییدشده" else "Web search results; not verified prices",
+                        description = if (isPersian) "این صفحه‌ها برای بررسی دستی پیدا شده‌اند. تا اتصال منبع ساختاریافته و مجاز، قیمت نو و کارکرده محاسبه نمی‌شود." else "These pages were found for manual review. New and used prices are not calculated until a licensed structured feed is connected."
+                    )
+                }
                 MarketPriceCard(if (isPersian) "قیمت آگهی‌های نو" else "New listings", result.newPrices, isPersian)
                 MarketPriceCard(if (isPersian) "قیمت آگهی‌های کارکرده" else "Used listings", result.usedPrices, isPersian)
                 Text(
@@ -286,6 +299,12 @@ fun DeviceValueScreen(
                     Text(if (isPersian) "آگهی‌ها و منابع" else "Listings and sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     result.offers.take(10).forEach { offer ->
                         MarketOfferRow(offer, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
+                    }
+                }
+                if (result.webSources.isNotEmpty()) {
+                    Text(if (isPersian) "صفحه‌های پیدا‌شده در وب" else "Web research sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    result.webSources.forEach { source ->
+                        MarketWebSourceRow(source, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
                     }
                 }
             } ?: if (marketError == null) {
@@ -408,6 +427,12 @@ fun DeviceValueScreen(
                     title = if (isPersian) "ارزیابی گوشی کارکرده" else "Used-device assessment",
                     description = report.usedDeviceNote
                 )
+                if (report.webSources.isNotEmpty()) {
+                    Text(if (isPersian) "منابع جست‌وجوی وب" else "Web research sources", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    report.webSources.forEach { source ->
+                        MarketWebSourceRow(source, isPersian) { url -> runCatching { uriHandler.openUri(url) } }
+                    }
+                }
                 if (report.limitations.isNotEmpty()) {
                     AnalysisSection(
                         title = if (isPersian) "محدودیت‌های گزارش" else "Report limitations",
@@ -690,6 +715,28 @@ private fun AnalysisSummaryCard(report: IranDeviceValueAnalysis, isPersian: Bool
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f),
                 fontSize = 10.sp
             )
+        }
+    }
+}
+
+@Composable
+private fun MarketWebSourceRow(
+    source: DeviceWebSource,
+    isPersian: Boolean,
+    onOpen: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onOpen(source.url) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(15.dp)
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(source.title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            if (source.description.isNotBlank()) {
+                Text(source.description, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+            Text(source.url, color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, lineHeight = 13.sp)
+            Text(if (isPersian) "باز کردن منبع" else "Open source", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp)
         }
     }
 }
