@@ -253,7 +253,7 @@ fun DeviceValueScreen(
             SectionTitle(if (isPersian) "قیمت در بازار ایران" else "Iran market prices", if (isPersian) "قیمت نو و کارکرده به‌صورت جداگانه بررسی می‌شوند." else "New and used listings are assessed separately.")
             Button(
                 onClick = { showMarketConsent = true },
-                enabled = !isMarketLoading && modelKey != null,
+                enabled = !isMarketLoading && modelKey != null && serviceStatus?.marketDataAvailable != false,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -262,6 +262,12 @@ fun DeviceValueScreen(
                 Text(if (isPersian) "دریافت قیمت از بازار ایران" else "Fetch Iranian market prices", Modifier.padding(start = 9.dp))
             }
             if (isMarketLoading) LoadingLine(if (isPersian) "در حال بررسی منابع بازار…" else "Checking market sources…")
+            if (serviceStatus?.marketDataAvailable == false) {
+                MarketMessage(
+                    title = if (isPersian) "منبع قیمت هنوز متصل نیست" else "Market provider is not connected",
+                    description = if (isPersian) "بخش قیمت فقط پس از اتصال منبع مجاز و به‌روز بازار ایران فعال می‌شود. برای جلوگیری از قیمت‌سازی، فعلاً عددی نمایش داده نمی‌شود." else "Price lookup activates only after an authorized, current Iranian-market provider is connected. No prices are fabricated."
+                )
+            }
             marketError?.let { code ->
                 MarketMessage(
                     title = marketErrorTitle(code, isPersian),
@@ -358,7 +364,7 @@ fun DeviceValueScreen(
             SectionTitle(if (isPersian) "تحلیل هوشمند دستگاه" else "AI device analysis", if (isPersian) "مشخصات واقعی و وضعیت انتخابی تو به گزارش ساختاریافته تبدیل می‌شوند." else "Actual device readings and your condition selections become a structured report.")
             OutlinedButton(
                 onClick = { showAnalysisConsent = true },
-                enabled = !isAnalysisLoading && modelKey != null && deviceFacts.isNotBlank(),
+                enabled = !isAnalysisLoading && modelKey != null && deviceFacts.isNotBlank() && serviceStatus?.aiAvailable != false,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
