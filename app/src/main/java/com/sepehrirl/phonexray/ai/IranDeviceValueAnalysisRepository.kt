@@ -1,5 +1,7 @@
 package com.sepehrirl.phonexray.ai
 
+import com.sepehrirl.phonexray.BuildConfig
+
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -108,8 +110,8 @@ data class IranDeviceValueAnalysis(
 
 class IranDeviceValueAnalysisRepository {
     companion object {
-        const val ENDPOINT = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/analyze"
-        const val STATUS_ENDPOINT = "https://phone-xray-ai-staging.sepehr2sodoury.workers.dev/v1/device-value/status"
+        val ENDPOINT = BuildConfig.DEVICE_VALUE_ANALYSIS_ENDPOINT
+        val STATUS_ENDPOINT = BuildConfig.DEVICE_VALUE_STATUS_ENDPOINT
         private const val MAX_RESPONSE_BYTES = 192 * 1024
         private const val MAX_REQUEST_BYTES = 24 * 1024
     }
